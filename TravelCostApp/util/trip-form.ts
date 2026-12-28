@@ -1,3 +1,4 @@
+import { MAX_JS_NUMBER } from "../confAppConstants";
 import type { TripData } from "../types/trip";
 import { daysBetween } from "./date";
 import { hasDailyBudget, hasTotalBudget } from "./budget-free";
@@ -8,6 +9,107 @@ export type TripFormRouteParams = {
   tripId?: string;
   mode?: TripFormMode | string;
 };
+
+export type TripFormValues = {
+  tripName: string;
+  tripCurrency: string;
+  totalBudget: string;
+  dailyBudget: string;
+  isDynamicDailyBudget: boolean;
+  startDate: string;
+  endDate: string;
+};
+
+const amountToInput = (amount: string | number | null | undefined): string => {
+  const isUnset =
+    !amount || String(amount) === "0" || Number(amount) >= MAX_JS_NUMBER;
+  return isUnset ? "" : String(amount);
+};
+
+/** What the form shows for a trip; an amount that is not set is an empty field. */
+export function tripToFormValues(
+  trip: TripData,
+  fallbackCurrency: string
+): TripFormValues {
+  return {
+    tripName: trip.tripName ?? "",
+    tripCurrency: trip.tripCurrency || fallbackCurrency,
+    totalBudget: amountToInput(trip.totalBudget),
+    dailyBudget: amountToInput(trip.dailyBudget),
+    isDynamicDailyBudget: trip.isDynamicDailyBudget === true,
+    startDate: trip.startDate ?? "",
+    endDate: trip.endDate ?? "",
+  };
+}
+
+/** Days of the trip, first and last included; null without both dates. */
+export function countTripFormDays(
+  dates: Pick<TripFormValues, "startDate" | "endDate">
+): number | null {
+  if (!dates.startDate || !dates.endDate) return null;
+  return daysBetween(new Date(dates.endDate), new Date(dates.startDate)) + 1;
+}
+
+/**
+ * The amount that makes one budget field match the other over the trip's days,
+ * or null when it cannot be worked out or is what the field already says.
+ */
+export function suggestTripFormAmount(
+  field: "totalBudget" | "dailyBudget",
+  values: TripFormValues
+): string | null {
+  const days = countTripFormDays(values);
+  const known = Number(
+    field === "totalBudget" ? values.dailyBudget : values.totalBudget
+  );
+  if (!days || !(known > 0) || known >= MAX_JS_NUMBER) return null;
+  const amount = +(field === "totalBudget" ? known * days : known / days).toFixed(
+    2
+  );
+  return amount === Number(values[field]) ? null : String(amount);
+}
+
+export type TripFormProblem = {
+  fields: (keyof TripFormValues)[];
+  messageKey: string;
+};
+
+/** The first thing to correct before the trip can be saved, null when fine. */
+export function findTripFormProblem(trip: TripData): TripFormProblem | null {
+  if (!trip.tripName?.trim()) {
+    return { fields: ["tripName"], messageKey: "enterNameAlert" };
+  }
+
+  const isAmount = (value: string | undefined) =>
+    Number(value) >= 0 && Number(value) < MAX_JS_NUMBER;
+  if (!isAmount(trip.totalBudget)) {
+    return { fields: ["totalBudget"], messageKey: "enterTotalBudgetNumber" };
+  }
+
+  if (trip.isDynamicDailyBudget) {
+    if (!hasTotalBudget(trip)) {
+      return { fields: ["totalBudget"], messageKey: "enterTotalBudgetNumber" };
+    }
+    if (!trip.endDate) {
+      return { fields: ["endDate"], messageKey: "tripFormDynamicNeedsDates" };
+    }
+  } else if (
+    !isAmount(trip.dailyBudget) ||
+    (hasTotalBudget(trip) &&
+      hasDailyBudget(trip) &&
+      Number(trip.totalBudget) < Number(trip.dailyBudget))
+  ) {
+    return {
+      fields: ["totalBudget", "dailyBudget"],
+      messageKey: "enterBudgetAlert",
+    };
+  }
+
+  if (!trip.tripCurrency) {
+    return { fields: ["tripCurrency"], messageKey: "selectCurrencyAlert" };
+  }
+  return null;
+}
 
 /** Resolve Trip form mode from navigation params + loaded trip flags. */
 export function resolveTripFormMode(

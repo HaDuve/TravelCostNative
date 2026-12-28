@@ -1,10 +1,12 @@
 import * as React from "react";
 import { Pressable, StyleSheet } from "react-native";
-import { waitFor } from "@testing-library/react-native";
+import { fireEvent, waitFor } from "@testing-library/react-native";
 import * as Progress from "react-native-progress";
 
 import TripHistoryItem from "../../components/ProfileOutput/TripHistoryItem";
 import { GlobalStyles } from "../../constants/styles";
+import { i18n } from "../../i18n/i18n";
+import { getMMKVObject, setMMKVObject } from "../../store/mmkv";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { makeExpense } from "../fixtures/expense";
 
@@ -14,6 +16,7 @@ jest.mock("../../util/vexo-tracking", () => ({
 
 jest.mock("../../util/http", () => ({
   fetchTripName: jest.fn(async () => "Japan 2026"),
+  getAllExpenses: jest.fn(async () => []),
   getTravellers: jest.fn(async () => [{ uid: "u1", userName: "Alice" }]),
   getTripData: jest.fn(async () => ({
     dailyBudget: "100",
@@ -31,6 +34,8 @@ jest.mock("../../store/mmkv", () => {
   return {
     getMMKVObject: jest.fn(() => null),
     setMMKVObject: jest.fn(),
+    getMMKVString: jest.fn(() => ""),
+    setMMKVString: jest.fn(),
     MMKV_KEYS: actual.MMKV_KEYS,
     MMKV_KEY_PATTERNS: actual.MMKV_KEY_PATTERNS,
   };
@@ -65,6 +70,7 @@ function expectPressedTripListItemStyle(
 
 describe("TripHistoryItem", () => {
   beforeEach(() => {
+    jest.mocked(setMMKVObject).mockClear();
     getTripData.mockResolvedValue({
       dailyBudget: "100",
       totalBudget: "3000",
@@ -191,5 +197,81 @@ describe("TripHistoryItem", () => {
 
     expect(screen.getByTestId("trip-history-card-t2")).toBeTruthy();
     expectPressedTripListItemStyle(screen);
+  });
+
+  describe("a budget that is not active", () => {
+    const network = { isConnected: true, strongConnection: true };
+    const renderOther = (props = {}) =>
+      renderWithAppProviders(
+        <TripHistoryItem tripid="t2" trips={["t1", "t2"]} {...props} />,
+        { trip: { tripid: "t1" }, network }
+      );
+
+    it("switches from the card, once at a time", async () => {
+      const onSwitch = jest.fn();
+      const screen = renderOther({ onSwitch });
+
+      fireEvent.press(await screen.findByTestId("trip-switch-t2"));
+      expect(onSwitch).toHaveBeenCalledWith("t2");
+
+      screen.rerender(
+        <TripHistoryItem
+          tripid="t2"
+          trips={["t1", "t2"]}
+          onSwitch={onSwitch}
+          switchingTripId="t2"
+        />
+      );
+      expect(screen.getByTestId("trip-switching-t2")).toBeTruthy();
+      expect(screen.queryByTestId("trip-switch-t2")).toBeNull();
+    });
+
+    it("says that it could not be loaded and loads again on tap", async () => {
+      getTripData.mockRejectedValueOnce(new Error("offline"));
+      const screen = renderOther({ onSwitch: jest.fn() });
+
+      expect(await screen.findByText(i18n.t("budgetLoadFailed"))).toBeTruthy();
+      expect(screen.queryByTestId("trip-switch-t2")).toBeNull();
+      expect(setMMKVObject).not.toHaveBeenCalled();
+
+      fireEvent.press(screen.getByTestId("trip-history-card-t2"));
+      expect(await screen.findByText("Japan 2026")).toBeTruthy();
+    });
+
+    it("keeps showing the last known numbers when loading fails", async () => {
+      jest.mocked(getMMKVObject).mockReturnValue({
+        tripName: "Lisbon",
+        isImplicitDefault: false,
+        tripCurrency: "EUR",
+        totalBudget: "900",
+        dailyBudget: "45",
+        travellers: [],
+        sumOfExpenses: 112,
+        expenseCount: 3,
+        progress: 0.12,
+      });
+      getTripData.mockRejectedValueOnce(new Error("offline"));
+      const screen = renderOther();
+
+      await waitFor(() => expect(getTripData).toHaveBeenCalled());
+      expect(screen.getByText("Lisbon")).toBeTruthy();
+      expect(screen.getByText("€900")).toBeTruthy();
+      expect(setMMKVObject).not.toHaveBeenCalled();
+      jest.mocked(getMMKVObject).mockReturnValue(null);
+    });
+  });
+
+  it("shows only what was spent for a budget-free trip", () => {
+    const screen = renderWithAppProviders(
+      <TripHistoryItem tripid="t1" trips={["t1"]} />,
+      {
+        trip: { tripid: "t1", totalBudget: "0", dailyBudget: "0" },
+        expenses: { expenses: [makeExpense({ calcAmount: 75 })] },
+      }
+    );
+
+    expect(screen.getByText("€75")).toBeTruthy();
+    expect(screen.UNSAFE_queryAllByType(Progress.Bar)).toHaveLength(0);
+    expect(screen.queryByText("∞")).toBeNull();
   });
 });

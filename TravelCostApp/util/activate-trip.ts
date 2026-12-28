@@ -1,5 +1,5 @@
 import type { TripData } from "../types/trip";
-import type { ExpenseData } from "./expense";
+import { cacheAllExpensesData, type ExpenseData } from "./expense";
 import type { Traveller } from "./traveler";
 import { ACTIVE_TRIP_ID_KEY } from "./active-trip-id";
 import { hydrateTrip } from "./hydrate-trip";
@@ -88,14 +88,24 @@ export async function activateTrip(
     deps.setExpensesCache(expenses);
     await deps.setFreshlyCreatedTo(false);
     committed = true;
-
-    return { tripid, tripData: hydratedTrip };
   } catch (error) {
     if (!committed) {
       await rollbackActivateTrip(tripid, previousActiveTripId, deps);
     }
     throw error;
   }
+
+  // My Budgets shows the trip we leave from today's copy: without this one it
+  // would miss what was added while the trip was active.
+  const previousExpenses = deps.previousExpensesSnapshot;
+  if (
+    previousActiveTripId &&
+    previousActiveTripId !== tripid &&
+    previousExpenses?.length
+  ) {
+    cacheAllExpensesData(previousActiveTripId, previousExpenses);
+  }
+  return { tripid, tripData: hydratedTrip };
 }
 
 export type LastKnownActiveTrip = {

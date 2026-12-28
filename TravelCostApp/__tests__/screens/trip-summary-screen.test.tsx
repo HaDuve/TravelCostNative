@@ -1,7 +1,6 @@
 import * as React from "react";
-import { Pressable } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { waitFor } from "@testing-library/react-native";
+import { fireEvent, waitFor } from "@testing-library/react-native";
 
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(async () => {}),
@@ -34,17 +33,45 @@ jest.mock("../../store/mmkv", () => ({
 
 jest.mock("../../util/http", () => ({
   fetchTripName: jest.fn(async () => "Japan 2026"),
+  lookUpTripName: jest.fn(async () => ""),
 }));
+
+jest.mock("../../util/trip", () => ({ getTripData: jest.fn() }));
 
 import TripSummaryScreen from "../../screens/TripSummaryScreen";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { i18n } from "../../i18n/i18n";
+import { getMMKVObject } from "../../store/mmkv";
+import { fetchTripName, lookUpTripName } from "../../util/http";
+import { getTripData } from "../../util/trip";
 import { assertNoNestedVerticalFlatLists } from "../../test-utils/scroll-composition";
 import { assertSolidBackgroundForShadow } from "../../util/shadow-styles";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { StyleSheet } from "react-native";
 
+function renderSummary({ tripHistory = ["t1"] } = {}) {
+  const navigation = { navigate: jest.fn(), pop: jest.fn() };
+  const screen = renderWithAppProviders(
+    <TripSummaryScreen navigation={navigation as any} />,
+    {
+      trip: {
+        getcurrentTrip: () => ({ tripid: "t1", tripCurrency: "EUR" }),
+      },
+      user: { tripHistory },
+    }
+  );
+  return { screen, navigation };
+}
+
 describe("TripSummaryScreen", () => {
+  beforeEach(() => {
+    jest
+      .mocked(getMMKVObject)
+      .mockReturnValue([
+        { tripid: "t1", tripname: "Japan 2026", selected: true },
+      ]);
+  });
+
   // The whole screen used to be wrapped in a one-shot reanimated `entering`
   // animation; on a modal screen that animation can be dropped during the
   // transition, leaving the content stuck at opacity 0. The content must
@@ -115,39 +142,74 @@ describe("TripSummaryScreen", () => {
     );
   });
 
-  it("stacks summary gradient CTA above charts and back secondary rows", async () => {
-    const navigation = { navigate: jest.fn(), pop: jest.fn(), goBack: jest.fn() };
+  it("leads with adding up, offers charts and closes through the X", async () => {
+    const { screen, navigation } = renderSummary();
 
-    const screen = renderWithAppProviders(
-      <TripSummaryScreen navigation={navigation as any} />,
-      {
-        user: {
-          userName: "Alice",
-          freshlyCreated: false,
-          tripHistory: ["t1"],
-        },
-      }
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("trip-summary-summary")).toBeTruthy();
-      expect(screen.getByTestId("trip-summary-charts")).toBeTruthy();
-      expect(screen.getByTestId("trip-summary-back")).toBeTruthy();
-    });
-
+    expect(await screen.findByTestId("trip-summary-summary")).toBeTruthy();
+    expect(screen.getByTestId("trip-summary-charts")).toBeTruthy();
     expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(1);
 
-    const pressableTestIds = screen
-      .UNSAFE_queryAllByType(Pressable)
-      .map((node) => node.props.testID)
-      .filter(Boolean) as string[];
+    fireEvent.press(screen.getByTestId("trip-summary-close"));
+    expect(navigation.pop).toHaveBeenCalledTimes(1);
+  });
 
-    expect(pressableTestIds.indexOf("trip-summary-summary")).toBeLessThan(
-      pressableTestIds.indexOf("trip-summary-charts")
+  it("asks for a budget when none is selected", async () => {
+    const { screen } = renderSummary();
+
+    fireEvent.press(await screen.findByText("Japan 2026"));
+
+    expect(screen.getByText(i18n.t("summarySelectOne"))).toBeTruthy();
+    fireEvent.press(screen.getByTestId("trip-summary-summary"));
+    fireEvent.press(screen.getByTestId("trip-summary-charts"));
+    expect(screen.queryByTestId("trip-summary-totals")).toBeNull();
+  });
+
+  it("opens charts with the Expenses of the selected budgets right away", async () => {
+    const { screen, navigation } = renderSummary();
+
+    fireEvent.press(await screen.findByTestId("trip-summary-charts"));
+
+    await waitFor(() =>
+      expect(navigation.navigate).toHaveBeenCalledWith(
+        "FilteredPieCharts",
+        expect.objectContaining({
+          expenses: [expect.objectContaining({ id: "e1" })],
+        })
+      )
     );
-    expect(pressableTestIds.indexOf("trip-summary-charts")).toBeLessThan(
-      pressableTestIds.indexOf("trip-summary-back")
-    );
+  });
+
+  it("says which budget is missing from the totals", async () => {
+    jest.mocked(getMMKVObject).mockReturnValue([
+      { tripid: "t1", tripname: "Japan 2026", selected: true },
+      { tripid: "t2", tripname: "Lisbon", selected: true },
+    ]);
+    jest.mocked(getTripData).mockRejectedValue(new Error("offline"));
+    const { screen } = renderSummary({ tripHistory: ["t1", "t2"] });
+
+    fireEvent.press(await screen.findByTestId("trip-summary-summary"));
+
+    expect(
+      await screen.findByText(i18n.t("summaryMissing", { names: "Lisbon" }))
+    ).toBeTruthy();
+    expect(screen.getByText("€75")).toBeTruthy();
+  });
+
+  it("lists a budget that was added after today's list was saved", async () => {
+    jest.mocked(fetchTripName).mockResolvedValue("Lisbon");
+    const { screen } = renderSummary({ tripHistory: ["t1", "t2"] });
+
+    expect(await screen.findByText("Lisbon")).toBeTruthy();
+  });
+
+  it("offers a retry when the budgets cannot be loaded", async () => {
+    jest.mocked(fetchTripName).mockResolvedValue(undefined);
+    jest.mocked(lookUpTripName).mockRejectedValueOnce(new Error("offline"));
+    const { screen } = renderSummary({ tripHistory: ["t1", "t2"] });
+
+    fireEvent.press(await screen.findByTestId("trip-summary-retry"));
+
+    expect(await screen.findByText(i18n.t("unnamedBudget"))).toBeTruthy();
   });
 
   it("shows the Active trip name from context when the daily cache is stale", async () => {
@@ -171,25 +233,6 @@ describe("TripSummaryScreen", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Home budget")).toBeTruthy();
-    });
-  });
-
-  it("shows a hint on the gradient summary row", async () => {
-    const navigation = { navigate: jest.fn(), pop: jest.fn(), goBack: jest.fn() };
-
-    const screen = renderWithAppProviders(
-      <TripSummaryScreen navigation={navigation as any} />,
-      {
-        user: {
-          userName: "Alice",
-          freshlyCreated: false,
-          tripHistory: ["t1"],
-        },
-      }
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(i18n.t("summaryHint"))).toBeTruthy();
     });
   });
 });

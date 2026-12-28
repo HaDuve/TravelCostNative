@@ -1,5 +1,10 @@
 import axios from "axios";
-import { fetchTrip, fetchTripName, updateTrip } from "../../util/http";
+import {
+  fetchTrip,
+  fetchTripName,
+  lookUpTripName,
+  updateTrip,
+} from "../../util/http";
 import { isPaidString } from "../../util/expense";
 import { MMKV_KEY_PATTERNS } from "../../store/mmkv-keys";
 
@@ -17,6 +22,12 @@ jest.mock("../../store/mmkv", () => ({
   getMMKVString: jest.fn((key: string) => mmkvStore[key] ?? ""),
   setMMKVString: jest.fn((key: string, value: string) => {
     mmkvStore[key] = value;
+  }),
+  getMMKVObject: jest.fn((key: string) =>
+    mmkvStore[key] ? JSON.parse(mmkvStore[key]) : null
+  ),
+  setMMKVObject: jest.fn((key: string, value: unknown) => {
+    mmkvStore[key] = JSON.stringify(value);
   }),
 }));
 
@@ -276,6 +287,41 @@ describe("fetchTrip metadata (no Expenses download)", () => {
     expect(payload).not.toHaveProperty("expenses");
     expect(payload).not.toHaveProperty("uid-alice");
     expect(payload).not.toHaveProperty("tokens");
+  });
+
+  it("updateTrip also updates the copy that getTripData serves for the day", async () => {
+    mockedAxios.patch.mockResolvedValueOnce({ data: null });
+    const cacheKey = MMKV_KEY_PATTERNS.TRIP("trip-1");
+    mmkvStore[cacheKey] = JSON.stringify({
+      tripName: "Lisbon",
+      totalBudget: "900",
+      tripCurrency: "EUR",
+    });
+
+    await updateTrip("trip-1", { tripName: "Porto", totalBudget: "2000" });
+
+    expect(JSON.parse(mmkvStore[cacheKey])).toEqual({
+      tripName: "Porto",
+      totalBudget: "2000",
+      tripCurrency: "EUR",
+    });
+  });
+});
+
+describe("lookUpTripName", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("tells a budget without a name from one that does not exist", async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: "" });
+    await expect(lookUpTripName("trip-1")).resolves.toBe("");
+
+    mockedAxios.get.mockResolvedValueOnce({ data: null });
+    await expect(lookUpTripName("trip-2")).resolves.toBeNull();
+  });
+
+  it("throws when the request fails", async () => {
+    mockedAxios.get.mockRejectedValueOnce(new Error("Network Error"));
+    await expect(lookUpTripName("trip-1")).rejects.toThrow("Network Error");
   });
 });
 

@@ -16,9 +16,9 @@ const Input = ({
   style,
   textInputConfig,
   invalid,
-  autoFocus,
+  autoFocus = false,
   inputStyle,
-  inputAccessoryViewID,
+  inputAccessoryViewID = undefined,
   placeholder = "",
   editable = true,
   selectTextOnFocus = true,
@@ -48,7 +48,7 @@ const Input = ({
         onSubmitEditing={Keyboard.dismiss}
         {...numberPadButton}
         {...textInputConfig}
-        autoFocus={autoFocus ? autoFocus : false}
+        autoFocus={autoFocus}
         editable={editable}
         selectTextOnFocus={selectTextOnFocus}
         autoCorrect={false}

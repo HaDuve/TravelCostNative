@@ -7,6 +7,8 @@ export type LayoutViewport = {
   height: number;
 };
 
+/** Leaves about 36pt beside the content on a 13" iPad in portrait; smaller iPads fill the screen. */
+export const CONTENT_MAX_WIDTH = 960;
 export const CONTROL_MAX_WIDTH = 480;
 
 export type ControlWidthMode = "fill" | "hug";
@@ -105,7 +107,7 @@ export function layoutFor(viewport: LayoutViewport): LayoutProfile {
   return {
     breakpoint,
     orientation: orientationFor(viewport),
-    contentMaxWidth: 800,
+    contentMaxWidth: CONTENT_MAX_WIDTH,
     controlMaxWidth: CONTROL_MAX_WIDTH,
     space: (token) => spaceForBreakpoint(breakpoint, token),
     type: (size) => typeForBreakpoint(breakpoint, size),

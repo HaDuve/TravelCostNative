@@ -191,7 +191,7 @@ describe("Overview screen", () => {
     expect(Toast.show).not.toHaveBeenCalled();
   });
 
-  it("wraps overview content in an 800px ContentFrame on wide layouts", () => {
+  it("wraps overview content in a 960px ContentFrame on wide layouts", () => {
     jest.spyOn(Dimensions, "get").mockReturnValue({
       width: 1194,
       height: 834,
@@ -216,7 +216,7 @@ describe("Overview screen", () => {
       screen.getByTestId("overview-content-frame").props.style
     ) as Record<string, unknown>;
 
-    expect(frame.maxWidth).toBe(800);
+    expect(frame.maxWidth).toBe(960);
     expect(frame.alignSelf).toBe("center");
   });
 });

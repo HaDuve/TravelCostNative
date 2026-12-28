@@ -10,6 +10,7 @@ __Newest Changes:
 1.3.006
 - New headers in the expense list with exact dates and spending for each period
 - Expense names show in full on iPad
+- Lists and statistics on iPad use the space better, so more fits on the screen
 - Dates follow the app language
 - Bugfixes and performance improvements
 

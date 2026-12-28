@@ -1,5 +1,5 @@
 import type { LayoutProfile } from "../util/layout";
-import { dynamicScale } from "../util/scalingUtil";
+import { constantScale, dynamicScale } from "../util/scalingUtil";
 
 function sharedPeriodChrome(_layout: LayoutProfile) {
   return {
@@ -44,6 +44,7 @@ function narrowPortraitPeriodChrome(_layout: LayoutProfile) {
     dropdownContainer: {
       marginTop: dynamicScale(2, true),
     },
+    summaryCard: undefined,
     dividerBar: {
       marginTop: dynamicScale(12, true),
       marginBottom: dynamicScale(12, true),
@@ -80,6 +81,7 @@ function landscapePeriodChrome(layout: LayoutProfile) {
     dropdownContainer: {
       marginTop: layout.space(1),
     },
+    summaryCard: undefined,
     dividerBar: {
       marginTop: layout.space(3),
       marginBottom: layout.space(2),
@@ -110,7 +112,13 @@ function widePeriodChrome(layout: LayoutProfile) {
       paddingVertical: layout.space(1),
     },
     dropdownContainer: {
-      marginTop: layout.space(1),
+      marginTop: 0,
+    },
+    // same height as the period card beside it, about 90pt on a 13" iPad
+    summaryCard: {
+      marginTop: 0,
+      minHeight: Math.round(constantScale(56, 0.5)),
+      paddingVertical: layout.space(1),
     },
     dividerBar: {
       marginTop: layout.space(3),

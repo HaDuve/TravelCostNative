@@ -53,7 +53,9 @@ import { useState } from "react";
 import { Text } from "react-native-paper";
 import { formatExpenseWithCurrency } from "../../util/string";
 import { addShadowItemsToExpenses, isShadowExpense } from "./ExpenseListUtil";
-import ExpenseListSectionHeader, { SECTION_HEADER_HEIGHT } from "./ExpenseListSectionHeader";
+import ExpenseListSectionHeader from "./ExpenseListSectionHeader";
+import { useLayoutProfile } from "../../store/layout-context";
+import { expenseListMetrics } from "../../styles/expense-list-row-layout-tokens";
 import {
   ExpenseListEntry,
   expenseListItemLayouts,
@@ -77,11 +79,8 @@ import { constantScale, dynamicScale } from "../../util/scalingUtil";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 
-/**
- * Height of one Expense row, before scaling. The multi-select toolbar above
- * the list has the same height, so the list rests one row down to hide it.
- */
-export const EXPENSE_ROW_HEIGHT = 55;
+/** Fits the 20pt side padding of a tablet row. */
+const SELECT_TOGGLE_SIZE = 18;
 
 // Displays a list of all expenses.
 function ExpensesList({
@@ -127,14 +126,17 @@ function ExpensesList({
   // Long lists use cheap rows and have no multi-select toolbar.
   const hasListHeader = expenses?.length < MAX_EXPENSES_RENDER;
 
+  const layout = useLayoutProfile();
+  const isTabletLayout = layout.breakpoint !== "narrow";
+  const metrics = useMemo(() => expenseListMetrics(layout), [layout]);
   const listEntries = useExpenseListEntries(expenses, periodName);
   const listItemLayouts = useMemo(
     () =>
       expenseListItemLayouts(listEntries, {
-        expenseRowHeight: dynamicScale(EXPENSE_ROW_HEIGHT, true),
-        headerHeight: SECTION_HEADER_HEIGHT,
+        expenseRowHeight: metrics.rowOffset,
+        headerHeight: metrics.headerHeight,
       }),
-    [listEntries]
+    [listEntries, metrics]
   );
 
   const forceCloseRow = useCallback(
@@ -303,7 +305,10 @@ function ExpensesList({
       if (isShadowExpense(itemData.item))
         return (
           <View
-            style={{ height: dynamicScale(56, true), width: "100%" }}
+            style={{
+              height: isTabletLayout ? metrics.rowHeight : dynamicScale(56, true),
+              width: "100%",
+            }}
           ></View>
         );
       const index = itemData.index;
@@ -324,9 +329,11 @@ function ExpensesList({
               style={[
                 styles.fastExpenseContainer,
                 {
-                  height: constantScale(EXPENSE_ROW_HEIGHT),
-                  paddingLeft: dynamicScale(16),
-                  paddingRight: dynamicScale(12),
+                  height: metrics.rowHeight,
+                  paddingLeft: metrics.paddingLeft,
+                  paddingRight: isTabletLayout
+                    ? metrics.paddingRight
+                    : dynamicScale(12),
                 },
               ]}
               onPress={() => navigateToExpense()}
@@ -357,13 +364,13 @@ function ExpensesList({
         <Animated.View
           entering={FadeInLeft}
           exiting={FadeOutLeft}
-          style={{
-            flex: 0,
-            position: "absolute",
-            top: -36,
-            left: -46,
-            zIndex: 1,
-          }}
+          style={[
+            styles.selectToggle,
+            isTabletLayout && [
+              styles.selectToggleTablet,
+              { height: metrics.rowHeight },
+            ],
+          ]}
         >
           <IconButton
             icon={
@@ -376,9 +383,13 @@ function ExpensesList({
                 ? GlobalStyles.colors.textColor
                 : GlobalStyles.colors.gray700
             }
-            size={constantScale(16, 0.5)}
+            size={isTabletLayout ? SELECT_TOGGLE_SIZE : constantScale(16, 0.5)}
             onPress={selectItem.bind(this, itemData.item.id)}
-            buttonStyle={{ padding: dynamicScale(48, false, 0.5) }}
+            buttonStyle={
+              isTabletLayout
+                ? styles.selectToggleTabletButton
+                : { padding: dynamicScale(48, false, 0.5) }
+            }
           ></IconButton>
         </Animated.View>
       );
@@ -386,7 +397,7 @@ function ExpensesList({
         return (
           <View
             style={{
-              height: constantScale(EXPENSE_ROW_HEIGHT),
+              height: metrics.rowHeight,
               width: "100%",
               backgroundColor: GlobalStyles.colors.backgroundColor,
             }}
@@ -419,7 +430,7 @@ function ExpensesList({
         );
       //else platform ios
       return (
-        <View style={{ height: constantScale(EXPENSE_ROW_HEIGHT), width: "100%" }}>
+        <View style={{ height: metrics.rowHeight, width: "100%" }}>
           <Swipeable
             renderRightActions={(progress, dragX) =>
               renderRightActions(
@@ -447,14 +458,14 @@ function ExpensesList({
         </View>
       );
     },
-    [closeRow, travellerName, filtered, renderRightActions, onClick, row, tripCurrency]
+    [closeRow, travellerName, filtered, renderRightActions, onClick, row, tripCurrency, metrics]
   );
 
-  // The list header (multi-select toolbar) sits above the first row and is
-  // scrolled out of view at rest. Scroll by content offset rather than row
+  // The list header (multi-select toolbar) is one row tall, sits above the first
+  // row and is scrolled out of view at rest. Scroll by content offset rather than row
   // index, because day headers make row offsets differ from index * height.
   const firstRowScrollOffset = hasListHeader
-    ? dynamicScale(EXPENSE_ROW_HEIGHT, true)
+    ? metrics.rowOffset
     : 0;
   const initialContentOffset = useMemo(
     () => ({ x: 0, y: firstRowScrollOffset }),
@@ -732,12 +743,12 @@ function ExpensesList({
       hasListHeader && (
         <View
           style={{
-            paddingRight: dynamicScale(20),
-            marginTop: dynamicScale(12, true),
+            paddingRight: metrics.toolbarPaddingRight,
+            marginTop: metrics.toolbarMarginTop,
             alignItems: "center",
             justifyContent: "flex-end",
             flexDirection: "row",
-            height: dynamicScale(EXPENSE_ROW_HEIGHT, true),
+            height: metrics.rowOffset,
           }}
         >
           {/* hide until production ready */}
@@ -851,6 +862,7 @@ function ExpensesList({
     selectPressHandler,
     isFiltered,
     hasListHeader,
+    metrics,
   ]);
 
   return (
@@ -936,6 +948,24 @@ ExpensesList.propTypes = {
 };
 
 const styles = StyleSheet.create({
+  selectToggle: {
+    flex: 0,
+    position: "absolute",
+    top: -36,
+    left: -46,
+    zIndex: 1,
+  },
+  // sits in the row's left padding, centered on the row
+  selectToggleTablet: {
+    top: 0,
+    left: 0,
+    justifyContent: "center",
+  },
+  selectToggleTabletButton: {
+    paddingLeft: 0,
+    paddingRight: 28,
+    paddingVertical: 14,
+  },
   scrollToTopButton: {
     flex: 1,
     position: "absolute",

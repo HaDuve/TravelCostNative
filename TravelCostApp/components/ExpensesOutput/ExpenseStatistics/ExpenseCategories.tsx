@@ -20,6 +20,7 @@ import { dynamicScale } from "../../../util/scalingUtil";
 import { OrientationContext } from "../../../store/orientation-context";
 import { useLayoutProfile } from "../../../store/layout-context";
 import { usesLandscapeStatisticsRow } from "../../../util/layout";
+import { statisticsCardTokens } from "../../../styles/statistics-card-tokens";
 
 const ExpenseCategories = ({
   expenses,
@@ -92,6 +93,7 @@ const ExpenseCategories = ({
       <Pressable
         style={({ pressed }) => [
           styles.categoryCard,
+          statisticsCardTokens(layout)?.categoryCard,
           pressed && GlobalStyles.pressedWithShadow,
         ]}
         onPress={() => {
@@ -110,7 +112,7 @@ const ExpenseCategories = ({
         />
       </Pressable>
     );
-  }, [navigation, periodName, totalSum, tripCurrency]);
+  }, [layout, navigation, periodName, totalSum, tripCurrency]);
 
   if (!expenses)
     return (

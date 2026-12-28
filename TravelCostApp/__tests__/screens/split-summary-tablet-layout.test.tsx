@@ -82,13 +82,13 @@ describe("SplitSummary tablet layout", () => {
     jest.restoreAllMocks();
   });
 
-  it("wraps balances in a centered 800px ContentFrame on wide viewports", async () => {
+  it("wraps balances in a centered 960px ContentFrame on wide viewports", async () => {
     const screen = renderSplitSummaryAt(1194, 834);
     const frame = StyleSheet.flatten(
       screen.getByTestId("split-summary-content-frame").props.style
     ) as Record<string, unknown>;
 
-    expect(frame.maxWidth).toBe(800);
+    expect(frame.maxWidth).toBe(960);
     expect(frame.alignSelf).toBe("center");
   });
 

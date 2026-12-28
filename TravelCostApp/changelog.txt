@@ -8,6 +8,9 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 __Newest Changes:
 
 1.3.005t
+- New look for all pop-ups: same layout, title and close button everywhere
+- Fixed deleting multi-day expenses: choose one day, all days or cancel
+- Improved date, currency and country pickers
 - Fixed budget colors for trips with only a daily budget: green, orange and red work again
 - Fixed set budgets showing as ∞ in My Budgets, with the right progress
 - Split Summary now scrolls, so all balances can be reached

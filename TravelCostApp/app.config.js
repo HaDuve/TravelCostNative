@@ -26,6 +26,8 @@ export default {
       infoPlist: {
         UIBackgroundModes: ["remote-notification"],
         ITSAppUsesNonExemptEncryption: false,
+        // Without this iOS (and the App Store) treat the app as English only.
+        CFBundleLocalizations: ["en", "de", "fr", "ru"],
       },
     },
     android: {

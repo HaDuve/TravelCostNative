@@ -23,7 +23,8 @@
       "bundleIdentifier": "com.budgetfornomads.app",
       "infoPlist": {
         "UIBackgroundModes": ["remote-notification"],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": ["en", "de", "fr", "ru"]
       }
     },
     "android": {

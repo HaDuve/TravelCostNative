@@ -1,3 +1,4 @@
+import type { Category } from "./category";
 import type { LayoutProfile } from "./layout";
 
 /** Sentinel category for Skip category — same value as the old Continue path. */
@@ -57,6 +58,24 @@ export function categoryPickSelectionResult(options: {
     action: "navigateManageExpense",
     pickedCat: category,
   };
+}
+
+const FILLER_CAT = "__filler__";
+
+/** Empty cells for the last row, so its tiles keep the size of all others. */
+export function fillLastCategoryRow(
+  list: Category[],
+  columns: number
+): Category[] {
+  const missing = (columns - (list.length % columns)) % columns;
+  return [
+    ...list,
+    ...Array.from({ length: missing }, () => ({ cat: FILLER_CAT, icon: "" })),
+  ];
+}
+
+export function isFillerTile(category: Category): boolean {
+  return category.cat === FILLER_CAT;
 }
 
 export function isCategoryTileSelected(

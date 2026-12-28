@@ -397,6 +397,8 @@ const TripForm = ({ navigation, route }) => {
             setMMKVObject(MMKV_KEYS.EXPENSES, nextExpenses),
           setFreshlyCreatedTo: userCtx.setFreshlyCreatedTo,
         });
+        // Names and icons of this trip's Expenses come from its own list.
+        await userCtx.loadCatListFromAsyncInCtx(editedTripId);
         setLoadingProgress(9);
         return;
       }

@@ -47,10 +47,13 @@ const styles = StyleSheet.create({
     padding: dynamicScale(4, false, 0.5),
     margin: dynamicScale(4, false, 0.5),
     borderRadius: dynamicScale(16, false, 0.5),
+    borderWidth: 2,
+    borderColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
   },
   selectedIconButton: {
     backgroundColor: GlobalStyles.colors.primary50,
+    borderColor: GlobalStyles.colors.primary400,
   },
 });

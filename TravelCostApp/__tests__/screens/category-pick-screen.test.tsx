@@ -113,7 +113,10 @@ import {
 } from "../fixtures/app-providers";
 import { en } from "../../i18n/supportedLanguages";
 import { layoutFor } from "../../util/layout";
-import { categoryPickTileMinHeight } from "../../util/category-pick";
+import {
+  categoryPickTileMinHeight,
+  fillLastCategoryRow,
+} from "../../util/category-pick";
 
 function renderScreen(
   routeParams: { expenseId?: string } = {},
@@ -257,6 +260,29 @@ describe("CategoryPickScreen", () => {
     fireEvent.press(screen.getByLabelText(en.editCategories));
 
     expect(navigation.navigate).toHaveBeenCalledWith("ManageCategory");
+  });
+
+  it("opens the editor from the New category tile and uses the result", async () => {
+    const { screen, navigation } = renderScreen({ expenseId: "e1" });
+
+    fireEvent.press(await screen.findByTestId("category-pick-tile-newCat"));
+
+    await waitFor(() => {
+      expect(navigation.navigate).toHaveBeenCalledWith("CategoryEditor", {
+        pickAfterSave: true,
+        expenseId: "e1",
+      });
+    });
+  });
+
+  it("keeps every tile the same width by filling the last row", async () => {
+    const { screen } = renderScreen();
+    await screen.findByLabelText("Food");
+
+    // Food, Other and New category fill one row; a fourth tile starts a second.
+    expect(screen.UNSAFE_getByType(FlatList).props.data).toHaveLength(3);
+    expect(fillLastCategoryRow([...cachedCategories, ...cachedCategories], 3))
+      .toHaveLength(6);
   });
 
   it("shows Edit categories as an icon control without visible title text", async () => {

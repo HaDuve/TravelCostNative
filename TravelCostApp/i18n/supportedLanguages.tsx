@@ -25,7 +25,7 @@ const en = {
   back: "Back",
   cancel: "Cancel",
   delete: "Delete",
-  saveChanges: "Save Changes",
+  saveChanges: "Save changes",
   add: "Add",
   update: "Update",
   sure: "Are you sure?",
@@ -95,10 +95,15 @@ const en = {
   catAccoString: "Accommodation",
   catNatTravString: "Transport",
   catOtherString: "Other",
-  catNewString: "New Category",
+  catNewString: "New category",
   pickCategoryTitle: "Pick a category",
   skipCategory: "Skip category",
   editCategories: "Edit categories",
+  editCategory: "Edit category",
+  deleteCategory: "Delete category",
+  reorderCategories: "Change order",
+  restoreDefaultCategories: "Restore default categories",
+  noCategory: "No category",
   close: "Close",
   moveCategoryEarlier: "Move earlier",
   moveCategoryLater: "Move later",
@@ -467,23 +472,15 @@ const en = {
   averageDailySpending: "Avg daily spending",
   dailyBudget: "Daily budget",
   // new Stuff part 2
-  newCatNamePlaceholder: "New category name ...",
+  newCatNamePlaceholder: "Category name",
   reset: "Reset",
-  sureResetCategories: "Are you sure you want to reset your categories?",
-  categoryNameEmpty: "Name cannot be empty",
+  sureResetCategories:
+    "This removes your own categories and names for everyone in this budget. Expenses stay.",
   categoryNameDuplicate: "A category with this name already exists",
   categoryAddMissingName: "Enter a category name",
-  categoryAddMissingIcon: "Choose an icon",
-  categoryAddMissingNameAndIcon: "Enter a name and choose an icon",
-  toastDeletedCategory1: "Category deleted",
-  toastDeletedCategory2: "You can undo this action",
-  toastErrorSaveCategories: "Could not save categories, please try again!",
-  deleteCategoryA11y: "Delete %{name}",
-  renameCategoryA11y: "Rename %{name}",
-  infoNewCatTitle: "New category",
-  infoNewCatText:
-    "Enter a name for your category and then choose a suitable symbol for your category." +
-    "\n\nConfirm your new Category with the <Add> button.",
+  toastDeletedCategory: "%{name} deleted",
+  toastErrorSaveCategories: "Could not save. Please try again.",
+  editCategoryA11y: "Edit %{name}",
   infoHomeCurrencyTitle: "Home currency",
   infoHomeCurrencyText:
     "Setup your home currency here (e.g. the currency from the country in which you live)." +
@@ -602,7 +599,7 @@ const en = {
   alertException: "Exception",
   alertTryAgainLater: "Please try again later.",
   alertOffline: "Offline",
-  alertNeedOnlineCategory: "You need to be online to add a new category",
+  alertNeedOnlineCategory: "Go online to change your categories.",
   alertSameCurrencyTrips: "Please select budgets with the same home currency",
   alertDeleteContextNotImplemented: "delete context not implemented",
   deleteRangeTitle: "Delete multi-day expense?",
@@ -820,6 +817,11 @@ const de = {
   pickCategoryTitle: "Kategorie wählen",
   skipCategory: "Kategorie überspringen",
   editCategories: "Kategorien bearbeiten",
+  editCategory: "Kategorie bearbeiten",
+  deleteCategory: "Kategorie löschen",
+  reorderCategories: "Reihenfolge ändern",
+  restoreDefaultCategories: "Standardkategorien wiederherstellen",
+  noCategory: "Ohne Kategorie",
   close: "Schließen",
   moveCategoryEarlier: "Früher verschieben",
   moveCategoryLater: "Später verschieben",
@@ -1210,26 +1212,17 @@ const de = {
   averageDailySpending: "Durchschn. Tagesausgaben",
   dailyBudget: "Tagesbudget",
   // new Stuff part 2
-  newCatNamePlaceholder: "Neuer Kategoriename ...",
+  newCatNamePlaceholder: "Name der Kategorie",
 
   reset: "Zurücksetzen",
   sureResetCategories:
-    "Bist du sicher, dass du die Kategorien zurücksetzen möchten?",
-  categoryNameEmpty: "Name darf nicht leer sein",
+    "Eigene Kategorien und Namen werden für alle in diesem Budget entfernt. Ausgaben bleiben erhalten.",
   categoryNameDuplicate: "Eine Kategorie mit diesem Namen existiert bereits",
   categoryAddMissingName: "Gib einen Kategorienamen ein",
-  categoryAddMissingIcon: "Wähle ein Symbol",
-  categoryAddMissingNameAndIcon: "Gib einen Namen ein und wähle ein Symbol",
-  toastDeletedCategory1: "Kategorie gelöscht",
-  toastDeletedCategory2: "Du kannst diese Aktion rückgängig machen",
+  toastDeletedCategory: "%{name} gelöscht",
   toastErrorSaveCategories:
-    "Kategorien konnten nicht gespeichert werden, bitte erneut versuchen!",
-  deleteCategoryA11y: "%{name} löschen",
-  renameCategoryA11y: "%{name} umbenennen",
-  infoNewCatTitle: "Neue Kategorie",
-  infoNewCatText:
-    "Gib einen Namen für deine Kategorie ein und suche dir dann ein passendes Symbol für deine Kategorie aus." +
-    "\n\nBestätige deine neue Kategorie mit der Schaltfläche <Hinzufügen>.",
+    "Speichern fehlgeschlagen. Bitte versuche es erneut.",
+  editCategoryA11y: "%{name} bearbeiten",
   infoHomeCurrencyTitle: "Heimatwährung",
   infoHomeCurrencyText:
     "Richte hier deine Heimatwährung ein, also die Währung des Landes, in dem du üblicherweise zuhause bist." +
@@ -1358,8 +1351,7 @@ const de = {
   alertException: "Ausnahme",
   alertTryAgainLater: "Bitte versuchen Sie es später erneut.",
   alertOffline: "Offline",
-  alertNeedOnlineCategory:
-    "Sie müssen online sein, um eine neue Kategorie hinzuzufügen",
+  alertNeedOnlineCategory: "Geh online, um deine Kategorien zu ändern.",
   alertSameCurrencyTrips:
     "Bitte wähle Budgets mit derselben Heimatwährung",
   alertDeleteContextNotImplemented: "Kontext löschen nicht implementiert",
@@ -1579,6 +1571,11 @@ const fr = {
   pickCategoryTitle: "Choisir une catégorie",
   skipCategory: "Passer la catégorie",
   editCategories: "Modifier les catégories",
+  editCategory: "Modifier la catégorie",
+  deleteCategory: "Supprimer la catégorie",
+  reorderCategories: "Changer l'ordre",
+  restoreDefaultCategories: "Rétablir les catégories par défaut",
+  noCategory: "Sans catégorie",
   close: "Fermer",
   moveCategoryEarlier: "Déplacer plus tôt",
   moveCategoryLater: "Déplacer plus tard",
@@ -1965,25 +1962,15 @@ const fr = {
   trafficLightOverBudgetAndAverage: "Au-dessus du budget",
   averageDailySpending: "Dépenses moyennes/jour",
   dailyBudget: "Budget quotidien",
-  newCatNamePlaceholder: "Nouveau nom de catégorie ...",
+  newCatNamePlaceholder: "Nom de la catégorie",
   reset: "Réinitialiser",
   sureResetCategories:
-    "Êtes-vous sûr de vouloir réinitialiser vos catégories ?",
-  categoryNameEmpty: "Le nom ne peut pas être vide",
+    "Vos propres catégories et noms seront supprimés pour tous les membres de ce budget. Les dépenses restent.",
   categoryNameDuplicate: "Une catégorie avec ce nom existe déjà",
   categoryAddMissingName: "Entrez un nom de catégorie",
-  categoryAddMissingIcon: "Choisissez une icône",
-  categoryAddMissingNameAndIcon: "Entrez un nom et choisissez une icône",
-  toastDeletedCategory1: "Catégorie supprimée",
-  toastDeletedCategory2: "Vous pouvez annuler cette action",
-  toastErrorSaveCategories:
-    "Impossible d'enregistrer les catégories, veuillez réessayer !",
-  deleteCategoryA11y: "Supprimer %{name}",
-  renameCategoryA11y: "Renommer %{name}",
-  infoNewCatTitle: "Nouvelle catégorie",
-  infoNewCatText:
-    "Entrez un nom pour votre catégorie, puis choisissez un symbole approprié pour votre catégorie." +
-    "\n\nConfirmez votre nouvelle catégorie avec le bouton <Ajouter>.",
+  toastDeletedCategory: "%{name} : supprimé",
+  toastErrorSaveCategories: "Échec de l'enregistrement. Veuillez réessayer.",
+  editCategoryA11y: "Modifier %{name}",
   infoHomeCurrencyTitle: "Devise du domicile",
   infoHomeCurrencyText:
     "Configurez ici votre devise du domicile (par exemple, la monnaie du pays où vous vivez habituellement)." +
@@ -2114,7 +2101,7 @@ const fr = {
   alertTryAgainLater: "Veuillez réessayer plus tard.",
   alertOffline: "Hors ligne",
   alertNeedOnlineCategory:
-    "Vous devez être en ligne pour ajouter une nouvelle catégorie",
+    "Connectez-vous à Internet pour modifier vos catégories.",
   alertSameCurrencyTrips:
     "Veuillez sélectionner des budgets avec la même devise domicile",
   alertDeleteContextNotImplemented: "suppression du contexte non implémentée",
@@ -2334,6 +2321,11 @@ const ru = {
   pickCategoryTitle: "Выберите категорию",
   skipCategory: "Пропустить категорию",
   editCategories: "Редактировать категории",
+  editCategory: "Изменить категорию",
+  deleteCategory: "Удалить категорию",
+  reorderCategories: "Изменить порядок",
+  restoreDefaultCategories: "Вернуть стандартные категории",
+  noCategory: "Без категории",
   close: "Закрыть",
   moveCategoryEarlier: "Переместить раньше",
   moveCategoryLater: "Переместить позже",
@@ -2711,24 +2703,15 @@ const ru = {
   averageDailySpending: "Средние дневные расходы",
   dailyBudget: "Дневной бюджет",
   // new Stuff part 2
-  newCatNamePlaceholder: "Новое название категории ...",
+  newCatNamePlaceholder: "Название категории",
   reset: "Сбросить",
-  sureResetCategories: "Вы уверены, что хотите сбросить свои категории?",
-  categoryNameEmpty: "Имя не может быть пустым",
+  sureResetCategories:
+    "Ваши категории и названия будут удалены для всех участников этого бюджета. Расходы останутся.",
   categoryNameDuplicate: "Категория с таким именем уже существует",
   categoryAddMissingName: "Введите название категории",
-  categoryAddMissingIcon: "Выберите значок",
-  categoryAddMissingNameAndIcon: "Введите название и выберите значок",
-  toastDeletedCategory1: "Категория удалена",
-  toastDeletedCategory2: "Вы можете отменить это действие",
-  toastErrorSaveCategories:
-    "Не удалось сохранить категории, пожалуйста, попробуйте снова!",
-  deleteCategoryA11y: "Удалить %{name}",
-  renameCategoryA11y: "Переименовать %{name}",
-  infoNewCatTitle: "Новая категория",
-  infoNewCatText:
-    "Введите имя для вашей категории, а затем выберите подходящий символ для вашей категории." +
-    "\n\nПодтвердите вашу новую категорию кнопкой <Добавить>.",
+  toastDeletedCategory: "%{name}: удалено",
+  toastErrorSaveCategories: "Не удалось сохранить. Попробуйте снова.",
+  editCategoryA11y: "Изменить %{name}",
   infoHomeCurrencyTitle: "Домашняя валюта",
   infoHomeCurrencyText:
     "Установите здесь вашу домашнюю валюту (например, валюту страны, в которой вы живете)." +
@@ -2870,7 +2853,7 @@ const ru = {
   alertTryAgainLater: "Пожалуйста, попробуйте позже.",
   alertOffline: "Оффлайн",
   alertNeedOnlineCategory:
-    "Вам нужно быть онлайн, чтобы добавить новую категорию",
+    "Подключитесь к интернету, чтобы изменить категории.",
   alertSameCurrencyTrips:
     "Пожалуйста, выберите бюджеты с одной домашней валютой",
   alertDeleteContextNotImplemented: "удаление контекста не реализовано",

@@ -1,17 +1,20 @@
 import type { LayoutProfile } from "../util/layout";
-import { categoryPickTileMinHeight } from "../util/category-pick";
+import {
+  categoryPickColumnCount,
+  categoryPickTileMinHeight,
+} from "../util/category-pick";
 import { ActionRowTokens } from "./action-row-tokens";
 
 /** Layout tokens for CategoryPickScreen — spacing/type from #387 layout module. */
 export function categoryPickLayoutTokens(
   layout: LayoutProfile,
-  fontScale: number
+  fontScale: number,
+  screenWidth: number
 ) {
+  const tileWidth =
+    (screenWidth - layout.space(2) * 2) / categoryPickColumnCount(layout) -
+    layout.space(1) * 2;
   return {
-    headerPaddingHorizontal: layout.space(2),
-    headerPaddingBottom: layout.space(1),
-    headerGap: layout.space(1),
-    headerSafeAreaFloor: layout.space(1),
     editButtonPaddingHorizontal: layout.space(1),
     listPaddingHorizontal: layout.space(2),
     listPaddingBottom: layout.space(1),
@@ -24,12 +27,33 @@ export function categoryPickLayoutTokens(
     tileMinHeight: categoryPickTileMinHeight(layout, fontScale),
     /** Shared interactive-surface radius (ActionRow), not a one-off 12. */
     tileBorderRadius: ActionRowTokens.borderRadius,
-    titleFontSize: layout.type(18),
     editFontSize: layout.type(16),
-    labelFontSize: layout.type(16),
+    labelFontSize: layout.type(15),
+    /** Room for a label at font scale 1, inside tilePaddingHorizontal. */
+    tileLabelWidth: (tileWidth - layout.space(1)) / Math.max(fontScale, 1),
   };
 }
 
 export type CategoryPickLayoutTokens = ReturnType<
   typeof categoryPickLayoutTokens
 >;
+
+/** Average glyph width of the system font, as a share of the font size. */
+const GLYPH_WIDTH = 0.55;
+const MIN_LABEL_FONT_SIZE = 11;
+
+/** Shrinks a label until its longest word fits, so words never break apart. */
+export function categoryTileFontSize(
+  label: string,
+  tokens: Pick<CategoryPickLayoutTokens, "labelFontSize" | "tileLabelWidth">
+): number {
+  const longestWord = Math.max(
+    1,
+    ...label.split(/\s+/).map((word) => word.length)
+  );
+  const fitting = Math.floor(tokens.tileLabelWidth / (longestWord * GLYPH_WIDTH));
+  return Math.max(
+    MIN_LABEL_FONT_SIZE,
+    Math.min(tokens.labelFontSize, fitting)
+  );
+}

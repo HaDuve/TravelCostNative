@@ -296,6 +296,60 @@ export function calculateDailyAverage(
 }
 
 /**
+ * Share of the daily budget a trip uses per day on average; above 1 is over
+ * budget. Counts calendar days and spend from the trip start through today, so
+ * prepaid later days do not count yet. An ended trip counts through its end
+ * date, or its last expense if later. 0 before the trip starts.
+ */
+export function getDailyBudgetUsage({
+  expenses,
+  dailyBudget,
+  startDate,
+  endDate,
+  now,
+  hideSpecial = false,
+}: {
+  expenses: ExpenseData[];
+  dailyBudget: number;
+  startDate: string | null | undefined;
+  endDate: string | null | undefined;
+  now: Date;
+  hideSpecial?: boolean;
+}): number {
+  if (!(dailyBudget > 0)) return 0;
+
+  const today = startOfDay(now).getTime();
+  const spentSoFar = (Array.isArray(expenses) ? expenses : []).filter(
+    (exp) =>
+      isEligibleExpense(exp, { hideSpecial }) &&
+      startOfDay(toJsDate(exp.date)).getTime() <= today
+  );
+  if (spentSoFar.length === 0) return 0;
+
+  let firstSpend = today;
+  let lastSpend = 0;
+  for (const exp of spentSoFar) {
+    const day = startOfDay(toJsDate(exp.date)).getTime();
+    firstSpend = Math.min(firstSpend, day);
+    lastSpend = Math.max(lastSpend, day);
+  }
+
+  // fromISO reads date-only strings as local days, unlike new Date().
+  const tripStart = DateTime.fromISO(startDate ?? "").startOf("day");
+  const tripEnd = DateTime.fromISO(endDate ?? "").startOf("day");
+  const first = tripStart.isValid ? tripStart.toMillis() : firstSpend;
+  if (first > today) return 0;
+  const last =
+    tripEnd.isValid && tripEnd.toMillis() < today
+      ? Math.max(tripEnd.toMillis(), lastSpend)
+      : today;
+
+  const msPerDay = 1000 * 60 * 60 * 24;
+  const days = Math.max(1, Math.round((last - first) / msPerDay) + 1);
+  return sumByPeriod(asPeriodSlice(spentSoFar), hideSpecial) / days / dailyBudget;
+}
+
+/**
  * Calculates the daily average spending up to a specific date for chart purposes.
  * This calculates average only up to that point (no future data).
  */

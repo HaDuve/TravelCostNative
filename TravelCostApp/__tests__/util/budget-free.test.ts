@@ -1,4 +1,5 @@
 import {
+  getPeriodBudget,
   hasDailyBudget,
   hasTotalBudget,
   isBudgetFree,
@@ -73,6 +74,32 @@ describe("budget-free", () => {
       expect(periodProgressApplies(trip, "total")).toBe(true);
       expect(periodProgressApplies(trip, "month")).toBe(false);
       expect(periodProgressApplies(trip, "day")).toBe(false);
+    });
+  });
+
+  describe("getPeriodBudget", () => {
+    it.each(["0", "", undefined, MAX_JS_NUMBER.toString()])(
+      "scales the daily budget to the period when the total is unset (%p)",
+      (totalBudget) => {
+        const trip = { totalBudget, dailyBudget: "60" };
+        expect(getPeriodBudget(trip, "day")).toBe(60);
+        expect(getPeriodBudget(trip, "week")).toBe(420);
+        expect(getPeriodBudget(trip, "month")).toBe(1800);
+        expect(getPeriodBudget(trip, "year")).toBe(21900);
+        expect(getPeriodBudget(trip, "total")).toBe(0);
+      }
+    );
+
+    it("never exceeds a set total budget", () => {
+      const trip = { totalBudget: "1000", dailyBudget: "60" };
+      expect(getPeriodBudget(trip, "week")).toBe(420);
+      expect(getPeriodBudget(trip, "month")).toBe(1000);
+      expect(getPeriodBudget(trip, "total")).toBe(1000);
+    });
+
+    it("is 0 for periods of a total-only trip", () => {
+      const trip = { totalBudget: "1000", dailyBudget: "0" };
+      expect(getPeriodBudget(trip, "month")).toBe(0);
     });
   });
 });

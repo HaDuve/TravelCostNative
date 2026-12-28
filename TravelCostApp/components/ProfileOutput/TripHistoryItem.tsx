@@ -28,6 +28,7 @@ import { i18n } from "../../i18n/i18n";
 import { ExpensesContext } from "../../store/expenses-context";
 import PropTypes from "prop-types";
 import { NetworkContext } from "../../store/network-context";
+import { SettingsContext } from "../../store/settings-context";
 import { MAX_JS_NUMBER } from "../../confAppConstants";
 import {
   ExpenseData,
@@ -47,8 +48,11 @@ import { constantScale, dynamicScale } from "../../util/scalingUtil";
 import { Platform } from "react-native";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
-import { computeDynamicDailyBudget } from "../../util/budget";
-import { hasTotalBudget } from "../../util/budget-free";
+import {
+  computeDynamicDailyBudget,
+  getDailyBudgetUsage,
+} from "../../util/budget";
+import { hasDailyBudget, hasTotalBudget } from "../../util/budget-free";
 import { isImplicitDefaultTrip } from "../../util/implicit-default-trip";
 
 export type TripHistoryItemType = {
@@ -68,12 +72,42 @@ export type TripHistoryItemType = {
   expenseCount?: number;
 };
 
+/**
+ * Share of the budget used, for the card's bar and color; above 1 is over
+ * budget. Without a total budget, average daily spend against the daily budget.
+ */
+function getBudgetUsage(
+  trip: {
+    totalBudget?: string;
+    dailyBudget?: string;
+    startDate?: string;
+    endDate?: string;
+  },
+  expenses: ExpenseData[],
+  sumOfExpenses: number,
+  hideSpecial: boolean
+): number {
+  if (!hasTotalBudget(trip) && hasDailyBudget(trip)) {
+    return getDailyBudgetUsage({
+      expenses,
+      dailyBudget: Number(trip.dailyBudget),
+      startDate: trip.startDate,
+      endDate: trip.endDate,
+      now: new Date(),
+      hideSpecial,
+    });
+  }
+  const usage = sumOfExpenses / Number(trip.totalBudget);
+  return isNaN(usage) ? 1 : Math.min(usage, 1);
+}
+
 function TripHistoryItem({ tripid, trips }) {
   const navigation = useNavigation();
   const tripCtx = useContext(TripContext);
   const expenseCtx = useContext(ExpensesContext);
   const contextTrip = tripCtx.tripid == tripid;
   const netCtx = useContext(NetworkContext);
+  const hideSpecial = useContext(SettingsContext).settings.hideSpecialExpenses;
   // list of objects containing the userName key
   const [travellers, setTravellers] = useState<Traveller[]>([]);
   const [isFetching, setIsFetching] = useState(true);
@@ -165,12 +199,7 @@ function TripHistoryItem({ tripid, trips }) {
       return acc + Number(expense.calcAmount);
     }, 0);
     setExpenseCount(_expenses.length);
-    const newProgress = sumOfExpenses / Number(tripCtx.totalBudget);
-    if (isNaN(newProgress) || newProgress > 1) {
-      setProgress(1);
-    } else {
-      setProgress(newProgress);
-    }
+    setProgress(getBudgetUsage(tripCtx, _expenses, sumOfExpenses, hideSpecial));
     const days = daysBetween(
       new Date(tripCtx.endDate),
       new Date(tripCtx.startDate)
@@ -190,6 +219,7 @@ function TripHistoryItem({ tripid, trips }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     expenseCtx.expenses.length,
+    hideSpecial,
     tripCtx.dailyBudget,
     tripCtx.endDate,
     tripCtx.isDynamicDailyBudget,
@@ -233,15 +263,19 @@ function TripHistoryItem({ tripid, trips }) {
       },
       0
     );
-    const newProgress = _expensesSum / Number(tripCtx.totalBudget);
-    if (isNaN(newProgress) || newProgress > 1) {
-      setProgress(1);
-    } else {
-      setProgress(newProgress);
-    }
+    setProgress(getBudgetUsage(tripCtx, _expenses, _expensesSum, hideSpecial));
     setSumOfExpenses(_expensesSum);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expenseCtx.expenses.length, tripCtx.tripid, tripCtx.totalBudget, tripid]);
+  }, [
+    expenseCtx.expenses.length,
+    hideSpecial,
+    tripCtx.dailyBudget,
+    tripCtx.endDate,
+    tripCtx.startDate,
+    tripCtx.tripid,
+    tripCtx.totalBudget,
+    tripid,
+  ]);
 
   useEffect(() => {
     if (!tripid) {
@@ -274,12 +308,14 @@ function TripHistoryItem({ tripid, trips }) {
         setDailyBudget(_dailyBudget);
         setTripCurrency(_tripCurrency);
         setSumOfExpenses(sumOfExpenses);
-        const newProgress = sumOfExpenses / Number(_totalBudget);
-        if (isNaN(newProgress) || newProgress > 1) {
-          setProgress(1);
-        } else {
-          setProgress(newProgress);
-        }
+        setProgress(
+          getBudgetUsage(
+            { ...trip, totalBudget: _totalBudget },
+            _expenses,
+            sumOfExpenses,
+            hideSpecial
+          )
+        );
 
         setIsFetching(false);
       } catch (error) {
@@ -326,7 +362,14 @@ function TripHistoryItem({ tripid, trips }) {
         safeLogError(error);
       }
     }
-  }, [allLoaded, contextTrip, handleContextTrip, netCtx.isConnected, tripid]);
+  }, [
+    allLoaded,
+    contextTrip,
+    handleContextTrip,
+    hideSpecial,
+    netCtx.isConnected,
+    tripid,
+  ]);
 
   useEffect(() => {
     if (allLoaded) storeTripHistoryItem(tripid);
@@ -380,9 +423,9 @@ function TripHistoryItem({ tripid, trips }) {
     ? i18n.t("implicitBudgetExpenseCount", { count: expenseCount })
     : null;
 
-  const activeProgress = progress;
+  const activeProgress = Math.min(progress, 1);
   const isOverBudget = noTotalBudget
-    ? false
+    ? progress > 1
     : Number(sumOfExpenses) > Number(totalBudget);
 
   const amountTextStyle = [

@@ -8,6 +8,7 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 __Newest Changes:
 
 1.3.005t
+- Fixed budget colors for trips with only a daily budget: green, orange and red work again
 - Fixed set budgets showing as ∞ in My Budgets, with the right progress
 - Split Summary now scrolls, so all balances can be reached
 - Longer expense descriptions in the expense list

@@ -9,6 +9,7 @@ export const UNDO_DELETE_CATEGORY_WINDOW_MS = 8000;
 export type CategoryListStore = {
   getCached: () => Category[] | null | undefined;
   setCached: (list: Category[]) => void;
+  /** null: the trip has no list of its own. undefined: it could not be loaded. */
   fetchRemote: (tripid: string) => Promise<Category[] | null | undefined>;
   saveRemote: (tripid: string, list: Category[]) => Promise<void>;
 };
@@ -222,9 +223,19 @@ export function moveCategoryAt(
   return newTile ? [...next, newTile] : next;
 }
 
+/** `list` in the order of `ordered`; categories that are not in it go last. */
+function sortLike(list: Category[], ordered: Category[]): Category[] {
+  const position = ({ cat }: Category) => {
+    const index = ordered.findIndex((category) => category.cat === cat);
+    return index < 0 ? ordered.length : index;
+  };
+  return [...list].sort((a, b) => position(a) - position(b));
+}
+
 /**
- * Persist a reordered trip category list. On offline/error, returns the
- * previous order so the UI can revert.
+ * Saves only the new order: the categories themselves come from the trip, see
+ * changeCategoryList. On offline/error, returns the previous order so the UI
+ * can revert.
  */
 export async function persistReorderedCategoryList(
   store: CategoryListStore,
@@ -234,17 +245,31 @@ export async function persistReorderedCategoryList(
   options: { isOnline: boolean }
 ): Promise<WriteCategoryListResult> {
   const previousClean = withoutNewCategoryTile(previousList);
-  const result = await writeCategoryList(store, tripid, nextList, options);
+  const result = await changeCategoryList(
+    store,
+    tripid,
+    (current) => sortLike(current, nextList),
+    options
+  );
 
-  if (result.status === "saved") {
-    return result;
+  if (result.status === "error") {
+    return { status: "error", list: previousClean, error: result.error };
   }
 
   if (result.status === "offline") {
     return { status: "offline", list: previousClean };
   }
 
-  return { status: "error", list: previousClean, error: result.error };
+  return { status: "saved", list: result.list };
+}
+
+/**
+ * A trip without a list of its own has the defaults. The cache is no substitute:
+ * it can still hold the list of the trip that was open before.
+ */
+function tripCategoryList(remote: Category[] | null): Category[] {
+  const list = withoutNewCategoryTile(remote ?? []);
+  return list.length > 0 ? list : defaultTripCategoryList();
 }
 
 export async function readCategoryList(
@@ -261,10 +286,8 @@ export async function readCategoryList(
 
   try {
     const remote = await store.fetchRemote(tripid);
-    if (remote != null) {
-      const cleanRemote = withoutNewCategoryTile(remote);
-      const next =
-        cleanRemote.length > 0 ? cleanRemote : defaultTripCategoryList();
+    if (remote !== undefined) {
+      const next = tripCategoryList(remote);
       store.setCached(next);
       return next;
     }
@@ -320,7 +343,6 @@ export async function changeCategoryList(
   } catch (error) {
     return { status: "error", list: known, error };
   }
-  // null: this trip has no list yet. undefined: the request failed.
   if (remote === undefined) {
     return {
       status: "error",
@@ -329,8 +351,7 @@ export async function changeCategoryList(
     };
   }
 
-  const saved = withoutNewCategoryTile(remote ?? []);
-  const current = saved.length > 0 ? saved : known;
+  const current = tripCategoryList(remote);
   const next = change(current);
   if (next === null) {
     return { status: "unchanged", list: current };

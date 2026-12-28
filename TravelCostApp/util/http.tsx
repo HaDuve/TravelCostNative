@@ -126,12 +126,15 @@ export const fetchServerInfo = async (): Promise<Partial<
   }
 };
 
-export async function fetchCategories(tripid: string) {
+/** null: the trip has no list of its own. undefined: it could not be loaded. */
+export async function fetchCategories(
+  tripid: string
+): Promise<Category[] | null | undefined> {
   try {
     const authToken = await getValidIdToken();
     if (!authToken) {
       console.warn("[HTTP] No valid auth token for fetchCategories");
-      return null;
+      return undefined;
     }
 
     const response = await axios.get(

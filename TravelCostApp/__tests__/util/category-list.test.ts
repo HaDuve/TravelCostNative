@@ -187,6 +187,31 @@ describe("readCategoryList", () => {
     ]);
     expect(store.fetchRemote).toHaveBeenCalledWith("trip-1");
   });
+
+  it("shows the defaults, not the last opened trip's list, for a trip without a list", async () => {
+    const store = makeStore({
+      cache: [makeCategory({ cat: "Scooter", icon: "bicycle-outline" })],
+      fetchRemote: jest.fn(async () => null),
+    });
+
+    const list = await readCategoryList(store, "trip-2", { isOnline: true });
+
+    expect(list).toEqual(defaultTripCategoryList());
+    expect(store.cache).toEqual(defaultTripCategoryList());
+  });
+
+  it("keeps the cached list when the trip could not be loaded", async () => {
+    const cached = [makeCategory({ cat: "Scooter", icon: "bicycle-outline" })];
+    const store = makeStore({
+      cache: cached,
+      fetchRemote: jest.fn(async () => undefined),
+    });
+
+    const list = await readCategoryList(store, "trip-1", { isOnline: true });
+
+    expect(list).toEqual(cached);
+    expect(store.cache).toEqual(cached);
+  });
 });
 
 describe("commitCategoryEdit", () => {
@@ -423,7 +448,10 @@ describe("persistReorderedCategoryList", () => {
   it("persists the reordered trip category list to cache and the trip", async () => {
     const previous = [food, coffee, other];
     const next = [other, food, coffee];
-    const store = makeStore({ cache: previous });
+    const store = makeStore({
+      cache: previous,
+      fetchRemote: jest.fn(async () => previous),
+    });
 
     const result = await persistReorderedCategoryList(
       store,
@@ -438,11 +466,51 @@ describe("persistReorderedCategoryList", () => {
     expect(store.remoteWrites).toEqual([next]);
   });
 
+  it("keeps another Traveller's changes made while the tiles were moved", async () => {
+    const diving = makeCategory({ cat: "Diving", icon: "water-outline" });
+    const renamedFood = { ...food, catString: "Groceries" };
+    const store = makeStore({
+      // Coffee was deleted, Diving added and Food renamed meanwhile.
+      fetchRemote: jest.fn(async () => [renamedFood, other, diving]),
+    });
+
+    const result = await persistReorderedCategoryList(
+      store,
+      "trip-1",
+      [food, coffee, other],
+      [other, coffee, food],
+      { isOnline: true }
+    );
+
+    expect(result).toEqual({
+      status: "saved",
+      list: [other, renamedFood, diving],
+    });
+    expect(store.remoteWrites).toEqual([[other, renamedFood, diving]]);
+  });
+
+  it("saves nothing when the trip's list could not be loaded", async () => {
+    const previous = [food, coffee, other];
+    const store = makeStore({ fetchRemote: jest.fn(async () => undefined) });
+
+    const result = await persistReorderedCategoryList(
+      store,
+      "trip-1",
+      previous,
+      [other, food, coffee],
+      { isOnline: true }
+    );
+
+    expect(result).toMatchObject({ status: "error", list: previous });
+    expect(store.saveRemote).not.toHaveBeenCalled();
+  });
+
   it("reverts to the previous order when the trip update fails", async () => {
     const previous = [food, coffee, other];
     const next = [other, food, coffee];
     const store = makeStore({
       cache: previous,
+      fetchRemote: jest.fn(async () => previous),
       saveRemote: jest.fn(async () => {
         throw new Error("network down");
       }),
@@ -532,8 +600,11 @@ describe("changeCategoryList", () => {
     expect(store.saveRemote).toHaveBeenCalledWith("trip-1", [coffee, diving]);
   });
 
-  it("starts from the defaults when the trip has no list yet", async () => {
-    const store = makeTripStore({ fetchRemote: async () => null });
+  it("starts from the defaults, not the last opened trip's list, when the trip has no list yet", async () => {
+    const store = makeTripStore({
+      getCached: () => [coffee, diving],
+      fetchRemote: async () => null,
+    });
 
     await changeCategoryList(store, "trip-1", withoutOther, { isOnline: true });
 

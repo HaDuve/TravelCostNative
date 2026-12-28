@@ -2,10 +2,10 @@ import * as React from "react";
 import { StyleSheet } from "react-native";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import ContentFrame, { ControlFrame } from "../../components/layout/ContentFrame";
-import { layoutFor } from "../../util/layout";
+import { CONTENT_MAX_WIDTH, layoutFor } from "../../util/layout";
 
 describe("ContentFrame", () => {
-  it("centers content with an 800px max width and layout spacing padding", () => {
+  it("centers content with the content max width and layout spacing padding", () => {
     const layout = layoutFor({ width: 1024, height: 768 });
     const screen = renderWithAppProviders(
       <ContentFrame testID="content-frame" layout={layout}>
@@ -18,7 +18,7 @@ describe("ContentFrame", () => {
       screen.getByTestId("content-frame").props.style
     ) as Record<string, unknown>;
 
-    expect(frameStyle.maxWidth).toBe(800);
+    expect(frameStyle.maxWidth).toBe(CONTENT_MAX_WIDTH);
     expect(frameStyle.alignSelf).toBe("center");
     expect(frameStyle.width).toBe("100%");
     expect(frameStyle.paddingHorizontal).toBe(layout.space(3));

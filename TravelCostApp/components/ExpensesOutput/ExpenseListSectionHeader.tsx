@@ -2,19 +2,16 @@ import React, { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { GlobalStyles } from "../../constants/styles";
+import { useLayoutProfile } from "../../store/layout-context";
+import { expenseListMetrics } from "../../styles/expense-list-row-layout-tokens";
 import { dynamicScale } from "../../util/scalingUtil";
 import { formatExpenseWithCurrency } from "../../util/string";
 
 /**
- * Fixed height of a section header row. The Expense list's scroll offset math
- * (`getItemLayout`) relies on every header being exactly this tall.
- */
-export const SECTION_HEADER_HEIGHT = dynamicScale(32, true);
-
-/**
  * Small gray caption above a group of Expenses ("Today", "Friday 27.11",
  * "This morning", "October 2026"), with the group's period spend right-aligned
- * in the Trip currency. Fixed height; label and amount never wrap.
+ * in the Trip currency. Label and amount never wrap. The height is fixed: the
+ * list's scroll offset math (`getItemLayout`) relies on it.
  * Not pressable or swipeable; announced as a header to screen readers,
  * including the amount.
  */
@@ -27,10 +24,23 @@ function ExpenseListSectionHeader({
   total?: number;
   currency?: string;
 }) {
+  const metrics = expenseListMetrics(useLayoutProfile());
   const amount =
     total === undefined ? "" : formatExpenseWithCurrency(total, currency);
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        {
+          height: metrics.headerHeight,
+          // more room above than below, so the caption reads as part of the
+          // group under it
+          paddingBottom: metrics.headerPaddingBottom,
+          paddingLeft: metrics.paddingLeft,
+          paddingRight: metrics.paddingRight,
+        },
+      ]}
+    >
       <Text
         accessibilityRole="header"
         accessibilityLabel={amount ? `${label}, ${amount}` : label}
@@ -59,16 +69,10 @@ export default memo(ExpenseListSectionHeader);
 
 const styles = StyleSheet.create({
   container: {
-    height: SECTION_HEADER_HEIGHT,
     width: "100%",
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    // more room above than below, so the caption reads as part of the
-    // group under it
-    paddingBottom: dynamicScale(4, true),
-    paddingLeft: dynamicScale(16),
-    paddingRight: dynamicScale(16),
     backgroundColor: GlobalStyles.colors.backgroundColor,
   },
   amount: {

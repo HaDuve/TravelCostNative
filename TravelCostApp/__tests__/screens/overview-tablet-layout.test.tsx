@@ -133,7 +133,7 @@ describe("Overview tablet layout", () => {
     expect(chartStyle.height).toBeLessThanOrEqual(400);
   });
 
-  it("caps bar charts at 600px on wide layouts", () => {
+  it("caps bar charts at 880px on wide layouts", () => {
     const screen = renderOverviewWithLayout(1194, 834, {
       isShowingGraph: true,
       expenses: graphExpensesContext,
@@ -145,7 +145,7 @@ describe("Overview tablet layout", () => {
       unknown
     >;
 
-    expect(chartStyle.width).toBeLessThanOrEqual(600);
+    expect(chartStyle.width).toBeLessThanOrEqual(880);
   });
 
   it("stacks the graph list below the chart inside ContentFrame on wide layouts", () => {

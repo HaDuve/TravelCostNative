@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { i18n } from "../i18n/i18n";
 import { DateOrDateTime } from "./date";
 /* *
 getFormattedDate
@@ -18,8 +19,18 @@ export function _getFormattedDate(dateTime: DateTime): string {
 export function _isToday(dateTime: DateTime): boolean {
   return dateTime.hasSame(DateTime.now(), "day");
 }
+/**
+ * The iOS bundle only declares English, so the system locale of a German phone is
+ * "en_DE": German order with English month names. Use the app language instead.
+ * English keeps the system locale, so the day/month order still follows the region.
+ */
+function inAppLanguage(dateTime: DateTime): DateTime {
+  return i18n.locale.startsWith("en")
+    ? dateTime
+    : dateTime.setLocale(i18n.locale);
+}
 export function _toShortFormat(dateTime: DateTime): string {
-  return dateTime.toLocaleString({
+  return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",
     month: "short",
     day: "2-digit",
@@ -28,7 +39,7 @@ export function _toShortFormat(dateTime: DateTime): string {
 }
 export function _toDayMonthString(dateTime: DateTime): string {
   // return localized day and month string
-  return dateTime.toLocaleString({
+  return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",
     month: "long",
     day: "2-digit",
@@ -38,7 +49,7 @@ export function _toDayMonthString(dateTime: DateTime): string {
 //   return dateTime.toFormat("dd MMMM");
 // }
 export function _toMonthString(dateTime: DateTime): string {
-  return dateTime.toLocaleString({
+  return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",
     month: "long",
   });

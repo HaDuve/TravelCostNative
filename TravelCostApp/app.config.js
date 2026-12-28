@@ -5,7 +5,7 @@ export default {
     name: "Budget",
     slug: "Travel-Expense",
     scheme: "budgetfornomads",
-    version: "1.3.005",
+    version: "1.3.006",
     orientation: "default",
     icon: "./assets/icon2.png",
     userInterfaceStyle: "light",
@@ -26,6 +26,8 @@ export default {
       infoPlist: {
         UIBackgroundModes: ["remote-notification"],
         ITSAppUsesNonExemptEncryption: false,
+        // Without this iOS (and the App Store) treat the app as English only.
+        CFBundleLocalizations: ["en", "de", "fr", "ru"],
       },
     },
     android: {

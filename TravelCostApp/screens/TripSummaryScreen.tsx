@@ -330,6 +330,7 @@ function SummaryTotals({ totals }: { totals: Totals }) {
             progress={Math.min(progress, 1)}
             height={constantScale(12, 0.5)}
             width={null}
+            style={styles.bar}
           />
           <SummaryRow
             label={i18n.t("summaryBudget")}
@@ -456,6 +457,9 @@ const styles = StyleSheet.create({
     fontSize: dynamicScale(32, false, 0.5),
     fontWeight: "bold",
     color: GlobalStyles.colors.textColor,
+    marginBottom: dynamicScale(8, true),
+  },
+  bar: {
     marginBottom: dynamicScale(8, true),
   },
   missing: {

@@ -161,12 +161,12 @@ describe("AddExpenseButton", () => {
     expect(screen.getByTestId("expense-template-picker-modal")).toBeTruthy();
   });
 
-  it("dismisses template help via confirm and keeps the picker open", () => {
+  it("dismisses template help via the X and keeps the picker open", () => {
     const { screen, templateExpense } = renderAddExpenseButtonWithTemplate();
 
     fireEvent(screen.getByTestId("add-expense-fab"), "longPress");
     fireEvent.press(screen.getByTestId("expense-template-picker-info"));
-    fireEvent.press(screen.getByText(i18n.t("confirm")));
+    fireEvent.press(screen.getByTestId("info-modal-close"));
 
     expect(screen.queryByTestId("expense-template-help-modal")).toBeNull();
     expect(screen.getByTestId("expense-template-picker-modal")).toBeTruthy();
@@ -178,7 +178,7 @@ describe("AddExpenseButton", () => {
 
     fireEvent(screen.getByTestId("add-expense-fab"), "longPress");
     fireEvent.press(screen.getByTestId("expense-template-picker-info"));
-    fireEvent.press(screen.getByTestId("expense-template-help-backdrop"));
+    fireEvent.press(screen.getByTestId("info-modal-backdrop"));
 
     expect(screen.queryByTestId("expense-template-help-modal")).toBeNull();
     expect(screen.getByTestId("expense-template-picker-modal")).toBeTruthy();
@@ -190,8 +190,8 @@ describe("AddExpenseButton", () => {
 
     fireEvent(screen.getByTestId("add-expense-fab"), "longPress");
     fireEvent.press(screen.getByTestId("expense-template-picker-info"));
-    fireEvent.press(screen.getByText(i18n.t("confirm")));
-    fireEvent.press(screen.getByText(i18n.t("cancel")));
+    fireEvent.press(screen.getByTestId("info-modal-close"));
+    fireEvent.press(screen.getByTestId("expense-template-picker-close"));
 
     expect(screen.queryByTestId("expense-template-picker-modal")).toBeNull();
     expect(screen.getByTestId("add-expense-fab")).toBeTruthy();
@@ -225,11 +225,11 @@ describe("AddExpenseButton", () => {
     expect(screen.getByTestId("add-expense-fab")).toBeTruthy();
   });
 
-  it("dismisses the template picker via Cancel", () => {
+  it("dismisses the template picker via the X", () => {
     const { screen } = renderAddExpenseButtonWithTemplate();
 
     fireEvent(screen.getByTestId("add-expense-fab"), "longPress");
-    fireEvent.press(screen.getByText(i18n.t("cancel")));
+    fireEvent.press(screen.getByTestId("expense-template-picker-close"));
 
     expect(screen.queryByTestId("expense-template-picker-modal")).toBeNull();
     expect(screen.getByTestId("add-expense-fab")).toBeTruthy();

@@ -52,7 +52,7 @@ import IconButton from "../UI/IconButton";
 import DatePickerContainer from "../UI/DatePickerContainer";
 import PropTypes from "prop-types";
 import InfoButton from "../UI/InfoButton";
-import Modal from "react-native-modal";
+import InfoModal from "../UI/InfoModal";
 import { MAX_JS_NUMBER, MAX_TRIPS_NONPREMIUM } from "../../confAppConstants";
 import Animated, {
   FadeInDown,
@@ -769,28 +769,12 @@ const TripForm = ({ navigation, route }) => {
   };
 
   const modalJSX = (
-    <Modal
+    <InfoModal
       isVisible={infoIsVisible}
-      style={styles.modalStyle}
-      backdropOpacity={0.5}
-      // animationInTiming={400}
-      // animationOutTiming={800}
-      onSwipeComplete={handleClose}
-      swipeDirection={["up", "left", "right", "down"]}
-      onBackdropPress={handleClose}
-      onBackButtonPress={handleClose}
-    >
-      <View style={styles.infoModalContainer}>
-        <Text style={styles.infoTitleText}>{infoTitleText}</Text>
-        <Text style={styles.infoContentText}>{infoContentText}</Text>
-        <ActionRow
-          tier="primary"
-          label={i18n.t("confirm")}
-          onPress={setInfoIsVisible.bind(this, false)}
-          showChevron={false}
-        />
-      </View>
-    </Modal>
+      title={infoTitleText}
+      text={infoContentText}
+      onClose={handleClose}
+    />
   );
 
   const headerHeight = useHeaderHeight();
@@ -1305,32 +1289,5 @@ const styles = StyleSheet.create({
   button: {
     minWidth: "35%",
     marginHorizontal: 0,
-  },
-  modalStyle: {
-    justifyContent: "center",
-    marginBottom: dynamicScale(40, false, 0.5),
-  },
-  infoModalContainer: {
-    flexDirection: "column",
-    justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: 10,
-    padding: "4%",
-    margin: "4%",
-  },
-  infoTitleText: {
-    fontSize: dynamicScale(24, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(5, false, 0.5),
-    marginBottom: dynamicScale(24, false, 0.5),
-    textAlign: "center",
-  },
-  infoContentText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(24, false, 0.5),
-    textAlign: "center",
   },
 });

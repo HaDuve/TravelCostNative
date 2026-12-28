@@ -17,6 +17,7 @@ jest.mock("react-native-toast-message", () => ({
 }));
 
 jest.mock("../../components/Premium/BlurPremium", () => () => null);
+jest.mock("../../components/UI/ToastComponent", () => () => null);
 
 const mockCategories = [
   { cat: "food", icon: "fast-food-outline", catString: "Food" },
@@ -383,6 +384,5 @@ describe("ManageCategoryScreen add form", () => {
       ? Object.assign({}, ...modalBody.props.style)
       : modalBody.props.style;
     expect(style.height).toBeUndefined();
-    expect(style.maxHeight).toBeUndefined();
   });
 });

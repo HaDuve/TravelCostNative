@@ -107,10 +107,8 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
                 label={i18n.t("back")}
                 icon="chevron-back-outline"
                 onPress={() => navigation.goBack()}
-                style={{
-                  marginTop: 12,
-                  marginBottom: isAndroid ? 0 : -12,
-                }}
+                showChevron={false}
+                style={{ marginBottom: 0 }}
               />
             )}
           </Card>

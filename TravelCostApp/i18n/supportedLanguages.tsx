@@ -176,28 +176,24 @@ const en = {
   supportFeedbackHint: "Tell us what to improve",
 
   // Feedback Modal
-  feedbackTitle: "Send Feedback",
+  feedbackTitle: "Send feedback",
   feedbackSubtitle:
     "Help us improve Budget for Nomads by sharing your thoughts and suggestions.",
   feedbackPlaceholder: "Tell us what you think...",
-  feedbackEmptyTitle: "Empty Feedback",
-  feedbackEmptyMessage: "Please enter your feedback before submitting.",
-  feedbackTooLongTitle: "Feedback Too Long",
-  feedbackTooLongMessage: "Please keep your feedback under 1000 characters.",
   feedbackSuccessTitle: "Thank You!",
   feedbackSuccessMessage: "Your feedback has been submitted successfully.",
-  feedbackErrorTitle: "Submission Failed",
   feedbackErrorMessage: "Unable to submit feedback. Please try again later.",
   submitting: "Submitting...",
   submit: "Submit",
 
   // Get Local Price Modal
-  getLocalPriceModalTitle: "Get Local Price",
+  getLocalPriceModalTitle: "Get local price",
   getLocalPriceModalSubtitle:
     "What product or service would you like to check the price of?",
   getLocalPricePlaceholder:
     "e.g., Coffee, Coworking space, Apartment rental...",
   getLocalPriceError: "Please enter a product or service name",
+  getLocalPriceSubmit: "Check price",
 
   // Trip Form Labels
   tripFormTitleNew: "New budget",
@@ -330,6 +326,8 @@ const en = {
   tourGuideLabelSkip: "Skip",
   tourGuideLabelFinish: "Finish",
   countryLabel: "Country",
+  countrySearchPlaceholder: "Search country",
+  currencySearchPlaceholder: "Search currency",
   askChatGptPost: "Ask GPT-4: Was this a good deal?",
   askChatGptPre: "Ask GPT-4: Would this be a good deal?",
   askChatGptTitle: "Ask GPT-4",
@@ -482,28 +480,28 @@ const en = {
   toastErrorSaveCategories: "Could not save categories, please try again!",
   deleteCategoryA11y: "Delete %{name}",
   renameCategoryA11y: "Rename %{name}",
-  infoNewCatTitle: "New Category Info",
+  infoNewCatTitle: "New category",
   infoNewCatText:
     "Enter a name for your category and then choose a suitable symbol for your category." +
-    "\n\n Confirm your new Category with the <Add> button.",
-  infoHomeCurrencyTitle: "Home Currency Info",
+    "\n\nConfirm your new Category with the <Add> button.",
+  infoHomeCurrencyTitle: "Home currency",
   infoHomeCurrencyText:
     "Setup your home currency here (e.g. the currency from the country in which you live)." +
-    "\n\n The country will not be saved and is only helpful for finding your currency." +
-    "\n\n This currency will be presented in the app and all other currencies you use on your trip will be converted into this one.",
-  infoTotalBudgetTitle: "Total Budget Info",
+    "\n\nThe country will not be saved and is only helpful for finding your currency." +
+    "\n\nThis currency will be presented in the app and all other currencies you use on your trip will be converted into this one.",
+  infoTotalBudgetTitle: "Total budget",
   infoTotalBudgetText:
     "Setup your total budget here (e.g. the amount of money for the entire budget)." +
-    "\n\n You can press the calculate button to auto-calculate the Total Budget from the Daily Budget * Start and End Date." +
-    "\n\n The total Budget is optional.",
-  infoDailyBudgetTitle: "Daily Budget Info",
+    "\n\nYou can press the calculate button to auto-calculate the Total Budget from the Daily Budget * Start and End Date." +
+    "\n\nThe total Budget is optional.",
+  infoDailyBudgetTitle: "Daily budget",
   infoDailyBudgetText:
     "Setup your Daily budget here (e.g. the average amount of money to spend per day)." +
     "If you don't know how much exactly you want to spend, just write down an estimate." +
-    "\n\n You can press the calculate button to auto-calculate the Daily Budget from the Total Budget / Start and End Date.",
-  infoTripDatesTitle: "Start and End Info",
+    "\n\nYou can press the calculate button to auto-calculate the Daily Budget from the Total Budget / Start and End Date.",
+  infoTripDatesTitle: "Start and end dates",
   infoTripDatesText:
-    "Setup your start and end dates here (e.g. the dates for this budget).\n\n The start and end dates are optional.",
+    "Setup your start and end dates here (e.g. the dates for this budget).\n\nThe start and end dates are optional.",
   comingSoon: "Coming Soon...",
   comingSoonRangedDates:
     "Changing the dates of expenses with a range of dates is not yet possible.",
@@ -511,7 +509,7 @@ const en = {
     "Changing the splitting of expenses with a range of dates is not yet possible.",
   sorry: "Sorry!",
   sorrySplitList:
-    "I could not calculate a valid split. Please check your input. \n\n You can also press the recalculate button to reset all splits!",
+    "I could not calculate a valid split. Please check your input. \n\nYou can also press the recalculate button to reset all splits!",
   errorPurchasePackage: "Error purchasing package",
   errorPurchasePackageText: "Please restart the app or try again later.",
   errorGetOffers: "Error getting offers",
@@ -567,11 +565,9 @@ const en = {
 
   // rate modal
   rateModalTitle: "Enjoying Budget for Nomads?",
-  rateModalSubTitle:
-    "Help us improve your experience!" +
-    "\n\nShape the Future of Budget for Nomads with Your Feedback!",
-  rateModalButton: "Rate Now",
-  never: "Never",
+  rateModalSubTitle: "A rating helps other nomads find the app.",
+  rateModalButton: "Rate now",
+  never: "Don't ask again",
   later: "Later",
   namingBannerText: "Name your budget to keep things organized.",
   namingBannerNameIt: "Name it",
@@ -588,7 +584,7 @@ const en = {
   bannerText1: "Do you want to keep your budget like a true Nomad? 💎",
   bannerText2:
     "Save even more money with the latest functions of the premium version.\nStart your free trial today!",
-  templateExpenses: "Expense Templates",
+  templateExpenses: "Expense templates",
   templateExpensesHelpTitle: "How expense templates work",
   templateExpensesHelpText:
     "Long-press the + button to start from a past expense instead of a blank form.\n\nCopied: description, amount, category, currency and country, who paid, and how the cost is split. The date is always set to today—you can change it if you need another day.\n\nThis creates a new expense, not an edit of the old one. Review and adjust anything before you save.",
@@ -609,8 +605,10 @@ const en = {
   alertNeedOnlineCategory: "You need to be online to add a new category",
   alertSameCurrencyTrips: "Please select budgets with the same home currency",
   alertDeleteContextNotImplemented: "delete context not implemented",
-  alertDeleteGroupedRangeExpenses: "Delete grouped range expenses?",
-  alertDeleteAllEntriesFor: "This will delete all entries that belong to",
+  deleteRangeTitle: "Delete multi-day expense?",
+  deleteRangeMessage: "“%{description}” covers several days.",
+  deleteRangeOneDay: "Delete this day only",
+  deleteRangeAllDays: "Delete all days",
   unsavedChanges: "Unsaved Changes",
   unsavedChangesMessage:
     "You have unsaved changes. Would you like to restore them?",
@@ -902,28 +900,24 @@ const de = {
   supportFeedbackHint: "Sag uns, was wir verbessern können",
 
   // Feedback Modal
-  feedbackTitle: "Feedback Senden",
+  feedbackTitle: "Feedback senden",
   feedbackSubtitle:
     "Hilf uns Budget for Nomads zu verbessern, indem du deine Gedanken und Vorschläge teilst.",
   feedbackPlaceholder: "Teile uns deine Meinung mit...",
-  feedbackEmptyTitle: "Leeres Feedback",
-  feedbackEmptyMessage: "Bitte gib dein Feedback ein, bevor du es abschickst.",
-  feedbackTooLongTitle: "Feedback Zu Lang",
-  feedbackTooLongMessage: "Bitte halte dein Feedback unter 1000 Zeichen.",
   feedbackSuccessTitle: "Vielen Dank!",
   feedbackSuccessMessage: "Dein Feedback wurde erfolgreich übermittelt.",
-  feedbackErrorTitle: "Übermittlung Fehlgeschlagen",
   feedbackErrorMessage:
     "Feedback konnte nicht übermittelt werden. Bitte versuche es später erneut.",
   submitting: "Wird übermittelt...",
   submit: "Abschicken",
 
   // Get Local Price Modal
-  getLocalPriceModalTitle: "Lokale Preise Anzeigen",
+  getLocalPriceModalTitle: "Lokale Preise anzeigen",
   getLocalPriceModalSubtitle:
     "Für welches Produkt oder welche Dienstleistung möchtest du den Preis prüfen?",
   getLocalPricePlaceholder: "z.B. Kaffee, Coworking Space, Wohnungsmiete...",
   getLocalPriceError: "Bitte gib einen Produkt- oder Dienstleistungsnamen ein",
+  getLocalPriceSubmit: "Preis prüfen",
 
   // Trip Form Labels
   tripFormTitleNew: "Neues Budget",
@@ -1068,6 +1062,8 @@ const de = {
   tourGuideLabelSkip: "Überspringen",
   tourGuideLabelFinish: "Fertig",
   countryLabel: "Land",
+  countrySearchPlaceholder: "Land suchen",
+  currencySearchPlaceholder: "Währung suchen",
   askChatGptPost: "Frage GPT-4: War das ein gutes Angebot?",
   askChatGptPre: "Frage GPT-4: Ist das ein gutes Angebot?",
   askChatGptTitle: "Frage GPT-4",
@@ -1207,8 +1203,8 @@ const de = {
   showWhoPaidInfoText:
     "Wenn aktiviert, zeigt ein kleines Icon an, welcher Nomade für jede Ausgabe bezahlt hat. Gilt nur, wenn dein Budget mehr als einen Nomaden hat.",
   overBudgetButAverage:
-    "Über Budget, aber Ihre durchschnittlichen Tagesausgaben sind",
-  underDailyBudget: "unter Ihrem Tagesbudget von",
+    "Über Budget, aber deine durchschnittlichen Tagesausgaben sind",
+  underDailyBudget: "unter deinem Tagesbudget von",
   trafficLightUnderBudget: "Unter Budget",
   trafficLightOverBudgetAndAverage: "Über Budget",
   averageDailySpending: "Durchschn. Tagesausgaben",
@@ -1230,28 +1226,28 @@ const de = {
     "Kategorien konnten nicht gespeichert werden, bitte erneut versuchen!",
   deleteCategoryA11y: "%{name} löschen",
   renameCategoryA11y: "%{name} umbenennen",
-  infoNewCatTitle: "Neue Kategorie Info",
+  infoNewCatTitle: "Neue Kategorie",
   infoNewCatText:
     "Gib einen Namen für deine Kategorie ein und suche dir dann ein passendes Symbol für deine Kategorie aus." +
-    "\n\n Bestätige deine neue Kategorie mit der Schaltfläche <Hinzufügen>.",
-  infoHomeCurrencyTitle: "Heimatwährung Info",
+    "\n\nBestätige deine neue Kategorie mit der Schaltfläche <Hinzufügen>.",
+  infoHomeCurrencyTitle: "Heimatwährung",
   infoHomeCurrencyText:
     "Richte hier deine Heimatwährung ein, also die Währung des Landes, in dem du üblicherweise zuhause bist." +
-    "\n\n Das Land wird nicht gespeichert und dient nur zur Ermittlung deiner Währung." +
-    "\n\n Die Heimatwährung wird in Übersichten angezeigt, und alle anderen Währungen, die du auf dieser Reise verwendest, werden in die Heimatwährung umgerechnet.",
-  infoTotalBudgetTitle: "Gesamtbudget Info",
+    "\n\nDas Land wird nicht gespeichert und dient nur zur Ermittlung deiner Währung." +
+    "\n\nDie Heimatwährung wird in Übersichten angezeigt, und alle anderen Währungen, die du auf dieser Reise verwendest, werden in die Heimatwährung umgerechnet.",
+  infoTotalBudgetTitle: "Gesamtbudget",
   infoTotalBudgetText:
     "Richte hier dein Gesamtbudget ein (z. B. den Geldbetrag für das gesamte Budget)." +
-    "\n\n Du kannst auf die Schaltfläche rechts drücken, um das Gesamtbudget aus dem Tagesbudget * Start- und Enddatum automatisch berechnen zu lassen." +
-    "\n\n Das Gesamtbudget ist optional.",
-  infoDailyBudgetTitle: "Tagesbudget Info",
+    "\n\nDu kannst auf die Schaltfläche rechts drücken, um das Gesamtbudget aus dem Tagesbudget * Start- und Enddatum automatisch berechnen zu lassen." +
+    "\n\nDas Gesamtbudget ist optional.",
+  infoDailyBudgetTitle: "Tagesbudget",
   infoDailyBudgetText:
     "Richte hier dein Tagesbudget ein \n(den durchschnittlichen Geldbetrag, den du pro Tag ausgeben möchten). " +
     "Wenn du nicht genau weißt, wie viel du ausgeben möchtest, gib einfach eine Schätzung ein." +
-    "\n\n Du kannst auf die Schaltfläche rechts drücken, um das Tagesbudget aus dem Gesamtbudget / Start- und Enddatum automatisch berechnen zu lassen.",
-  infoTripDatesTitle: "Start- und Enddatum Info",
+    "\n\nDu kannst auf die Schaltfläche rechts drücken, um das Tagesbudget aus dem Gesamtbudget / Start- und Enddatum automatisch berechnen zu lassen.",
+  infoTripDatesTitle: "Start- und Enddatum",
   infoTripDatesText:
-    "Lege hier das Start- und Enddatum fest (die Daten für dieses Budget).\n\n Start und Ende sind optional.",
+    "Lege hier das Start- und Enddatum fest (die Daten für dieses Budget).\n\nStart und Ende sind optional.",
   comingSoon: "Demnächst...",
   comingSoonRangedDates:
     "Das Ändern der Ausgaben mit einem Datumsbereich ist noch nicht möglich.",
@@ -1259,7 +1255,7 @@ const de = {
     "Das Ändern der Aufteilung von Ausgaben mit einem Datumsbereich ist noch nicht möglich.",
   sorry: "Entschuldigung!",
   sorrySplitList:
-    "Ich konnte keine gültige Aufteilung berechnen. Bitte überprüfe deine Eingabe.\n\n Du kannst auch auf die Neuberechnen-Schaltfläche drücken, um alle Aufteilungen zurückzusetzen!",
+    "Ich konnte keine gültige Aufteilung berechnen. Bitte überprüfe deine Eingabe.\n\nDu kannst auch auf die Neuberechnen-Schaltfläche drücken, um alle Aufteilungen zurückzusetzen!",
   errorPurchasePackage: "Fehler beim Kauf des Pakets",
   errorPurchasePackageText:
     "Bitte starte die App neu oder versuche es später erneut.",
@@ -1325,11 +1321,9 @@ const de = {
     "Budget konnte nicht abgerechnet werden. Bitte versuche es erneut.",
   // rate modal
   rateModalTitle: "Gefällt dir Budget for Nomads?",
-  rateModalSubTitle:
-    "Hilf uns, deine Erfahrung zu verbessern!" +
-    "\n\nGestalte die Zukunft von Budget for Nomads mit deinem Feedback!",
+  rateModalSubTitle: "Eine Bewertung hilft anderen Nomaden, die App zu finden.",
   rateModalButton: "Jetzt bewerten",
-  never: "Nie",
+  never: "Nicht mehr fragen",
   later: "Später",
   namingBannerText: "Benenne dein Budget, um den Überblick zu behalten.",
   namingBannerNameIt: "Benenne es",
@@ -1369,8 +1363,10 @@ const de = {
   alertSameCurrencyTrips:
     "Bitte wähle Budgets mit derselben Heimatwährung",
   alertDeleteContextNotImplemented: "Kontext löschen nicht implementiert",
-  alertDeleteGroupedRangeExpenses: "Gruppierte Bereichsausgaben löschen?",
-  alertDeleteAllEntriesFor: "Dies wird alle Einträge löschen, die gehören zu",
+  deleteRangeTitle: "Mehrtägige Ausgabe löschen?",
+  deleteRangeMessage: "„%{description}“ geht über mehrere Tage.",
+  deleteRangeOneDay: "Nur diesen Tag löschen",
+  deleteRangeAllDays: "Alle Tage löschen",
   unsavedChanges: "Ungespeicherte Änderungen",
   unsavedChangesMessage:
     "Sie haben ungespeicherte Änderungen. Möchten Sie sie wiederherstellen?",
@@ -1662,30 +1658,25 @@ const fr = {
   supportFeedbackHint: "Dites-nous quoi améliorer",
 
   // Feedback Modal
-  feedbackTitle: "Envoyer des Commentaires",
+  feedbackTitle: "Envoyer des commentaires",
   feedbackSubtitle:
     "Aidez-nous à améliorer Budget for Nomads en partageant vos pensées et suggestions.",
   feedbackPlaceholder: "Dites-nous ce que vous pensez...",
-  feedbackEmptyTitle: "Commentaires Vides",
-  feedbackEmptyMessage: "Veuillez saisir vos commentaires avant de soumettre.",
-  feedbackTooLongTitle: "Commentaires Trop Longs",
-  feedbackTooLongMessage:
-    "Veuillez garder vos commentaires sous 1000 caractères.",
   feedbackSuccessTitle: "Merci !",
   feedbackSuccessMessage: "Vos commentaires ont été soumis avec succès.",
-  feedbackErrorTitle: "Échec de la Soumission",
   feedbackErrorMessage:
     "Impossible de soumettre les commentaires. Veuillez réessayer plus tard.",
   submitting: "Envoi en cours...",
   submit: "Soumettre",
 
   // Get Local Price Modal
-  getLocalPriceModalTitle: "Obtenir le Prix Local",
+  getLocalPriceModalTitle: "Obtenir le prix local",
   getLocalPriceModalSubtitle:
     "Pour quel produit ou service aimerais-tu vérifier le prix ?",
   getLocalPricePlaceholder:
     "ex. Café, Espace de coworking, Location d'appartement...",
   getLocalPriceError: "Veuillez entrer un nom de produit ou de service",
+  getLocalPriceSubmit: "Vérifier le prix",
 
   // Trip Form Labels
   tripFormTitleNew: "Nouveau budget",
@@ -1828,6 +1819,8 @@ const fr = {
   tourGuideLabelSkip: "Passer",
   tourGuideLabelFinish: "Terminer",
   countryLabel: "Pays",
+  countrySearchPlaceholder: "Rechercher un pays",
+  currencySearchPlaceholder: "Rechercher une devise",
   askChatGptPost: "Demander à GPT-4 : Est-ce une bonne affaire ?",
   askChatGptPre: "Demander à GPT-4 : Est-ce que ce serait une bonne affaire ?",
   askChatGptTitle: "Demander à GPT-4",
@@ -1987,29 +1980,29 @@ const fr = {
     "Impossible d'enregistrer les catégories, veuillez réessayer !",
   deleteCategoryA11y: "Supprimer %{name}",
   renameCategoryA11y: "Renommer %{name}",
-  infoNewCatTitle: "Informations sur la nouvelle catégorie",
+  infoNewCatTitle: "Nouvelle catégorie",
   infoNewCatText:
     "Entrez un nom pour votre catégorie, puis choisissez un symbole approprié pour votre catégorie." +
-    "\n\n Confirmez votre nouvelle catégorie avec le bouton <Ajouter>.",
-  infoHomeCurrencyTitle: "Informations sur la devise du domicile",
+    "\n\nConfirmez votre nouvelle catégorie avec le bouton <Ajouter>.",
+  infoHomeCurrencyTitle: "Devise du domicile",
   infoHomeCurrencyText:
     "Configurez ici votre devise du domicile (par exemple, la monnaie du pays où vous vivez habituellement)." +
-    "\n\n Le pays ne sera pas enregistré et sert uniquement à retrouver votre devise." +
-    "\n\n Cette devise s'affiche dans l'application ; toutes les autres devises utilisées pendant le voyage y sont converties.",
-  infoTotalBudgetTitle: "Informations sur le budget total",
+    "\n\nLe pays ne sera pas enregistré et sert uniquement à retrouver votre devise." +
+    "\n\nCette devise s'affiche dans l'application ; toutes les autres devises utilisées pendant le voyage y sont converties.",
+  infoTotalBudgetTitle: "Budget total",
   infoTotalBudgetText:
     "Configurez ici votre budget total (par exemple, le montant d'argent pour l'ensemble du budget)." +
-    "\n\n Vous pouvez appuyer sur le bouton de calcul pour auto-calculer le budget total à partir du budget quotidien * dates de début et de fin." +
-    "\n\n Le budget total est facultatif.",
-  infoDailyBudgetTitle: "Informations sur le budget quotidien",
+    "\n\nVous pouvez appuyer sur le bouton de calcul pour auto-calculer le budget total à partir du budget quotidien * dates de début et de fin." +
+    "\n\nLe budget total est facultatif.",
+  infoDailyBudgetTitle: "Budget quotidien",
   infoDailyBudgetText:
     "Configurez ici votre budget quotidien (par exemple, le montant moyen d'argent à dépenser par jour)." +
     "Si vous ne savez pas exactement combien vous souhaitez dépenser, indiquez simplement une estimation." +
-    "\n\n Vous pouvez appuyer sur le bouton de calcul pour auto-calculer le budget quotidien à partir du budget total / dates de début et de fin.",
-  infoTripDatesTitle: "Infos dates de début et de fin",
+    "\n\nVous pouvez appuyer sur le bouton de calcul pour auto-calculer le budget quotidien à partir du budget total / dates de début et de fin.",
+  infoTripDatesTitle: "Dates de début et de fin",
   infoTripDatesText:
     "Configurez ici les dates de début et de fin (par exemple, les dates pour ce budget)." +
-    "\n\n Les dates de début et de fin sont facultatives.",
+    "\n\nLes dates de début et de fin sont facultatives.",
   comingSoon: "Bientôt disponible...",
   comingSoonRangedDates:
     "Il n'est pas encore possible de modifier les dates des dépenses avec une plage de dates.",
@@ -2082,11 +2075,9 @@ const fr = {
     "Impossible de régler le budget. Veuillez réessayer.",
   // rate modal
   rateModalTitle: "Vous appréciez Budget for Nomads ?",
-  rateModalSubTitle:
-    "Aidez-nous à améliorer votre expérience !" +
-    "\n\nDonnez votre avis pour façonner l'avenir de Budget for Nomads !",
+  rateModalSubTitle: "Une note aide d'autres nomades à trouver l'application.",
   rateModalButton: "Évaluer maintenant",
-  never: "Jamais",
+  never: "Ne plus demander",
   later: "Plus tard",
   namingBannerText: "Donnez un nom à votre budget pour rester organisé.",
   namingBannerNameIt: "Nommer",
@@ -2127,9 +2118,10 @@ const fr = {
   alertSameCurrencyTrips:
     "Veuillez sélectionner des budgets avec la même devise domicile",
   alertDeleteContextNotImplemented: "suppression du contexte non implémentée",
-  alertDeleteGroupedRangeExpenses: "Supprimer les dépenses de groupe?",
-  alertDeleteAllEntriesFor:
-    "Cela supprimera toutes les entrées qui appartiennent à",
+  deleteRangeTitle: "Supprimer la dépense sur plusieurs jours ?",
+  deleteRangeMessage: "« %{description} » couvre plusieurs jours.",
+  deleteRangeOneDay: "Supprimer ce jour uniquement",
+  deleteRangeAllDays: "Supprimer tous les jours",
   unsavedChanges: "Modifications non sauvegardées",
   unsavedChangesMessage:
     "Vous avez des modifications non sauvegardées. Souhaitez-vous les restaurer?",
@@ -2420,28 +2412,24 @@ const ru = {
   supportFeedbackHint: "Расскажите, что улучшить",
 
   // Feedback Modal
-  feedbackTitle: "Отправить Отзыв",
+  feedbackTitle: "Отправить отзыв",
   feedbackSubtitle:
     "Помогите нам улучшить Budget for Nomads, поделившись своими мыслями и предложениями.",
   feedbackPlaceholder: "Расскажите, что вы думаете...",
-  feedbackEmptyTitle: "Пустой Отзыв",
-  feedbackEmptyMessage: "Пожалуйста, введите ваш отзыв перед отправкой.",
-  feedbackTooLongTitle: "Отзыв Слишком Длинный",
-  feedbackTooLongMessage: "Пожалуйста, оставьте ваш отзыв менее 1000 символов.",
   feedbackSuccessTitle: "Спасибо!",
   feedbackSuccessMessage: "Ваш отзыв был успешно отправлен.",
-  feedbackErrorTitle: "Ошибка Отправки",
   feedbackErrorMessage:
     "Не удалось отправить отзыв. Пожалуйста, попробуйте позже.",
   submitting: "Отправка...",
   submit: "Отправить",
 
   // Get Local Price Modal
-  getLocalPriceModalTitle: "Получить Местную Цену",
+  getLocalPriceModalTitle: "Получить местную цену",
   getLocalPriceModalSubtitle:
     "Для какого продукта или услуги вы хотите проверить цену?",
   getLocalPricePlaceholder: "напр. Кофе, Коворкинг, Аренда квартиры...",
   getLocalPriceError: "Пожалуйста, введите название продукта или услуги",
+  getLocalPriceSubmit: "Проверить цену",
 
   // Trip Form Labels
   tripFormTitleNew: "Новый бюджет",
@@ -2578,6 +2566,8 @@ const ru = {
   tourGuideLabelSkip: "Пропустить",
   tourGuideLabelFinish: "Завершить",
   countryLabel: "Страна",
+  countrySearchPlaceholder: "Поиск страны",
+  currencySearchPlaceholder: "Поиск валюты",
   askChatGptPost: "Спросить у GPT-4: Это хорошая сделка?",
   askChatGptPre: "Спросить у GPT-4: Будет ли это хорошая сделка?",
   askChatGptTitle: "Спросить у GPT-4",
@@ -2735,31 +2725,31 @@ const ru = {
     "Не удалось сохранить категории, пожалуйста, попробуйте снова!",
   deleteCategoryA11y: "Удалить %{name}",
   renameCategoryA11y: "Переименовать %{name}",
-  infoNewCatTitle: "Информация о новой категории",
+  infoNewCatTitle: "Новая категория",
   infoNewCatText:
     "Введите имя для вашей категории, а затем выберите подходящий символ для вашей категории." +
-    "\n\n Подтвердите вашу новую категорию кнопкой <Добавить>.",
-  infoHomeCurrencyTitle: "Информация о домашней валюте",
+    "\n\nПодтвердите вашу новую категорию кнопкой <Добавить>.",
+  infoHomeCurrencyTitle: "Домашняя валюта",
   infoHomeCurrencyText:
     "Установите здесь вашу домашнюю валюту (например, валюту страны, в которой вы живете)." +
-    "\n\n Страна не будет сохранена и используется только для поиска вашей валюты." +
-    "\n\n Эта валюта будет отображаться в приложении, и все остальные валюты, которые вы используете во время путешествия, будут конвертироваться в эту.",
-  infoTotalBudgetTitle: "Информация об общем бюджете",
+    "\n\nСтрана не будет сохранена и используется только для поиска вашей валюты." +
+    "\n\nЭта валюта будет отображаться в приложении, и все остальные валюты, которые вы используете во время путешествия, будут конвертироваться в эту.",
+  infoTotalBudgetTitle: "Общий бюджет",
   infoTotalBudgetText:
     "Настройте ваш общий бюджет здесь (например, сумму денег на весь бюджет)." +
-    '\n\n Вы можете нажать кнопку "Рассчитать" для автоматического расчета общего бюджета на основе ежедневного бюджета * даты начала и окончания.' +
-    "\n\n Общий бюджет является необязательным.",
+    '\n\nВы можете нажать кнопку "Рассчитать" для автоматического расчета общего бюджета на основе ежедневного бюджета * даты начала и окончания.' +
+    "\n\nОбщий бюджет является необязательным.",
 
-  infoDailyBudgetTitle: "Информация о ежедневном бюджете",
+  infoDailyBudgetTitle: "Ежедневный бюджет",
   infoDailyBudgetText:
     "Настройте ваш ежедневный бюджет здесь (например, среднюю сумму денег, которую вы планируете тратить в день)." +
     "Если вы не знаете точно, сколько вы хотите потратить, просто укажите приблизительную сумму." +
-    '\n\n Вы можете нажать кнопку "Рассчитать" для автоматического расчета ежедневного бюджета на основе общего бюджета / даты начала и окончания.',
+    '\n\nВы можете нажать кнопку "Рассчитать" для автоматического расчета ежедневного бюджета на основе общего бюджета / даты начала и окончания.',
 
-  infoTripDatesTitle: "Информация о датах начала и окончания",
+  infoTripDatesTitle: "Даты начала и окончания",
   infoTripDatesText:
     "Настройте даты начала и окончания здесь (например, даты для этого бюджета)." +
-    "\n\n Даты начала и окончания являются необязательными.",
+    "\n\nДаты начала и окончания являются необязательными.",
 
   comingSoon: "Скоро появится...",
 
@@ -2772,7 +2762,7 @@ const ru = {
   sorry: "Извините!",
 
   sorrySplitList:
-    'Не удалось рассчитать допустимое разделение. Пожалуйста, проверьте введенные данные. \n\n Также вы можете нажать кнопку "Пересчитать", чтобы сбросить все разделения!',
+    'Не удалось рассчитать допустимое разделение. Пожалуйста, проверьте введенные данные. \n\nТакже вы можете нажать кнопку "Пересчитать", чтобы сбросить все разделения!',
 
   errorPurchasePackage: "Ошибка при покупке пакета",
 
@@ -2841,11 +2831,9 @@ const ru = {
     "Не удалось рассчитать бюджет. Попробуйте ещё раз.",
   // rate modal
   rateModalTitle: "Нравится Budget for Nomads?",
-  rateModalSubTitle:
-    "Помогите нам улучшить ваш опыт!" +
-    "\n\nСформируйте будущее Budget for Nomads своим отзывом!",
+  rateModalSubTitle: "Оценка помогает другим номадам найти приложение.",
   rateModalButton: "Оценить сейчас",
-  never: "Никогда",
+  never: "Больше не спрашивать",
   later: "Позже",
   namingBannerText: "Назовите бюджет, чтобы всё было организовано.",
   namingBannerNameIt: "Назвать",
@@ -2886,8 +2874,10 @@ const ru = {
   alertSameCurrencyTrips:
     "Пожалуйста, выберите бюджеты с одной домашней валютой",
   alertDeleteContextNotImplemented: "удаление контекста не реализовано",
-  alertDeleteGroupedRangeExpenses: "Удалить сгруппированные расходы диапазона?",
-  alertDeleteAllEntriesFor: "Это удалит все записи, которые принадлежат к",
+  deleteRangeTitle: "Удалить многодневный расход?",
+  deleteRangeMessage: "«%{description}» охватывает несколько дней.",
+  deleteRangeOneDay: "Удалить только этот день",
+  deleteRangeAllDays: "Удалить все дни",
   unsavedChanges: "Несохраненные изменения",
   unsavedChangesMessage:
     "У вас есть несохраненные изменения. Хотите ли вы их восстановить?",

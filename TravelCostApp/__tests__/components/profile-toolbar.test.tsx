@@ -122,10 +122,10 @@ describe("Profile toolbar", () => {
     alertSpy = jest
       .spyOn(Alert, "alert")
       .mockImplementation((_title, _message, buttons) => {
-        const yesButton = buttons?.find(
-          (button) => button.text === i18n.t("yes")
+        const logoutButton = buttons?.find(
+          (button) => button.style === "destructive"
         );
-        yesButton?.onPress?.();
+        logoutButton?.onPress?.();
       });
 
     const navigation = { navigate: jest.fn() };
@@ -191,9 +191,12 @@ describe("Profile toolbar", () => {
     fireEvent.press(screen.getByTestId("icon-exit-outline"));
 
     expect(alertSpy).toHaveBeenCalledWith(
-      i18n.t("sure"),
       i18n.t("signOutAlertMess"),
-      expect.any(Array)
+      undefined,
+      [
+        expect.objectContaining({ text: i18n.t("cancel"), style: "cancel" }),
+        expect.objectContaining({ style: "destructive" }),
+      ]
     );
     expect(logout).not.toHaveBeenCalled();
   });

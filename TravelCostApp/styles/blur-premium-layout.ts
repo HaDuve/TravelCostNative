@@ -1,6 +1,8 @@
 import { Platform, StyleSheet } from "react-native";
 
+import { GlobalStyles } from "../constants/styles";
 import { dynamicScale } from "../util/scalingUtil";
+import { ModalTokens } from "./modal-tokens";
 
 /** Layout styles for the premium blur overlay card — exported for regression tests. */
 export const blurPremiumLayoutStyles = StyleSheet.create({
@@ -30,6 +32,8 @@ export const blurPremiumLayoutStyles = StyleSheet.create({
   },
   overlayCard: {
     width: "100%",
-    padding: 30,
+    padding: 16,
+    borderRadius: ModalTokens.cardRadius,
+    backgroundColor: GlobalStyles.colors.backgroundColor,
   },
 });

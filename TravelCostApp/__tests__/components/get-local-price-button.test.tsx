@@ -168,7 +168,7 @@ describe("GetLocalPriceButton", () => {
     ).toBeTruthy();
   });
 
-  it("hides chevrons on modal footer rows", () => {
+  it("offers one action and closes with the X", () => {
     const screen = renderWithAppProviders(
       <GetLocalPriceButton navigation={navigation as any} />,
       {
@@ -185,11 +185,10 @@ describe("GetLocalPriceButton", () => {
         CHEVRON,
       ),
     ).toBeNull();
-    expect(
-      within(screen.getByTestId("get-local-price-cancel")).queryByText(
-        CHEVRON,
-      ),
-    ).toBeNull();
+    expect(screen.queryByText("Cancel")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("get-local-price-close"));
+    expect(screen.queryByTestId("get-local-price-submit")).toBeNull();
   });
 
   it("shows optional advanced controls collapsed by default", () => {

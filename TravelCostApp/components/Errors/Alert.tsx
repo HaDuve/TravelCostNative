@@ -2,22 +2,15 @@ import { Alert } from "react-native";
 
 import { i18n } from "../../i18n/i18n";
 
-export function alertYesNo(
+/** Asks before something is lost: Cancel, and a red button that names the action. */
+export function alertDestructive(
   title: string,
   message: string,
-  onPressYes,
-  onPressNo?
+  confirmLabel: string,
+  onConfirm: () => void,
 ) {
   return Alert.alert(title, message, [
-    // The "No" button
-    {
-      text: i18n.t("no"),
-      onPress: () => (onPressNo ? onPressNo() : () => {}),
-    },
-    // The "Yes" button
-    {
-      text: i18n.t("yes"),
-      onPress: () => onPressYes(),
-    },
+    { text: i18n.t("cancel"), style: "cancel" },
+    { text: confirmLabel, style: "destructive", onPress: onConfirm },
   ]);
 }

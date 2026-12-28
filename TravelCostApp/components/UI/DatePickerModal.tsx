@@ -22,15 +22,15 @@ const DatePickerModal = ({
       isVisible={showDatePickerRange}
       mode={"range"}
       colorOptions={{
-        headerColor: GlobalStyles.colors.primaryGrayed,
-        headerTextColor: GlobalStyles.colors.backgroundColor,
+        headerColor: GlobalStyles.colors.backgroundColor,
+        headerTextColor: GlobalStyles.colors.textColor,
         backgroundColor: GlobalStyles.colors.backgroundColor,
-        changeYearModalColor: GlobalStyles.colors.backgroundColor,
+        changeYearModalColor: GlobalStyles.colors.primary700,
         selectedDateTextColor: GlobalStyles.colors.backgroundColor,
         dateTextColor: GlobalStyles.colors.textColor,
-        selectedDateBackgroundColor: GlobalStyles.colors.primaryGrayed,
+        selectedDateBackgroundColor: GlobalStyles.colors.primary700,
         confirmButtonColor: GlobalStyles.colors.primary700,
-        weekDaysColor: GlobalStyles.colors.primary700,
+        weekDaysColor: GlobalStyles.colors.gray700,
       }}
       onCancel={onCancelRange}
       onConfirm={onConfirmRange}

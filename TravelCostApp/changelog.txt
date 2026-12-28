@@ -9,12 +9,18 @@ __Newest Changes:
 
 1.3.006
 - New headers in the expense list with exact dates and spending for each period
-- Budgets, progress and names now show in full in My Budgets and on iPad
-- Balances stay reachable in Split Summary with many travellers
-- Dates now follow the app language
+- Expense names show in full on iPad
+- Dates follow the app language
 - Bugfixes and performance improvements
 
 __Other Changes:
+
+1.3.005t
+- Fixed set budgets showing as ∞ in My Budgets, with the right progress
+- Split Summary now scrolls, so all balances can be reached
+- Longer expense descriptions in the expense list
+- Improved Finder layout and translations
+- Bugfixes and performance improvements
 
 1.3.005s
 - New headers in the expense list: Today, Yesterday, weekdays, times of day and months

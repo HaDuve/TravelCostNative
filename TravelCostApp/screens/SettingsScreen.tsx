@@ -81,9 +81,7 @@ const SettingsScreen = ({ navigation }) => {
     return Alert.alert(i18n.t("sure"), i18n.t("sureDeleteAccount"), [
       // The "No" button
       // Does nothing but dismiss the dialog when tapped
-      {
-        text: i18n.t("back"),
-      },
+      { text: i18n.t("cancel"), style: "cancel" },
       // The "Yes" button
       // delete mode red
       {

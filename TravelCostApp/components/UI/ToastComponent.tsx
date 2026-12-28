@@ -5,16 +5,18 @@ import Toast, {
 } from "react-native-toast-message";
 import React from "react";
 import { StyleSheet, View } from "react-native";
+import { ActivityIndicator } from "react-native-paper";
 import { GlobalStyles } from "../../constants/styles";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
-import LoadingBarOverlay from "./LoadingBarOverlay";
-import { Text, ViewStyle } from "react-native";
+import { Text, TextStyle, ViewStyle } from "react-native";
 
 import { i18n } from "../../i18n/i18n";
 
 import * as Progress from "react-native-progress";
-import BackgroundGradient from "./BackgroundGradient";
-import { TouchableOpacity } from "react-native-gesture-handler";
+import { Ionicons } from "@expo/vector-icons";
+import ActionRow from "./ActionRow";
+import { ActionRowTokens } from "../../styles/action-row-tokens";
+import { ModalTokens } from "../../styles/modal-tokens";
 import { getMMKVString, MMKV_KEYS, setMMKVString } from "../../store/mmkv";
 import { DEVELOPER_MODE } from "../../confAppConstants";
 import { isPremiumMember } from "../Premium/PremiumConstants";
@@ -31,6 +33,12 @@ const MINWIDTH = dynamicScale(250);
 const MAXWIDTH = dynamicScale(350);
 
 const CONTENTCONTAINERSTYLE: ViewStyle = { paddingLeft: dynamicScale(10) };
+/** The library's default #979797 is only 2.75:1 on this surface. */
+const TEXT2STYLE: TextStyle = {
+  fontSize: dynamicScale(15, false, 0.5),
+  fontWeight: "400",
+  color: GlobalStyles.colors.gray700,
+};
 const SIZESTYLES: ViewStyle = {
   minHeight: MINHEIGHT,
   maxHeight: MAXHEIGHT,
@@ -55,10 +63,7 @@ const toastConfig: ToastConfig = {
         fontSize: dynamicScale(17, false, 0.5),
         fontWeight: "500",
       }}
-      text2Style={{
-        fontSize: dynamicScale(15, false, 0.5),
-        fontWeight: "400",
-      }}
+      text2Style={TEXT2STYLE}
       text1NumberOfLines={2}
       text2NumberOfLines={2}
       onPress={() => Toast.hide()}
@@ -81,10 +86,7 @@ const toastConfig: ToastConfig = {
         fontSize: dynamicScale(17, false, 0.5),
         fontWeight: "500",
       }}
-      text2Style={{
-        fontSize: dynamicScale(15, false, 0.5),
-        fontWeight: "400",
-      }}
+      text2Style={TEXT2STYLE}
       text1NumberOfLines={2}
       text2NumberOfLines={2}
       onPress={() => Toast.hide()}
@@ -139,29 +141,16 @@ const toastConfig: ToastConfig = {
             fontSize: dynamicScale(17, false, 0.5),
             fontWeight: "500",
           }}
-          text2Style={{
-            fontSize: dynamicScale(15, false, 0.5),
-            fontWeight: "400",
-          }}
+          text2Style={TEXT2STYLE}
           text1NumberOfLines={2}
           text2NumberOfLines={2}
           renderTrailingIcon={() => (
-            <View
-              style={{
-                flex: 1,
-                marginRight: dynamicScale(30),
-                marginTop: progressValid
-                  ? dynamicScale(12, true)
-                  : dynamicScale(18, true),
-                maxHeight: MAXHEIGHT / 2,
-                maxWidth: dynamicScale(20),
-              }}
-            >
-              <LoadingBarOverlay
-                containerStyle={{ maxHeight: MAXHEIGHT / 4 }}
-                size={size}
-              ></LoadingBarOverlay>
-            </View>
+            <ActivityIndicator
+              testID="toast-loading-spinner"
+              size={size}
+              color={GlobalStyles.colors.primaryGrayed}
+              style={styles.toastSpinner}
+            />
           )}
           onPress={() => Toast.hide()}
         />
@@ -170,48 +159,30 @@ const toastConfig: ToastConfig = {
     );
   },
   banner: (props) => (
-    <Pressable
-      onPress={() => {
-        props.onPress();
-      }}
-      style={[styles.bannerContainerContainer, shadowRegressionStyles.toastBannerShell]}
-    >
-      <BackgroundGradient
-        colors={GlobalStyles.gradientColors}
-        style={[styles.bannerContainer]}
+    <View style={[styles.banner, shadowRegressionStyles.toastSurface]}>
+      <ActionRow
+        tier="gradient"
+        label={props.text1 ?? ""}
+        hint={props.text2}
+        icon="diamond-outline"
+        showChevron={false}
+        onPress={() => props.onPress()}
+        style={styles.bannerRow}
+      />
+      <Pressable
+        testID="toast-banner-close"
+        accessibilityRole="button"
+        accessibilityLabel={i18n.t("close")}
+        onPress={() => Toast.hide()}
+        style={styles.bannerClose}
       >
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Pressable
-            onPress={() => {
-              props.onPress();
-            }}
-          >
-            <View style={{ marginBottom: dynamicScale(8, true) }}>
-              <Text style={styles.bannerText1}>{props.text1}</Text>
-            </View>
-            <Text style={styles.bannerText2}>{props.text2}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              Toast.hide();
-            }}
-          >
-            <View style={styles.xCloseContainer}>
-              <View style={styles.xCloseButton}>
-                <Text
-                  style={{
-                    color: GlobalStyles.colors.gray700,
-                    fontSize: dynamicScale(16, false, 0.5),
-                  }}
-                >
-                  X
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-        </View>
-      </BackgroundGradient>
-    </Pressable>
+        <Ionicons
+          name="close"
+          size={ModalTokens.closeIconSize}
+          color={GlobalStyles.colors.gray700}
+        />
+      </Pressable>
+    </View>
   ),
   deletedExpense: (props) => {
     const onUndo = props.props?.onUndo as (() => void | Promise<void>) | undefined;
@@ -257,11 +228,7 @@ const toastConfig: ToastConfig = {
           )}
           {(props.text2?.length ?? 0) > 0 && (
             <Text
-              style={{
-                fontSize: dynamicScale(15, false, 0.5),
-                fontWeight: "400",
-                color: "#979797",
-              }}
+              style={TEXT2STYLE}
               numberOfLines={2}
             >
               {props.text2}
@@ -357,43 +324,26 @@ const ToastComponent = () => {
 export default ToastComponent;
 
 const styles = StyleSheet.create({
-  bannerContainerContainer: {
-    borderColor: "black",
-    borderRadius: 999,
-    alignItems: "center",
-  },
   toastLoadingOuter: {
     flex: 1,
   },
-  xCloseContainer: {
-    marginTop: dynamicScale(18, true),
-    marginLeft: dynamicScale(4),
+  toastSpinner: { alignSelf: "center", marginRight: 20 },
+  banner: {
+    width: MAXWIDTH,
+    maxWidth: "95%",
+    borderRadius: ActionRowTokens.borderRadius,
   },
-  xCloseButton: {
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "white",
-    padding: dynamicScale(4),
-    backgroundColor: "white",
-    ...GlobalStyles.strongShadow,
+  bannerRow: {
+    marginBottom: 0,
+    paddingRight: ModalTokens.touchTarget,
   },
-  bannerContainer: {
-    maxWidth: "90%",
-    borderColor: "black",
-    borderRadius: 36,
-    paddingHorizontal: dynamicScale(30),
-    paddingVertical: dynamicScale(12, true),
-  },
-  bannerText1: {
-    fontSize: dynamicScale(18, false, 0.5),
-    fontWeight: "400",
-    color: GlobalStyles.colors.textColor,
-    textAlign: "center",
-  },
-  bannerText2: {
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
-    textAlign: "center",
+  bannerClose: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: ModalTokens.touchTarget,
+    height: ModalTokens.touchTarget,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

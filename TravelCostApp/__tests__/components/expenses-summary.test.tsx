@@ -252,7 +252,7 @@ describe("ExpensesSummary", () => {
     expect(screen.queryByText(i18n.t("overview"))).toBeNull();
   });
 
-  it("shows overview without per-traveller list for a single traveller", () => {
+  it("shows spent and budget instead of an empty card for a single traveller", () => {
     const expenses = [makeExpense({ calcAmount: 50, amount: 50 })];
 
     const screen = renderWithAppProviders(
@@ -273,6 +273,7 @@ describe("ExpensesSummary", () => {
     expect(
       screen.queryByText(new RegExp(i18n.t("budgetPerTraveller"))),
     ).toBeNull();
+    expect(screen.getByText(/50.* \/ .*\d/)).toBeTruthy();
   });
 
   it("hides total progress when total budget is unset (MAX sentinel)", () => {

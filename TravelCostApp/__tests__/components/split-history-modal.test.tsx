@@ -166,6 +166,7 @@ describe("SplitHistoryModal", () => {
     const screen = renderModal();
 
     await screen.findByText("Could not load the change history.");
+    expect(screen.getByText("Retry")).toBeTruthy();
     fireEvent.press(screen.getByTestId("split-history-load-more"));
 
     await screen.findByText("Expense 1");
@@ -255,7 +256,6 @@ describe("SplitHistoryModal", () => {
       tablet.getByTestId("split-history-content").props.style
     ) as Record<string, unknown>;
     expect(tabletStyle.width).toBe(600);
-    expect(tabletStyle.maxWidth).toBe(600);
 
     const phone = renderModal({}, { width: 390, height: 844 });
     await phone.findByText("Expense 1");

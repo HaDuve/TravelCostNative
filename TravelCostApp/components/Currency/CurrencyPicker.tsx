@@ -10,6 +10,7 @@ import { i18n } from "../../i18n/i18n";
 import * as Localization from "expo-localization";
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
+import { pickerModalProps } from "../UI/picker-modal";
 import { getCurrencySymbol } from "../../util/currencySymbol";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -105,8 +106,10 @@ const CurrencyPicker = ({
         open={open}
         value={countryValue}
         items={items}
-        searchable={true}
         listMode="MODAL"
+        {...pickerModalProps({
+          searchPlaceholder: i18n.t("currencySearchPlaceholder"),
+        })}
         setOpen={setOpen}
         autoScroll
         onOpen={() => {
@@ -125,12 +128,6 @@ const CurrencyPicker = ({
           }
         }}
         onChangeValue={onChangeValue}
-        modalContentContainerStyle={{
-          backgroundColor: GlobalStyles.colors.backgroundColor,
-        }}
-        modalProps={{
-          animationType: "slide",
-        }}
         setValue={setCountryValue}
         setItems={setItems}
         placeholder={placeholder ? placeholder : i18n.t("currencyLabel")}

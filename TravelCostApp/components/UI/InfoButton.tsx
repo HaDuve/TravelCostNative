@@ -14,6 +14,7 @@ const InfoButton = ({
   return (
     <Pressable
       style={[styles.container, containerStyle]}
+      hitSlop={12}
       onPress={onPress}
       testID={testID}
       accessibilityLabel={accessibilityLabel}

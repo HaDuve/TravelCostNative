@@ -1,9 +1,8 @@
 import React from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
 import PropTypes from "prop-types";
 
-import { GlobalStyles } from "../../constants/styles";
-import { dynamicScale } from "../../util/scalingUtil";
+import AppModal from "../UI/AppModal";
+import { i18n } from "../../i18n/i18n";
 import BudgetOverviewContent, {
   type BudgetOverviewContentProps,
 } from "./BudgetOverviewContent";
@@ -11,7 +10,7 @@ import BudgetOverviewContent, {
 export type BudgetOverviewModalProps = {
   isVisible: boolean;
   onClose: () => void;
-} & Omit<BudgetOverviewContentProps, "onClose">;
+} & BudgetOverviewContentProps;
 
 const BudgetOverviewModal = ({
   isVisible,
@@ -19,25 +18,15 @@ const BudgetOverviewModal = ({
   ...contentProps
 }: BudgetOverviewModalProps) => {
   return (
-    <Modal
-      visible={isVisible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
+    <AppModal
+      isVisible={isVisible}
+      onClose={onClose}
+      title={i18n.t("overview")}
+      backdropTestID="budget-overview-backdrop"
+      closeTestID="budget-overview-close"
     >
-      <Pressable
-        style={styles.modalOverlay}
-        onPress={onClose}
-        testID="budget-overview-backdrop"
-        accessibilityRole="button"
-      >
-        <Pressable onPress={(event) => event.stopPropagation()}>
-          <View style={styles.modalContainer}>
-            <BudgetOverviewContent {...contentProps} onClose={onClose} />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+      <BudgetOverviewContent {...contentProps} />
+    </AppModal>
   );
 };
 
@@ -47,21 +36,3 @@ BudgetOverviewModal.propTypes = {
 };
 
 export default BudgetOverviewModal;
-
-const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContainer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(20, false, 0.5),
-    padding: dynamicScale(24, false, 0.5),
-    marginHorizontal: dynamicScale(20, false, 0.5),
-    maxWidth: dynamicScale(400, false, 0.5),
-    width: "90%",
-    ...GlobalStyles.strongShadow,
-  },
-});

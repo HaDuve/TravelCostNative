@@ -76,6 +76,7 @@ import safeLogError from "../../util/error";
 import { constantScale, dynamicScale } from "../../util/scalingUtil";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
+import { confirmDeleteExpense } from "../../util/confirm-delete-expense";
 
 /**
  * Height of one Expense row, before scaling. The multi-select toolbar above
@@ -183,100 +184,31 @@ function ExpensesList({
     }
 
     async function deleteExp() {
-      if (item.rangeId) {
-        // do you want to delete one or all expenses with this rangeId?
-        Alert.alert(
-          i18n.t("alertDeleteGroupedRangeExpenses"),
-          `${i18n.t("alertDeleteAllEntriesFor")} ${
-            item.description
-          } for ${formatExpenseWithCurrency(
-            Number(item.calcAmount),
-            item.currency
-          )}!`,
-          [
-            //i18n.t("deleteAllExpenses"), i18n.t("deleteAllExpensesExt")
-            // The "No" button
-            // Does nothing but dismiss the dialog when tapped
-            {
-              text: i18n.t("no"),
-              onPress: async () => {
-                try {
-                  navigation?.popToTop();
-                  await deleteUserExpenses({
-                    tripid: tripID,
-                    targets: [
-                      {
-                        tripid: tripID,
-                        uid,
-                        id: editedExpenseId,
-                      },
-                    ],
-                    isOnline,
-                    expenseCtx,
-                    history: splitHistory,
-                  });
-                } catch (error) {
-                  Toast.show({
-                    text1: i18n.t("error"),
-                    text2: i18n.t("error2"),
-                    type: "error",
-                  });
-                }
-              },
-            },
-            // The "Yes" button
-            {
-              text: i18n.t("yes"),
-              onPress: async () => {
-                await deleteAllExpenses();
-                return;
-              },
-            },
-          ]
-        );
-      } else {
-        try {
-          navigation?.popToTop();
-          await deleteUserExpenses({
-            tripid: tripID,
-            targets: [
-              {
-                tripid: tripID,
-                uid,
-                id: editedExpenseId,
-              },
-            ],
-            isOnline,
-            expenseCtx,
-            history: splitHistory,
-          });
-        } catch (error) {
-          Toast.show({
-            text1: i18n.t("error"),
-            text2: i18n.t("error2"),
-            type: "error",
-          });
-        }
+      try {
+        navigation?.popToTop();
+        await deleteUserExpenses({
+          tripid: tripID,
+          targets: [{ tripid: tripID, uid, id: editedExpenseId }],
+          isOnline,
+          expenseCtx,
+          history: splitHistory,
+        });
+      } catch (error) {
+        Toast.show({
+          text1: i18n.t("error"),
+          text2: i18n.t("error2"),
+          type: "error",
+        });
       }
     }
-    async function deleteExpenseHandler() {
-      Alert.alert(i18n.t("sure"), i18n.t("sureExt"), [
-        // The "No" button
-        // Does nothing but dismiss the dialog when tapped
-        {
-          text: i18n.t("no"),
-          onPress: () => forceCloseRow(index),
-        },
-        // The "Yes" button
-        {
-          text: i18n.t("yes"),
-          onPress: () => {
-            deleteExp();
-          },
-        },
-      ]);
-    }
-    deleteExpenseHandler();
+
+    confirmDeleteExpense({
+      description: item.description,
+      rangeId: item.rangeId,
+      onDeleteOne: deleteExp,
+      onDeleteRange: deleteAllExpenses,
+      onCancel: () => forceCloseRow(index),
+    });
   }, [tripID, expenseCtx, navigation, forceCloseRow, isOnline, splitHistory]);
 
   const renderExpenseItem = useCallback(

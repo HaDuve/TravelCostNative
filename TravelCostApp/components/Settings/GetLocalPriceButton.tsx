@@ -3,11 +3,8 @@ import {
   Alert,
   View,
   Text,
-  Modal,
   TextInput,
-  Image,
   StyleSheet,
-  KeyboardAvoidingView,
   Pressable,
   ScrollView,
 } from "react-native";
@@ -21,7 +18,7 @@ import { SettingsContext } from "../../store/settings-context";
 import { GlobalStyles } from "../../constants/styles";
 import { dynamicScale } from "../../util/scalingUtil";
 import ActionRow from "../UI/ActionRow";
-import ActionRowStack from "../UI/ActionRowStack";
+import AppModal from "../UI/AppModal";
 import PropTypes from "prop-types";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -164,134 +161,116 @@ const GetLocalPriceButton = ({ navigation, style }) => {
         style={style}
       />
 
-      <Modal
-        visible={showLocalPriceModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={handleModalClose}
+      <AppModal
+        isVisible={showLocalPriceModal}
+        onClose={handleModalClose}
+        title={i18n.t("getLocalPriceModalTitle")}
+        avoidKeyboard
+        closeTestID="get-local-price-close"
       >
-        <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
-          <View style={styles.modalContainer}>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.modalHeader}>
-                <Image
-                  source={require("../../assets/chatgpt-logo.jpeg")}
-                  style={styles.modalIcon}
-                />
-                <Text style={styles.modalTitle}>
-                  {i18n.t("getLocalPriceModalTitle")}
+        <ScrollView
+          style={styles.scroll}
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.modalSubtitle}>
+            {i18n.t("getLocalPriceModalSubtitle")}
+          </Text>
+
+          <TextInput
+            style={styles.textInput}
+            value={productInput}
+            onChangeText={setProductInput}
+            placeholder={i18n.t("getLocalPricePlaceholder")}
+            placeholderTextColor={GlobalStyles.colors.gray700}
+            autoFocus={true}
+            multiline={false}
+            returnKeyType="done"
+            onSubmitEditing={handleLocalPriceSubmit}
+          />
+
+          <Pressable
+            testID="get-local-price-advanced-toggle"
+            onPress={toggleAdvancedHandler}
+          >
+            <View style={styles.advancedRow}>
+              <Ionicons
+                name={
+                  hideAdvanced
+                    ? "arrow-down-circle-outline"
+                    : "arrow-forward-circle-outline"
+                }
+                size={dynamicScale(28, false, 0.5)}
+                color={GlobalStyles.colors.primary500}
+              />
+              <Text style={styles.advancedText}>
+                {hideAdvanced
+                  ? i18n.t("showMoreOptions")
+                  : i18n.t("showLessOptions")}
+              </Text>
+            </View>
+          </Pressable>
+
+          {!hideAdvanced && (
+            <View testID="get-local-price-advanced-options">
+              <View style={styles.currencyContainer}>
+                <Text style={styles.fieldLabel}>
+                  {i18n.t("currencyLabel")}
                 </Text>
+                <CurrencyPicker
+                  countryValue={currencyPickerValue}
+                  setCountryValue={setCurrencyPickerValue}
+                  placeholder={defaultCurrency}
+                />
               </View>
 
-              <Text style={styles.modalSubtitle}>
-                {i18n.t("getLocalPriceModalSubtitle")}
-              </Text>
+              <View style={styles.countryContainer}>
+                <Text style={styles.fieldLabel}>
+                  {i18n.t("countryLabel")}
+                </Text>
+                <CountryPicker
+                  countryValue={countryPickerValue}
+                  setCountryValue={setCountryPickerValue}
+                  placeholder={countryLabelForPicker(defaultCountry)}
+                />
+              </View>
 
-              <TextInput
-                style={styles.textInput}
-                value={productInput}
-                onChangeText={setProductInput}
-                placeholder={i18n.t("getLocalPricePlaceholder")}
-                placeholderTextColor={GlobalStyles.colors.gray700}
-                autoFocus={true}
-                multiline={false}
-                returnKeyType="done"
-                onSubmitEditing={handleLocalPriceSubmit}
-              />
+              <View style={styles.dateContainer}>
+                <Text style={styles.fieldLabel}>
+                  {i18n.t("dateLabel")}
+                </Text>
+                {DatePickerContainer({
+                  openDatePickerRange,
+                  startDate,
+                  endDate,
+                  dateIsRanged,
+                  hideBottomBorder: true,
+                  narrow: true,
+                })}
+              </View>
+            </View>
+          )}
+        </ScrollView>
 
-              <Pressable
-                testID="get-local-price-advanced-toggle"
-                onPress={toggleAdvancedHandler}
-              >
-                <View style={styles.advancedRow}>
-                  <Ionicons
-                    name={
-                      hideAdvanced
-                        ? "arrow-down-circle-outline"
-                        : "arrow-forward-circle-outline"
-                    }
-                    size={dynamicScale(28, false, 0.5)}
-                    color={GlobalStyles.colors.primary500}
-                  />
-                  <Text style={styles.advancedText}>
-                    {hideAdvanced
-                      ? i18n.t("showMoreOptions")
-                      : i18n.t("showLessOptions")}
-                  </Text>
-                </View>
-              </Pressable>
+        <ActionRow
+          testID="get-local-price-submit"
+          tier="primary"
+          label={i18n.t("getLocalPriceSubmit")}
+          icon="search-outline"
+          onPress={handleLocalPriceSubmit}
+          disabled={!productInput.trim()}
+          showChevron={false}
+          style={styles.submit}
+        />
 
-              {!hideAdvanced && (
-                <View testID="get-local-price-advanced-options">
-                  <View style={styles.currencyContainer}>
-                    <Text style={styles.fieldLabel}>
-                      {i18n.t("currencyLabel")}
-                    </Text>
-                    <CurrencyPicker
-                      countryValue={currencyPickerValue}
-                      setCountryValue={setCurrencyPickerValue}
-                      placeholder={defaultCurrency}
-                    />
-                  </View>
-
-                  <View style={styles.countryContainer}>
-                    <Text style={styles.fieldLabel}>
-                      {i18n.t("countryLabel")}
-                    </Text>
-                    <CountryPicker
-                      countryValue={countryPickerValue}
-                      setCountryValue={setCountryPickerValue}
-                      placeholder={countryLabelForPicker(defaultCountry)}
-                    />
-                  </View>
-
-                  <View style={styles.dateContainer}>
-                    <Text style={styles.fieldLabel}>
-                      {i18n.t("dateLabel")}
-                    </Text>
-                    {DatePickerContainer({
-                      openDatePickerRange,
-                      startDate,
-                      endDate,
-                      dateIsRanged,
-                      hideBottomBorder: true,
-                      narrow: true,
-                    })}
-                  </View>
-                </View>
-              )}
-            </ScrollView>
-
-            <ActionRowStack
-              showChevron={false}
-              actions={[
-                {
-                  testID: "get-local-price-submit",
-                  tier: "gradient",
-                  label: i18n.t("getLocalPriceTitle"),
-                  onPress: handleLocalPriceSubmit,
-                  disabled: !productInput.trim(),
-                },
-                {
-                  testID: "get-local-price-cancel",
-                  tier: "secondary",
-                  label: i18n.t("cancel"),
-                  onPress: handleModalClose,
-                },
-              ]}
-            />
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {DatePickerModal({
-        showDatePickerRange,
-        onCancelRange,
-        onConfirmRange,
-      })}
+        {/* Inside the card: iOS does not present a second Modal next to an open one. */}
+        {DatePickerModal({
+          showDatePickerRange,
+          onCancelRange,
+          onConfirmRange,
+        })}
+      </AppModal>
     </>
   );
 };
@@ -302,43 +281,15 @@ GetLocalPriceButton.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContainer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(20, false, 0.5),
-    padding: dynamicScale(24, false, 0.5),
-    marginHorizontal: dynamicScale(20, false, 0.5),
-    maxWidth: dynamicScale(400, false, 0.5),
-    width: "90%",
-    maxHeight: "85%",
-    ...GlobalStyles.strongShadow,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: dynamicScale(16, true),
-  },
-  modalIcon: {
-    width: dynamicScale(24, false, 0.5),
-    height: dynamicScale(24, false, 0.5),
-    marginRight: 8,
-  },
-  modalTitle: {
-    fontSize: dynamicScale(20, false, 0.3),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  submit: {
+    marginTop: dynamicScale(4, true),
+    marginBottom: 0,
   },
   modalSubtitle: {
     fontSize: dynamicScale(16, false, 0.3),
     color: GlobalStyles.colors.textColor,
-    textAlign: "center",
-    marginBottom: dynamicScale(20, true),
+    marginBottom: dynamicScale(12, true),
     lineHeight: dynamicScale(22, true),
   },
   textInput: {
@@ -351,7 +302,6 @@ const styles = StyleSheet.create({
     backgroundColor: GlobalStyles.colors.backgroundColor,
     marginBottom: dynamicScale(12, true),
     minHeight: dynamicScale(50, true),
-    ...GlobalStyles.strongShadow,
   },
   advancedRow: {
     marginBottom: dynamicScale(12, true),

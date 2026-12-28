@@ -31,12 +31,13 @@ import PropTypes from "prop-types";
 import { UserContext } from "../store/user-context";
 import * as Haptics from "expo-haptics";
 import Toast from "react-native-toast-message";
+import ToastComponent from "../components/UI/ToastComponent";
 import { Category } from "../util/category";
-import { alertYesNo } from "../components/Errors/Alert";
+import { alertDestructive } from "../components/Errors/Alert";
 import IconButton from "../components/UI/IconButton";
 import { NetworkContext } from "../store/network-context";
 import InfoButton from "../components/UI/InfoButton";
-import Modal from "react-native-modal";
+import InfoModal from "../components/UI/InfoModal";
 import BlurPremium from "../components/Premium/BlurPremium";
 import safeLogError from "../util/error";
 import { dynamicScale } from "../util/scalingUtil";
@@ -428,29 +429,13 @@ const ManageCategoryScreen = ({ navigation }) => {
   }
 
   const modalJSX = (
-    <Modal
+    <InfoModal
       isVisible={infoIsVisible}
-      style={styles.modalStyle}
-      backdropOpacity={0.5}
-      onSwipeComplete={handleClose}
-      swipeDirection={["up", "left", "right", "down"]}
-      onBackdropPress={handleClose}
-      onBackButtonPress={handleClose}
-    >
-      <View
-        style={styles.infoModalContainer}
-        testID="manage-category-info-modal"
-      >
-        <Text style={styles.infoTitleText}>{infoTitleText}</Text>
-        <Text style={styles.infoContentText}>{infoContentText}</Text>
-        <ActionRow
-          tier="primary"
-          label={i18n.t("confirm")}
-          onPress={setInfoIsVisible.bind(this, false)}
-          showChevron={false}
-        />
-      </View>
-    </Modal>
+      title={infoTitleText}
+      text={infoContentText}
+      onClose={handleClose}
+      contentTestID="manage-category-info-modal"
+    />
   );
 
   return (
@@ -581,9 +566,10 @@ const ManageCategoryScreen = ({ navigation }) => {
               label={i18n.t("reset")}
               icon="refresh-outline"
               onPress={() => {
-                alertYesNo(
+                alertDestructive(
                   i18n.t("reset"),
                   i18n.t("sureResetCategories"),
+                  i18n.t("reset"),
                   handleResetCategoryList
                 );
               }}
@@ -602,6 +588,8 @@ const ManageCategoryScreen = ({ navigation }) => {
         </KeyboardAvoidingView>
       </BackgroundGradient>
       <BlurPremium canBack featureHintKey="paywallHintCustomCategories" />
+      {/* This screen is an iOS sheet, which covers the root Toast and its Undo. */}
+      <ToastComponent />
     </>
   );
 };
@@ -727,31 +715,6 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGET_MIN,
     alignItems: "center",
     justifyContent: "center",
-  },
-  modalStyle: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  infoModalContainer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(8, false, 0.5),
-    padding: dynamicScale(16, false, 0.5),
-    width: "80%",
-    justifyContent: "center",
-  },
-  infoTitleText: {
-    fontSize: dynamicScale(20, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    textAlign: "center",
-    marginBottom: dynamicScale(8, true),
-  },
-  infoContentText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-    textAlign: "center",
-    marginBottom: dynamicScale(12, true),
   },
   footerActions: {
     paddingHorizontal: dynamicScale(8, false, 0.5),

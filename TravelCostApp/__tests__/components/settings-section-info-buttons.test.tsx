@@ -64,7 +64,9 @@ describe("SettingsSection toggle info buttons", () => {
     fireEvent.press(screen.getByTestId("settings-info-hideSpecialExpenses"));
 
     expect(screen.getByText(i18n.t("hideSpecialExpensesInfoText"))).toBeTruthy();
-    expect(screen.getByText(i18n.t("confirm"))).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("info-modal-close"));
+    expect(screen.queryByText(i18n.t("hideSpecialExpensesInfoText"))).toBeNull();
   });
 
   it("explains traffic light budget colors when its info button is pressed", () => {

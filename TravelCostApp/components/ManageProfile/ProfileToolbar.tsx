@@ -40,10 +40,11 @@ const ProfileToolbar = ({
   const hasNewChanges = userCtx.hasNewChanges;
 
   function logoutHandler() {
-    return Alert.alert(i18n.t("sure"), i18n.t("signOutAlertMess"), [
-      { text: i18n.t("no") },
+    return Alert.alert(i18n.t("signOutAlertMess"), undefined, [
+      { text: i18n.t("cancel"), style: "cancel" },
       {
-        text: i18n.t("yes"),
+        text: i18n.t("logoutLabel"),
+        style: "destructive",
         onPress: async () => {
           trackEvent(VexoEvents.LOGOUT_PRESSED);
           setIsFetchingLogout(true);

@@ -2,9 +2,10 @@ import type { Category } from "../../util/category";
 import {
   writeCategoryList,
   readCategoryList,
-  commitCategoryRename,
+  changeCategoryList,
+  commitCategoryEdit,
   commitNewCategory,
-  getAddCategoryReadiness,
+  isDefaultCategoryList,
   removeCategoryAt,
   insertCategoryAt,
   appendNewCategoryTile,
@@ -188,21 +189,24 @@ describe("readCategoryList", () => {
   });
 });
 
-describe("commitCategoryRename", () => {
+describe("commitCategoryEdit", () => {
   const list = [
     makeCategory({ cat: "food", icon: "fast-food-outline", catString: "Food" }),
     makeCategory({ cat: "other", icon: "basket-outline", catString: "Other" }),
   ];
 
-  it("commits a rename into a new category list while keeping the category key for Expenses", () => {
-    const result = commitCategoryRename(list, 0, "Meals");
+  it("changes name and icon while keeping the category key for Expenses", () => {
+    const result = commitCategoryEdit(list, list[0], {
+      name: "Meals",
+      icon: "pizza-outline",
+    });
 
     expect(result).toEqual({
       status: "committed",
       list: [
         makeCategory({
           cat: "food",
-          icon: "fast-food-outline",
+          icon: "pizza-outline",
           catString: "Meals",
         }),
         makeCategory({
@@ -216,7 +220,10 @@ describe("commitCategoryRename", () => {
   });
 
   it("rejects an empty name and keeps the previous category name", () => {
-    const result = commitCategoryRename(list, 0, "   ");
+    const result = commitCategoryEdit(list, list[0], {
+      name: "   ",
+      icon: "pizza-outline",
+    });
 
     expect(result).toEqual({
       status: "rejected",
@@ -226,7 +233,10 @@ describe("commitCategoryRename", () => {
   });
 
   it("rejects a duplicate name and keeps the previous category name", () => {
-    const result = commitCategoryRename(list, 0, "Other");
+    const result = commitCategoryEdit(list, list[0], {
+      name: "other ",
+      icon: "pizza-outline",
+    });
 
     expect(result).toEqual({
       status: "rejected",
@@ -274,35 +284,6 @@ describe("removeCategoryAt / insertCategoryAt", () => {
   });
 });
 
-describe("getAddCategoryReadiness", () => {
-  it("reports a missing name when the field is blank", () => {
-    expect(getAddCategoryReadiness("", "cafe-outline")).toEqual({
-      status: "incomplete",
-      missing: ["name"],
-    });
-  });
-
-  it("reports a missing icon when none is selected", () => {
-    expect(getAddCategoryReadiness("Coffee", "")).toEqual({
-      status: "incomplete",
-      missing: ["icon"],
-    });
-  });
-
-  it("reports both missing fields when neither name nor icon is set", () => {
-    expect(getAddCategoryReadiness("   ", "")).toEqual({
-      status: "incomplete",
-      missing: ["name", "icon"],
-    });
-  });
-
-  it("is ready when both a name and an icon are present", () => {
-    expect(getAddCategoryReadiness("Coffee", "cafe-outline")).toEqual({
-      status: "ready",
-    });
-  });
-});
-
 describe("commitNewCategory", () => {
   const list = [
     makeCategory({ cat: "food", icon: "fast-food-outline", catString: "Food" }),
@@ -338,11 +319,39 @@ describe("commitNewCategory", () => {
     });
   });
 
-  it("reports incomplete instead of saving when name or icon is missing", () => {
-    expect(commitNewCategory(list, "", "")).toEqual({
-      status: "incomplete",
-      missing: ["name", "icon"],
-      list,
+  it("rejects a name that only differs in capitals from one on the list", () => {
+    expect(commitNewCategory(list, " food ", "cafe-outline")).toMatchObject({
+      status: "rejected",
+      reason: "duplicate",
+    });
+  });
+
+  it("rejects an empty name", () => {
+    expect(commitNewCategory(list, "  ", "cafe-outline")).toMatchObject({
+      status: "rejected",
+      reason: "empty",
+    });
+  });
+
+  it("does not take over the key of a renamed category", () => {
+    const renamed = [
+      makeCategory({
+        cat: "Scooter",
+        icon: "bicycle-outline",
+        catString: "Motorbike",
+      }),
+    ];
+
+    expect(commitNewCategory(renamed, "Scooter", "walk-outline")).toMatchObject({
+      status: "committed",
+      category: { cat: "Scooter 2", catString: "Scooter" },
+    });
+  });
+
+  it("does not use a key that means something else in the app", () => {
+    expect(commitNewCategory(list, "undefined", "eye-outline")).toMatchObject({
+      status: "committed",
+      category: { cat: "undefined 2", catString: "undefined" },
     });
   });
 });
@@ -471,5 +480,106 @@ describe("persistReorderedCategoryList", () => {
     expect(result).toEqual({ status: "offline", list: previous });
     expect(store.saveRemote).not.toHaveBeenCalled();
     expect(store.cache).toEqual(previous);
+  });
+});
+
+describe("isDefaultCategoryList", () => {
+  it("is true for the defaults and false once a name, icon or order changed", () => {
+    const defaults = defaultTripCategoryList();
+
+    expect(isDefaultCategoryList(defaults)).toBe(true);
+    expect(isDefaultCategoryList([...defaults].reverse())).toBe(false);
+    expect(
+      isDefaultCategoryList([
+        { ...defaults[0], catString: "Groceries" },
+        ...defaults.slice(1),
+      ])
+    ).toBe(false);
+    expect(
+      isDefaultCategoryList([
+        { ...defaults[0], icon: "pizza-outline" },
+        ...defaults.slice(1),
+      ])
+    ).toBe(false);
+  });
+});
+
+describe("changeCategoryList", () => {
+  const coffee = makeCategory({
+    cat: "Coffee",
+    icon: "cafe-outline",
+    catString: "Coffee",
+  });
+  const diving = makeCategory({
+    cat: "Diving",
+    icon: "water-outline",
+    catString: "Diving",
+  });
+  const withoutOther = (list: Category[]) =>
+    list.filter(({ cat }) => cat !== "other");
+
+  const makeTripStore = (overrides: Partial<CategoryListStore> = {}) =>
+    makeStore({ fetchRemote: async () => [coffee, diving], ...overrides });
+
+  it("changes the list the trip has now, not the defaults or an old copy", async () => {
+    const store = makeTripStore({ getCached: () => [coffee] });
+
+    const result = await changeCategoryList(store, "trip-1", withoutOther, {
+      isOnline: true,
+    });
+
+    expect(result.status).toBe("saved");
+    expect(store.saveRemote).toHaveBeenCalledWith("trip-1", [coffee, diving]);
+  });
+
+  it("starts from the defaults when the trip has no list yet", async () => {
+    const store = makeTripStore({ fetchRemote: async () => null });
+
+    await changeCategoryList(store, "trip-1", withoutOther, { isOnline: true });
+
+    expect(store.saveRemote).toHaveBeenCalledWith(
+      "trip-1",
+      withoutOther(defaultTripCategoryList())
+    );
+  });
+
+  it("saves nothing when the trip's list could not be loaded", async () => {
+    const store = makeTripStore({ fetchRemote: async () => undefined });
+
+    const result = await changeCategoryList(store, "trip-1", withoutOther, {
+      isOnline: true,
+    });
+
+    expect(result.status).toBe("error");
+    expect(store.saveRemote).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing offline or when the change is called off", async () => {
+    const store = makeTripStore();
+
+    const offline = await changeCategoryList(store, "trip-1", withoutOther, {
+      isOnline: false,
+    });
+    const calledOff = await changeCategoryList(store, "trip-1", () => null, {
+      isOnline: true,
+    });
+
+    expect(offline.status).toBe("offline");
+    expect(calledOff).toEqual({ status: "unchanged", list: [coffee, diving] });
+    expect(store.saveRemote).not.toHaveBeenCalled();
+  });
+
+  it("returns the list the trip still has when saving fails", async () => {
+    const store = makeTripStore({
+      saveRemote: async () => {
+        throw new Error("save failed");
+      },
+    });
+
+    const result = await changeCategoryList(store, "trip-1", () => [], {
+      isOnline: true,
+    });
+
+    expect(result).toMatchObject({ status: "error", list: [coffee, diving] });
   });
 });

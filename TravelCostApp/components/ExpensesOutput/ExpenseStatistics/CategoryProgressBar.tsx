@@ -3,7 +3,7 @@ import * as Progress from "react-native-progress";
 import { GlobalStyles } from "../../../constants/styles";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  Category,
+  findCategory,
   getCatLocalized,
   getCatSymbolMMKV,
 } from "../../../util/category";
@@ -37,9 +37,7 @@ const CategoryProgressBar = ({
     async function setCatSymbolAsync() {
       const listOfCats = userCtx.catIconNames;
       if (listOfCats) {
-        const categoryObj: Category = listOfCats.find(
-          ({ catString }) => catString === cat
-        );
+        const categoryObj = findCategory(cat, listOfCats);
         if (categoryObj?.icon) {
           setCatSymbol(categoryObj.icon);
           return;

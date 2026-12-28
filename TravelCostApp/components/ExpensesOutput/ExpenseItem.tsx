@@ -12,8 +12,12 @@ import PropTypes from "prop-types";
 import { GlobalStyles } from "../../constants/styles";
 import { isToday, toShortFormat } from "../../util/date";
 import { Ionicons } from "@expo/vector-icons";
-import { Category, getCatSymbolMMKV } from "../../util/category";
-import { useContext, useCallback, useState, useMemo, memo } from "react";
+import {
+  findCategory,
+  getCatSymbolMMKV,
+  UNKNOWN_CATEGORY_ICON,
+} from "../../util/category";
+import { useContext, useCallback, useMemo, memo } from "react";
 import { TripContext } from "../../store/trip-context";
 import { formatExpenseWithCurrency } from "../../util/string";
 import React from "react";
@@ -27,7 +31,6 @@ import {
 import { UserContext } from "../../store/user-context";
 import ExpenseCountryFlag from "./ExpenseCountryFlag";
 import { SettingsContext } from "../../store/settings-context";
-import { useEffect } from "react";
 import * as Haptics from "expo-haptics";
 import { ExpenseData } from "../../util/expense";
 import { useRef } from "react";
@@ -126,24 +129,13 @@ function ExpenseItem(props): JSX.Element {
   const amountString =
     travellerSumString ?? formatExpenseWithCurrency(amount, currency);
 
-  const [catSymbol, setCatSymbol] = useState(iconName ? iconName : "");
-  useEffect(() => {
-    async function setCatSymbolAsync() {
-      const listOfCats = catIconNames;
-      if (listOfCats) {
-        const cat: Category = listOfCats.find(({ cat }) => cat === category);
-        if (cat?.icon) {
-          setCatSymbol(cat.icon);
-          return;
-        }
-      }
-      const storedIcon = getCatSymbolMMKV(category);
-      setCatSymbol(storedIcon);
-    }
-    setCatSymbolAsync();
-    // need to disable eslint because of array in deps => rerender every tick problem
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
+  const catSymbol = useMemo(() => {
+    const listed = findCategory(category, catIconNames)?.icon;
+    if (listed) return listed;
+    const symbol = getCatSymbolMMKV(category);
+    // The category was deleted: keep the icon the Expense was saved with.
+    return symbol === UNKNOWN_CATEGORY_ICON && iconName ? iconName : symbol;
+  }, [category, catIconNames, iconName]);
 
   const sameCurrency = tripCurrency === currency;
 

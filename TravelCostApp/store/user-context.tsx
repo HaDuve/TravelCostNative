@@ -36,6 +36,7 @@ import { RangeString } from "./expenses-context";
 import Purchases from "react-native-purchases";
 import safeLogError from "../util/error";
 import set from "react-native-reanimated";
+import type { Category } from "../util/category";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "./mmkv";
 import { DEBUG_FORCE_OFFLINE } from "../confAppConstants";
 import { safelyParseJSON } from "../util/jsonParse";
@@ -83,7 +84,7 @@ export type UserContextType = {
   isPremium: boolean;
   checkPremium: () => Promise<boolean>;
   loadCatListFromAsyncInCtx: (tripid: string) => void;
-  catIconNames: string[];
+  catIconNames: Category[];
   loadLastCurrencyCountryFromAsync: () => void;
   setIsShowingGraph: (bool: boolean) => void;
   isShowingGraph: boolean;
@@ -264,7 +265,13 @@ function UserContextProvider({ children }) {
     }
     try {
       const catList = await fetchCategories(tripid);
+      if (!catList?.length) {
+        _loadCatListFromMMKV();
+        return;
+      }
       setCatIconNames(catList);
+      // Names and icons of Expenses are read from here, see getCatLocalized.
+      setMMKVObject(MMKV_KEYS.CATEGORY_LIST, catList);
     } catch (error) {
       _loadCatListFromMMKV();
     }

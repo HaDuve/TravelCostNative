@@ -1,7 +1,6 @@
 import React, { useContext, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,11 +12,10 @@ import {
 import PropTypes from "prop-types";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { ActivityIndicator } from "react-native-paper";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BlurPremium from "../components/Premium/BlurPremium";
-import ActionRow from "../components/UI/ActionRow";
+import FormFooter from "../components/UI/FormFooter";
+import ModalForm from "../components/UI/ModalForm";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import SelectCategoryIcon from "../components/UI/selectCategoryIcon";
 import { GlobalStyles } from "../constants/styles";
@@ -66,7 +64,6 @@ const CategoryEditorScreen = ({
   const expenseId = route.params?.expenseId;
   const { width, height } = useWindowDimensions();
   const layout = layoutFor({ width, height });
-  const insets = useSafeAreaInsets();
   const { tripid } = useContext(TripContext);
   const userCtx = useContext(UserContext);
   const netCtx = useContext(NetworkContext);
@@ -77,7 +74,6 @@ const CategoryEditorScreen = ({
   const [icon, setIcon] = useState(category?.icon ?? NEW_CATEGORY_ICON);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [sheetHeight, setSheetHeight] = useState(height);
   const nameRef = useRef<TextInput>(null);
 
   const icons = useMemo(() => {
@@ -174,17 +170,8 @@ const CategoryEditorScreen = ({
   }
 
   return (
-    <View
-      style={styles.container}
-      onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
-    >
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior="padding"
-        // An iOS sheet starts below the top of the screen, and the keyboard
-        // already covers the bottom inset.
-        keyboardVerticalOffset={height - sheetHeight - insets.bottom}
-      >
+    <View style={styles.container}>
+      <ModalForm>
         <ModalScreenHeader
           title={i18n.t(category ? "editCategory" : "catNewString")}
           leading={pickAfterSave ? "close" : "back"}
@@ -278,50 +265,16 @@ const CategoryEditorScreen = ({
             </View>
           ))}
         </ScrollView>
-        <View
-          style={[
-            styles.footer,
-            {
-              paddingHorizontal: layout.space(2),
-              paddingTop: layout.space(1),
-              paddingBottom: Math.max(insets.bottom, layout.space(2)),
-            },
-          ]}
-        >
-          {error ? (
-            <Text
-              testID="category-editor-error"
-              accessibilityRole="alert"
-              style={[
-                styles.error,
-                { fontSize: layout.type(15), marginBottom: layout.space(1) },
-              ]}
-            >
-              {error}
-            </Text>
-          ) : null}
-          <View>
-            <ActionRow
-              testID="category-editor-save"
-              tier="primary"
-              label={i18n.t(category ? "saveChanges" : "add")}
-              icon="checkmark-circle-outline"
-              showChevron={false}
-              disabled={isSaving}
-              style={styles.footerAction}
-              onPress={() => void save()}
-            />
-            {isSaving ? (
-              <ActivityIndicator
-                testID="category-editor-saving"
-                size="small"
-                color={GlobalStyles.colors.primary700}
-                style={styles.saving}
-              />
-            ) : null}
-          </View>
-        </View>
-      </KeyboardAvoidingView>
+        <FormFooter
+          label={i18n.t(category ? "saveChanges" : "add")}
+          onPress={() => void save()}
+          isBusy={isSaving}
+          error={error}
+          actionTestID="category-editor-save"
+          errorTestID="category-editor-error"
+          busyTestID="category-editor-saving"
+        />
+      </ModalForm>
       <BlurPremium canBack featureHintKey="paywallHintCustomCategories" />
     </View>
   );
@@ -368,23 +321,6 @@ const styles = StyleSheet.create({
   },
   iconCell: {
     alignItems: "center",
-  },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: GlobalStyles.colors.gray500,
-  },
-  footerAction: {
-    marginBottom: 0,
-  },
-  error: {
-    color: GlobalStyles.colors.error500,
-    textAlign: "center",
-  },
-  saving: {
-    position: "absolute",
-    right: 16,
-    top: 0,
-    bottom: 0,
   },
   delete: {
     minWidth: 48,

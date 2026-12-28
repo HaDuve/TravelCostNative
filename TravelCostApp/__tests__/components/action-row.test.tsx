@@ -186,4 +186,20 @@ describe("ActionRow", () => {
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it("marks an action that takes something away in red, without a lead strip", () => {
+    const screen = renderWithAppProviders(
+      <ActionRow
+        testID="action-row-destructive"
+        tier="destructive"
+        label="Leave budget"
+        onPress={jest.fn()}
+      />
+    );
+
+    expect(
+      StyleSheet.flatten(screen.getByText("Leave budget").props.style).color
+    ).toBe(GlobalStyles.colors.error500);
+    expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
+  });
 });

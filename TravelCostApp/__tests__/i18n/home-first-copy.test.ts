@@ -12,8 +12,8 @@ const travellerRosterRu = /путешественник/i;
 
 const P1_BUDGET_KEYS = [
   "myTrips",
-  "joinTripLabel",
-  "shareTripLabel",
+  "joinBudget",
+  "inviteMessage",
   "tripFormTitleNew",
   "tripFormTitleEdit",
   "tripNameLabel",
@@ -45,8 +45,7 @@ describe("home-first P1 copy sweep (issue #357)", () => {
   describe("English vocabulary", () => {
     it("uses Budget for Trip-container surfaces and Nomads for roster", () => {
       expect(en.myTrips).toBe("My Budgets");
-      expect(en.joinTripLabel).toBe("Join budget");
-      expect(en.shareTripLabel).toBe("Share budget");
+      expect(en.joinBudget).toBe("Join budget");
       expect(en.tripFormTitleNew).toBe("New budget");
       expect(en.tripFormTitleEdit).toBe("Edit budget");
       expect(en.tripNameLabel).toBe("Budget name");
@@ -68,8 +67,6 @@ describe("home-first P1 copy sweep (issue #357)", () => {
       expect(en.trips).toBe("Budgets");
       expect(en.trip).toBe("Budget");
       expect(en.tripSettledAllExpensesPaid).toMatch(/^Budget settled/i);
-      expect(en.invitationText).toMatch(/Nomad/i);
-      expect(en.invitationText).not.toMatch(travellerRosterEn);
     });
 
     it("ships the home-first promise and drops travel-only onboarding framing", () => {
@@ -104,8 +101,8 @@ describe("home-first P1 copy sweep (issue #357)", () => {
       expect(de.homeFirstPromise).toBeTruthy();
       expect(de.onb1t).toBe(de.homeFirstPromise);
       for (const key of [
-        "joinTripLabel",
-        "shareTripLabel",
+        "joinBudget",
+        "inviteMessage",
         "leaveTrip",
         "setActive",
         "pleaseCreateTrip",
@@ -127,8 +124,8 @@ describe("home-first P1 copy sweep (issue #357)", () => {
       expect(fr.homeFirstPromise).toBeTruthy();
       expect(fr.onb1t).toBe(fr.homeFirstPromise);
       for (const key of [
-        "joinTripLabel",
-        "shareTripLabel",
+        "joinBudget",
+        "inviteMessage",
         "leaveTrip",
         "enterNameAlert",
         "pleaseCreateTrip",
@@ -149,8 +146,8 @@ describe("home-first P1 copy sweep (issue #357)", () => {
       expect(ru.homeFirstPromise).toBeTruthy();
       expect(ru.onb1t).toBe(ru.homeFirstPromise);
       for (const key of [
-        "joinTripLabel",
-        "shareTripLabel",
+        "joinBudget",
+        "inviteMessage",
         "leaveTrip",
         "enterNameAlert",
         "pleaseCreateTrip",

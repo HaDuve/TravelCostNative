@@ -1,6 +1,5 @@
 import * as React from "react";
-import { StyleSheet } from "react-native";
-import { within } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 
 jest.mock("../../util/http", () => ({
   storeTrip: jest.fn(),
@@ -88,9 +87,12 @@ jest.mock("../../components/Premium/PremiumConstants", () => ({
   ENTITLEMENT_ID: "premium",
 }));
 
+jest.mock("../../hooks/useConfirmDiscard", () => ({
+  useConfirmDiscard: () => (leave: () => void) => leave(),
+}));
+
 import TripForm from "../../components/ManageTrip/TripForm";
 import ExpenseForm from "../../components/ManageExpense/ExpenseForm";
-import JoinTrip from "../../screens/JoinTrip";
 import { i18n } from "../../i18n/i18n";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { makeExpense } from "../fixtures/expense";
@@ -99,6 +101,7 @@ const navigation = {
   navigate: jest.fn(),
   pop: jest.fn(),
   popToTop: jest.fn(),
+  goBack: jest.fn(),
 };
 
 function stackActionTestIds(stack: ReturnType<typeof renderWithAppProviders>) {
@@ -122,22 +125,7 @@ describe("form ActionRow footers", () => {
   });
 
   describe("TripForm", () => {
-    it("stacks primary confirm above cancel in the footer", () => {
-      const screen = renderWithAppProviders(
-        <TripForm navigation={navigation} route={{ params: {} }} />,
-        {
-          network: { isConnected: true, strongConnection: true },
-          expenses: { expenses: [] },
-        }
-      );
-
-      expect(stackActionTestIds(screen)).toEqual([
-        "trip-form-confirm",
-        "trip-form-cancel",
-      ]);
-    });
-
-    it("hides chevrons on footer commits", () => {
+    it("commits with one row and leaves through the X, without a Cancel", () => {
       const screen = renderWithAppProviders(
         <TripForm navigation={navigation} route={{ params: {} }} />,
         {
@@ -147,20 +135,10 @@ describe("form ActionRow footers", () => {
       );
 
       expect(rowShowsChevron(screen, "trip-form-confirm")).toBe(false);
-      expect(rowShowsChevron(screen, "trip-form-cancel")).toBe(false);
-    });
+      expect(screen.queryByText(i18n.t("cancel"))).toBeNull();
 
-    it("shows join budget as a header navigation row with chevron", () => {
-      const screen = renderWithAppProviders(
-        <TripForm navigation={navigation} route={{ params: {} }} />,
-        {
-          network: { isConnected: true, strongConnection: true },
-          expenses: { expenses: [] },
-        }
-      );
-
-      expect(screen.getByTestId("trip-form-join")).toBeTruthy();
-      expect(rowShowsChevron(screen, "trip-form-join")).toBe(true);
+      fireEvent.press(screen.getByTestId("trip-form-close"));
+      expect(navigation.goBack).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -317,84 +295,6 @@ describe("form ActionRow footers", () => {
       expect(rowShowsChevron(screen, "expense-form-get-local-price")).toBe(
         false
       );
-    });
-  });
-
-  describe("JoinTrip", () => {
-    it("stacks primary confirm above cancel when a budget is loaded", async () => {
-      const screen = renderWithAppProviders(
-        <JoinTrip navigation={navigation} route={{ params: { id: "t-beach" } }} />,
-        {
-          network: { isConnected: true, strongConnection: true },
-          auth: { uid: "u1" },
-          user: {
-            userName: "Alice",
-            freshlyCreated: false,
-            tripHistory: [],
-            setTripHistory: jest.fn(),
-            loadCatListFromAsyncInCtx: jest.fn(async () => {}),
-          },
-          trip: {
-            tripid: "t-other",
-            getcurrentTrip: jest.fn(() => ({ tripid: "t-other" })),
-            setCurrentTrip: jest.fn(async () => {}),
-            saveTripDataInStorage: jest.fn(async () => {}),
-            saveTravellersInStorage: jest.fn(async () => {}),
-          },
-          expenses: { expenses: [], setExpenses: jest.fn() },
-        }
-      );
-
-      expect(await screen.findByTestId("join-trip-confirm")).toBeTruthy();
-
-      const tree = JSON.stringify(screen.toJSON());
-      expect(tree.indexOf('"testID":"join-trip-confirm"')).toBeLessThan(
-        tree.indexOf('"testID":"join-trip-cancel"')
-      );
-    });
-
-    it("shows a labeled cancel row with a back icon at full width", async () => {
-      const screen = renderWithAppProviders(
-        <JoinTrip navigation={navigation} route={{ params: {} }} />,
-        {
-          network: { isConnected: true, strongConnection: true },
-        }
-      );
-
-      const cancelRow = await screen.findByTestId("join-trip-cancel");
-      expect(within(cancelRow).getByText(i18n.t("cancel"))).toBeTruthy();
-      expect(
-        StyleSheet.flatten(cancelRow.props.style).alignSelf
-      ).toBe("stretch");
-    });
-
-    it("hides chevrons on join and cancel commits", async () => {
-      const screen = renderWithAppProviders(
-        <JoinTrip navigation={navigation} route={{ params: { id: "t-beach" } }} />,
-        {
-          network: { isConnected: true, strongConnection: true },
-          auth: { uid: "u1" },
-          user: {
-            userName: "Alice",
-            freshlyCreated: false,
-            tripHistory: [],
-            setTripHistory: jest.fn(),
-            loadCatListFromAsyncInCtx: jest.fn(async () => {}),
-          },
-          trip: {
-            tripid: "t-other",
-            getcurrentTrip: jest.fn(() => ({ tripid: "t-other" })),
-            setCurrentTrip: jest.fn(async () => {}),
-            saveTripDataInStorage: jest.fn(async () => {}),
-            saveTravellersInStorage: jest.fn(async () => {}),
-          },
-          expenses: { expenses: [], setExpenses: jest.fn() },
-        }
-      );
-
-      expect(await screen.findByTestId("join-trip-confirm")).toBeTruthy();
-      expect(rowShowsChevron(screen, "join-trip-confirm")).toBe(false);
-      expect(rowShowsChevron(screen, "join-trip-cancel")).toBe(false);
     });
   });
 });

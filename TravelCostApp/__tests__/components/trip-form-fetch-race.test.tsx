@@ -57,7 +57,11 @@ jest.mock("../../store/secure-storage", () => ({
   secureStoreSetItem: jest.fn(async () => {}),
 }));
 
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+jest.mock("../../hooks/useConfirmDiscard", () => ({
+  useConfirmDiscard: () => (leave: () => void) => leave(),
+}));
+
+import { act, waitFor } from "@testing-library/react-native";
 
 import TripForm from "../../components/ManageTrip/TripForm";
 import { renderWithAppProviders } from "../fixtures/app-providers";
@@ -122,12 +126,12 @@ describe("TripForm fetch race", () => {
       latestOnConfirmRange?.({ startDate: pickedStart, endDate: pickedEnd });
     });
 
-    const startLabel = toShortFormat(new Date(getFormattedDate(pickedStart)!));
-    const endLabel = toShortFormat(new Date(getFormattedDate(pickedEnd)!));
+    const datesLabel = [pickedStart, pickedEnd]
+      .map((date) => toShortFormat(new Date(getFormattedDate(date)!)))
+      .join(" – ");
 
     await waitFor(() => {
-      expect(screen.getByText(startLabel)).toBeTruthy();
-      expect(screen.getByText(endLabel)).toBeTruthy();
+      expect(screen.getByText(datesLabel)).toBeTruthy();
     });
 
     await act(async () => {
@@ -146,8 +150,7 @@ describe("TripForm fetch race", () => {
 
     await waitFor(() => expect(fetchTrip).toHaveBeenCalled());
     await waitFor(() => {
-      expect(screen.getByText(startLabel)).toBeTruthy();
-      expect(screen.getByText(endLabel)).toBeTruthy();
+      expect(screen.getByText(datesLabel)).toBeTruthy();
     });
   });
 });

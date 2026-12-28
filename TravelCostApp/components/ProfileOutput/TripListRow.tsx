@@ -14,6 +14,8 @@ export type TripListRowProps = {
   onLeavePress: (tripid: string) => void;
   onSwipeableOpen: (index: number) => void;
   setRowRef: (index: number, ref: Swipeable | null) => void;
+  onSwitch?: (tripid: string) => void;
+  switchingTripId?: string | null;
 };
 
 function TripListRow({
@@ -24,8 +26,17 @@ function TripListRow({
   onLeavePress,
   onSwipeableOpen,
   setRowRef,
+  onSwitch,
+  switchingTripId,
 }: TripListRowProps) {
-  const card = <TripHistoryItem tripid={tripid} trips={trips} />;
+  const card = (
+    <TripHistoryItem
+      tripid={tripid}
+      trips={trips}
+      onSwitch={onSwitch}
+      switchingTripId={switchingTripId}
+    />
+  );
 
   if (!canLeave) {
     return card;

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Dimensions } from "react-native";
+import { within } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -86,7 +87,16 @@ describe("Profile tablet layout", () => {
     const screen = renderProfileAt(1024, 768);
 
     expect(screen.getByTestId("profile-action-grid")).toBeTruthy();
-    expect(screen.getAllByTestId("responsive-grid-column")).toHaveLength(2);
+    expect(
+      within(screen.getByTestId("profile-action-grid")).getAllByTestId(
+        "responsive-grid-column"
+      )
+    ).toHaveLength(2);
+    expect(
+      within(screen.getByTestId("my-budgets-hub-actions")).getAllByTestId(
+        "responsive-grid-column"
+      )
+    ).toHaveLength(2);
     expect(screen.getByTestId("profile-feedback")).toBeTruthy();
     expect(screen.getByTestId("my-budgets-add-another")).toBeTruthy();
     expect(screen.getByTestId("my-budgets-join")).toBeTruthy();

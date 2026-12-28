@@ -159,7 +159,7 @@ describe("Profile screen", () => {
     expect(screen.getByText("My Budgets")).toBeTruthy();
     expect(screen.getByText("Join budget")).toBeTruthy();
     expect(screen.getByText("Add another budget")).toBeTruthy();
-    expect(screen.getByText("Your budgets")).toBeTruthy();
+    expect(screen.queryByText("Your budgets")).toBeNull();
   });
 
   it("Join budget opens the existing join flow", () => {

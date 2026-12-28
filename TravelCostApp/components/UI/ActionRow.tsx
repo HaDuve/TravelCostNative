@@ -19,7 +19,12 @@ import { ActionRowTokens } from "../../styles/action-row-tokens";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { dynamicScale } from "../../util/scalingUtil";
 
-export type ActionRowTier = "primary" | "secondary" | "gradient";
+/** "destructive" takes something away: red label, no accent strip. */
+export type ActionRowTier =
+  | "primary"
+  | "secondary"
+  | "gradient"
+  | "destructive";
 
 export type ActionRowProps = {
   testID?: string;
@@ -48,6 +53,7 @@ function ActionRow({
 }: ActionRowProps) {
   const isPrimary = tier === "primary";
   const isGradient = tier === "gradient";
+  const isDestructive = tier === "destructive";
   const showAccentStrip = isPrimary || isGradient;
 
   const onPressHandler = () => {
@@ -91,12 +97,22 @@ function ActionRow({
           <Ionicons
             name={icon}
             size={ActionRowTokens.iconSize}
-            color={GlobalStyles.colors.primary500}
+            color={
+              isDestructive
+                ? GlobalStyles.colors.error500
+                : GlobalStyles.colors.primary500
+            }
           />
         ) : null}
       </View>
       <View style={styles.textCol}>
-        <Text style={[styles.label, isPrimary && styles.labelPrimary]}>
+        <Text
+          style={[
+            styles.label,
+            isPrimary && styles.labelPrimary,
+            isDestructive && styles.labelDestructive,
+          ]}
+        >
           {label}
         </Text>
         {hint ? <Text style={styles.hint}>{hint}</Text> : null}
@@ -114,7 +130,7 @@ ActionRow.propTypes = {
   hint: PropTypes.string,
   icon: PropTypes.string,
   imageIconSource: PropTypes.number,
-  tier: PropTypes.oneOf(["primary", "secondary", "gradient"]),
+  tier: PropTypes.oneOf(["primary", "secondary", "gradient", "destructive"]),
   onPress: PropTypes.func.isRequired,
   showChevron: PropTypes.bool,
   disabled: PropTypes.bool,
@@ -165,6 +181,9 @@ const styles = StyleSheet.create({
   },
   labelPrimary: {
     color: GlobalStyles.colors.primary700,
+  },
+  labelDestructive: {
+    color: GlobalStyles.colors.error500,
   },
   hint: {
     fontSize: ActionRowTokens.hintFontSize,

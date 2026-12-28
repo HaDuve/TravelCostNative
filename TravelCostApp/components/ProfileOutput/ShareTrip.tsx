@@ -1,91 +1,74 @@
-import React, {
-  Share,
-  View,
+import React from "react";
+import {
   Alert,
+  ScrollView,
+  Share,
   StyleSheet,
   Text,
-  ScrollView,
+  useWindowDimensions,
+  View,
 } from "react-native";
-import axios from "axios";
-import { i18n } from "../../i18n/i18n";
-
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
-import safeLogError from "../../util/error";
-import { loadKeys } from "../Premium/PremiumConstants";
+
 import { GlobalStyles } from "../../constants/styles";
+import { i18n } from "../../i18n/i18n";
+import safeLogError from "../../util/error";
+import { layoutFor } from "../../util/layout";
+import { INVITE_APP_STORE_URL } from "../../util/trip-invite";
 import ActionRow from "../UI/ActionRow";
-import IconButton from "../UI/IconButton";
-import { dynamicScale } from "../../util/scalingUtil";
+import ModalScreenHeader from "../UI/ModalScreenHeader";
 
-export async function onShare(shareId, navigation) {
-  // Branch.io removed - using simple fallback sharing
-  let shareURL = i18n.t("inviteLink");
-
-  // Simple fallback URL with trip ID
-  shareURL = `${shareURL}?trip=${shareId}`;
-
+/** Opens the share sheet with an invite that the Join screen can read. */
+export async function onShare(tripid: string) {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  // const link = Linking.createURL("join/" + shareId);
-  // const link = "exp://192.168.100.102:19000/--/join/" + shareId;
   try {
-    const result = await Share.share({
-      message: i18n.t("inviteMessage"),
-      url: shareURL,
+    await Share.share({
+      message: i18n.t("inviteMessage", {
+        link: INVITE_APP_STORE_URL,
+        code: tripid,
+      }),
     });
-    if (result.action === Share.sharedAction) {
-      if (result.activityType) {
-        // shared with activity type of result.activityType
-      } else {
-        // shared
-      }
-    } else if (result.action === Share.dismissedAction) {
-      // dismissed
-    }
   } catch (error) {
     safeLogError(error);
-    Alert.alert(i18n.t("errorShareTripText"), i18n.t("errorShareTripText"));
+    Alert.alert(i18n.t("errorShareTripText"), i18n.t("error2"));
   }
-  navigation.goBack();
 }
 
 const ShareTripButton = ({ route, navigation }) => {
   const shareId = route.params?.tripId;
+  const layout = layoutFor(useWindowDimensions());
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        {/* Header with back button */}
-        <View style={styles.header}>
-          <IconButton
-            icon="chevron-back-outline"
-            size={24}
-            color={GlobalStyles.colors.primary500}
-            onPress={() => navigation.goBack()}
-            style={GlobalStyles.backButton}
-          />
-        </View>
-
-        {/* Main content */}
-        <View style={styles.content}>
-          <Text style={[GlobalStyles.titleText, styles.title]}>
-            {i18n.t("inviteTraveller")}
-          </Text>
-
-          <Text style={[GlobalStyles.secondaryText, styles.description]}>
-            {i18n.t("shareTripDescription")}
-          </Text>
-
-          <View style={styles.buttonContainer}>
-            <ActionRow
-              testID="share-trip-invite"
-              tier="primary"
-              label={i18n.t("inviteTraveller")}
-              icon="share-social-outline"
-              onPress={() => onShare(shareId, navigation)}
-            />
-          </View>
-        </View>
+      <ModalScreenHeader
+        title={i18n.t("shareTripTitle")}
+        leading="close"
+        leadingTestID="share-trip-close"
+        onLeadingPress={() => navigation.goBack()}
+      />
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: layout.space(4),
+          paddingTop: layout.space(3),
+        }}
+      >
+        <Text
+          style={[
+            styles.description,
+            { fontSize: layout.type(16), marginBottom: layout.space(5) },
+          ]}
+        >
+          {i18n.t("shareTripDescription")}
+        </Text>
+        <ActionRow
+          testID="share-trip-invite"
+          tier="primary"
+          label={i18n.t("shareTripSend")}
+          icon="share-outline"
+          showChevron={false}
+          onPress={() => void onShare(shareId)}
+        />
       </ScrollView>
     </View>
   );
@@ -103,36 +86,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: GlobalStyles.colors.backgroundColor,
   },
-  scrollContainer: {
-    flexGrow: 1,
-  },
-  header: {
-    paddingTop: dynamicScale(20, true),
-    paddingHorizontal: dynamicScale(20, false),
-    paddingBottom: dynamicScale(10, true),
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: dynamicScale(20, false),
-    paddingTop: dynamicScale(20, true),
-    justifyContent: "center",
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: dynamicScale(20, true),
-  },
   description: {
-    textAlign: "center",
-    marginBottom: dynamicScale(40, true),
-    lineHeight: dynamicScale(20, true),
-    paddingHorizontal: dynamicScale(20, false),
-  },
-  buttonContainer: {
-    alignItems: "center",
-    marginBottom: dynamicScale(40, true),
-  },
-  shareButton: {
-    width: "80%",
-    minWidth: dynamicScale(200, false),
+    color: GlobalStyles.colors.textColor,
   },
 });

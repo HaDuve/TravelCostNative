@@ -81,6 +81,20 @@ describe("Finder screen", () => {
     });
   });
 
+  it("shows no query line while no filter is active", async () => {
+    const screen = renderWithAppProviders(<FinderScreen />, {
+      wrapNavigation: false,
+      expenses: { expenses: [] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Finder")).toBeTruthy();
+    });
+
+    expect(screen.queryByTestId("finder-query")).toBeNull();
+    expect(screen.queryByTestId("finder-results-sum")).toBeNull();
+  });
+
   it("delivers taps to controls while the keyboard is open", () => {
     const screen = renderWithAppProviders(<FinderScreen />, {
       wrapNavigation: false,

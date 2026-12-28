@@ -151,7 +151,9 @@ function CategoryTileContent({
             marginTop: tokens.tileLabelMarginTop,
           },
         ]}
-        numberOfLines={2}
+        // a single word shrinks to fit instead of breaking mid-word
+        numberOfLines={/\s/.test(label.trim()) ? 2 : 1}
+        adjustsFontSizeToFit
       >
         {label}
       </Text>

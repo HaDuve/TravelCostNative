@@ -182,7 +182,9 @@ const FinderScreen = () => {
       DateTime.fromISO(endDate).toLocaleString()
     : "";
   const allEpensesQueryString =
-    queryString === "" && dateString === "" ? "All Expenses" : "";
+    queryString === "" && dateString === ""
+      ? i18n.t("allExpenses")
+      : "";
 
   const findPressedHandler = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -279,10 +281,7 @@ const FinderScreen = () => {
           contentContainerStyle={styles.cardContainer}
         >
           <Text style={styles.titleText}>{i18n.t("finderTitle")}</Text>
-          <View
-            // scrollEnabled={false}
-            style={{ flex: 1, minHeight: "50%" }}
-          >
+          <View>
             <FinderFilterRow
               testID="finder-search-filter"
               rowStyle={finderFilterRowStyles.searchRow}
@@ -340,20 +339,19 @@ const FinderScreen = () => {
                 containerStyle: styles.finderDatePickerContainer,
               })}
             </FinderFilterRow>
-            <Text style={styles.queryText}>
-              {(queryString || dateString) && i18n.t("finding")} :{queryString}{" "}
-              {dateString}
-            </Text>
+            {!!(queryString || dateString) && (
+              <Text testID="finder-query" style={styles.queryText}>
+                {i18n.t("finding")}: {queryString} {dateString}
+              </Text>
+            )}
           </View>
           <View style={styles.buttonContainer}>
-            <Text style={styles.queryText}>
-              {foundResults && "Sum of the Results: "}
-              {foundResults &&
-                formatExpenseWithCurrency(
-                  sumOfResults,
-                  tripCtx.tripCurrency
-                )}{" "}
-            </Text>
+            {foundResults && (
+              <Text testID="finder-results-sum" style={styles.queryText}>
+                {i18n.t("resultsSum")}:{" "}
+                {formatExpenseWithCurrency(sumOfResults, tripCtx.tripCurrency)}
+              </Text>
+            )}
             <ActionRow
               testID="finder-show-results"
               style={styles.findButton}
@@ -390,7 +388,6 @@ const styles = StyleSheet.create({
     backgroundColor: GlobalStyles.colors.backgroundColorLight,
     borderRadius: dynamicScale(20, false, 0.5),
     padding: dynamicScale(20),
-    justifyContent: "space-around",
     ...GlobalStyles.wideStrongShadow,
     // android styles
     ...Platform.select({
@@ -448,7 +445,8 @@ const styles = StyleSheet.create({
     borderRadius: dynamicScale(8, false, 0.3),
   },
   buttonContainer: {
-    marginTop: dynamicScale(20, true),
+    marginTop: "auto",
+    paddingTop: dynamicScale(20, true),
     marginBottom: dynamicScale(20, true),
   },
 });

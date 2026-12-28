@@ -8,7 +8,6 @@ const CLEAR_ICON_SIZE = dynamicScale(26, false, 0.5);
 
 export const finderFilterRowStyles = StyleSheet.create({
   row: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",

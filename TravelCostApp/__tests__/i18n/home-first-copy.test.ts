@@ -83,7 +83,7 @@ describe("home-first P1 copy sweep (issue #357)", () => {
       expect(en.paywallSubtitle).not.toMatch(/journey/i);
       expect(en.catFoodString).toBe("Food");
       expect(en.catIntTravString).toBe("Flights");
-      expect(en.catAccoString).toBe("Accomodation");
+      expect(en.catAccoString).toBe("Accommodation");
       expect(en.catNatTravString).toBe("Transport");
       expect(en.catOtherString).toBe("Other");
       expect(en.welcomeToBudgetForNomads).toContain("Budget for Nomads");

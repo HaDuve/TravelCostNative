@@ -90,6 +90,26 @@ describe("TripHistoryItem", () => {
     expectPressedTripListItemStyle(screen);
   });
 
+  it.each(["3500", "900"])(
+    "shows a set total budget of %s instead of ∞",
+    async (totalBudget) => {
+      const screen = renderWithAppProviders(
+        <TripHistoryItem tripid="t1" trips={["t1"]} />,
+        {
+          trip: { tripid: "t1", tripCurrency: "EUR", totalBudget },
+          expenses: { expenses: [], getExpensesSum: () => 0 },
+        }
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(`€${Number(totalBudget).toLocaleString("en-US")}`)
+        ).toBeTruthy();
+      });
+      expect(screen.queryByText("∞")).toBeNull();
+    }
+  );
+
   it("uses the trip list pressed style while trip data is loading", () => {
     getTripData.mockImplementation(() => new Promise(() => {}));
     http.fetchTripName.mockImplementation(() => new Promise(() => {}));

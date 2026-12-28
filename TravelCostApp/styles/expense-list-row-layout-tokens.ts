@@ -46,10 +46,11 @@ function groupedAmountColumn() {
   };
 }
 
+/** Just wide enough for the amount, so the Description gets the rest of a phone row. */
 function narrowAmountColumn() {
   return {
     flexShrink: 0,
-    width: constantScale(150, 0.5),
+    width: constantScale(104, 0.5),
     minHeight: constantScale(40, 0.5),
     height: constantScale(40, 0.5),
     marginLeft: undefined as "auto" | undefined,

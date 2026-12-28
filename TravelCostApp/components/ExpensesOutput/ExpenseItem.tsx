@@ -378,9 +378,6 @@ function ExpenseItem(props): JSX.Element {
               style={[
                 styles.textBase,
                 styles.description,
-                !isTemplatePickerRow &&
-                  settingShowFlags &&
-                  settingShowWhoPaid && { width: "90%" },
                 isTemplatePickerRow && styles.descriptionTemplatePicker,
                 hideSpecial && { color: GlobalStyles.colors.textHidden },
               ]}
@@ -443,6 +440,8 @@ function ExpenseItem(props): JSX.Element {
             ]}
           >
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
               style={[
                 styles.amountText,
                 hideSpecial && {
@@ -525,6 +524,7 @@ const styles = StyleSheet.create({
   },
   leftItem: {
     flex: 1,
+    paddingRight: dynamicScale(10),
     height: constantScale(40, 0.5),
     alignContent: "flex-start",
     justifyContent: "flex-start",

@@ -98,7 +98,7 @@ describe("Changelog screen", () => {
       }
     );
 
-    fireEvent.press(screen.getByText("Whats new?"));
+    fireEvent.press(screen.getByText("What's new?"));
     expect(screen.queryByText(/1\.2\.3/)).toBeNull();
   });
 });

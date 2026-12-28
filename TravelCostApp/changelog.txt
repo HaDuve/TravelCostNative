@@ -7,7 +7,10 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 
 __Newest Changes:
 
-1.3.006
+1.3.006!
+- Fixed custom categories getting lost when deleting one on a slow connection
+- New screens to add, edit and pick categories
+- Renamed categories show their new name and icon everywhere
 - New look for all pop-ups: same layout, title and close button everywhere
 - New headers in the expense list with exact dates and spending for each period
 - Expense names show in full on iPad

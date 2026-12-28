@@ -9,7 +9,6 @@ import React, {
 
 import { i18n } from "../i18n/i18n";
 
-import StaticList from "../components/UI/StaticList";
 import { shadowRegressionStyles } from "../styles/shadow-regression-styles";
 import {
   Alert,
@@ -368,7 +367,7 @@ const SplitSummaryScreen = ({ navigation }) => {
             ? [
                 {
                   testID: "split-summary-simplify",
-                  tier: "primary" as const,
+                  tier: "secondary" as const,
                   label: i18n.t("simplifySplits"),
                   hint: i18n.t("balanceSimplificationHelper"),
                   icon: "git-merge-outline",
@@ -488,81 +487,42 @@ const SplitSummaryScreen = ({ navigation }) => {
           {!isPortrait && ButtonContainerJSX}
         </View>
 
-        {isPortrait ? (
-          <StaticList
-            testID="split-summary-balance-list"
-            style={{
-              paddingHorizontal: layout.space(3),
-              flex: 1,
-            }}
-            contentContainerStyle={{
-              paddingBottom: 0,
-            }}
-            data={splits}
-            keyExtractor={(item) => `${item.userName}-${item.whoPaid}`}
-            ListHeaderComponent={
-              <View style={{ height: dynamicScale(20, false, 0.5) }}></View>
-            }
-            ListEmptyComponent={
-              isTripSettled ? (
-                <View style={{ padding: 20, alignItems: "center" }}>
-                  <Text
-                    style={[
-                      styles.subTitleText,
-                      { color: GlobalStyles.colors.primary500 },
-                    ]}
-                  >
-                    {i18n.t("noOpenSplitsAllSettled")}
-                  </Text>
-                </View>
-              ) : splits.length === 0 && !isFetching ? (
-                <View style={{ padding: 20, alignItems: "center" }}>
-                  <Text style={styles.subTitleText}>
-                    {i18n.t("noOpenSplits")}
-                  </Text>
-                </View>
-              ) : null
-            }
-            renderItem={renderSplitItem}
-          />
-        ) : (
-          <FlatList
-            testID="split-summary-balance-list"
-            style={{
-              paddingHorizontal: layout.space(3),
-              flex: 1,
-            }}
-            contentContainerStyle={{
-              paddingBottom: dynamicScale(18, false, 0.5),
-            }}
-            data={splits}
-            scrollEnabled={true}
-            ListHeaderComponent={
-              <View style={{ height: dynamicScale(20, false, 0.5) }}></View>
-            }
-            ListEmptyComponent={
-              isTripSettled ? (
-                <View style={{ padding: 20, alignItems: "center" }}>
-                  <Text
-                    style={[
-                      styles.subTitleText,
-                      { color: GlobalStyles.colors.primary500 },
-                    ]}
-                  >
-                    {i18n.t("noOpenSplitsAllSettled")}
-                  </Text>
-                </View>
-              ) : splits.length === 0 && !isFetching ? (
-                <View style={{ padding: 20, alignItems: "center" }}>
-                  <Text style={styles.subTitleText}>
-                    {i18n.t("noOpenSplits")}
-                  </Text>
-                </View>
-              ) : null
-            }
-            renderItem={renderSplitItem}
-          />
-        )}
+        <FlatList
+          testID="split-summary-balance-list"
+          style={{
+            paddingHorizontal: layout.space(3),
+            flex: 1,
+          }}
+          contentContainerStyle={{
+            paddingBottom: dynamicScale(18, false, 0.5),
+          }}
+          data={splits}
+          keyExtractor={(item) => `${item.userName}-${item.whoPaid}`}
+          ListHeaderComponent={
+            <View style={{ height: dynamicScale(20, false, 0.5) }}></View>
+          }
+          ListEmptyComponent={
+            isTripSettled ? (
+              <View style={{ padding: 20, alignItems: "center" }}>
+                <Text
+                  style={[
+                    styles.subTitleText,
+                    { color: GlobalStyles.colors.primary500 },
+                  ]}
+                >
+                  {i18n.t("noOpenSplitsAllSettled")}
+                </Text>
+              </View>
+            ) : splits.length === 0 && !isFetching ? (
+              <View style={{ padding: 20, alignItems: "center" }}>
+                <Text style={styles.subTitleText}>
+                  {i18n.t("noOpenSplits")}
+                </Text>
+              </View>
+            ) : null
+          }
+          renderItem={renderSplitItem}
+        />
       </View>
       {isPortrait && ButtonContainerJSX}
     </Animated.View>

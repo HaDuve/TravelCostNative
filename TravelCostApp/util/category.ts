@@ -32,6 +32,7 @@ export function getCatSymbol(cat: string) {
 
     case "accomodation":
     case i18n.t("catAccoString"):
+    case "Accomodation": // label shipped with this typo; may be stored on old expenses
       return "bed-outline";
     case "other":
     case i18n.t("catOtherString"):

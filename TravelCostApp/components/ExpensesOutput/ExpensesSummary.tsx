@@ -28,7 +28,7 @@ import {
   getBudgetColor,
   resolvePeriodStartDate,
 } from "../../util/budget";
-import { periodProgressApplies } from "../../util/budget-free";
+import { hasTotalBudget, periodProgressApplies } from "../../util/budget-free";
 import BudgetOverviewModal from "./BudgetOverviewModal";
 
 const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
@@ -116,12 +116,7 @@ const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
 
   if (!budgetNumber || budgetNumber == MAX_JS_NUMBER) infinityString = "∞";
   if (budgetNumber > (totalBudget ?? MAX_JS_NUMBER)) budgetNumber = totalBudget;
-  const noTotalBudget =
-    !tripCtx.totalBudget ||
-    tripCtx.totalBudget == "0" ||
-    tripCtx.totalBudget == "" ||
-    isNaN(Number(tripCtx.totalBudget)) ||
-    tripCtx.totalBudget >= MAX_JS_NUMBER.toString();
+  const noTotalBudget = !hasTotalBudget(tripCtx);
   let budgetProgress =
     budgetNumber > 0 ? (expenseSumNum / budgetNumber) * 1 : 0;
 

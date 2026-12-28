@@ -1,7 +1,6 @@
 import * as React from "react";
-import { StyleSheet } from "react-native";
+import { FlatList, StyleSheet } from "react-native";
 import { fireEvent, waitFor, within } from "@testing-library/react-native";
-import { ScrollView } from "react-native";
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -263,7 +262,7 @@ describe("Split Summary screen", () => {
     expect(rowStyle.flex).not.toBe(1);
   });
 
-  it("does not wrap portrait split summary content in ScrollView", async () => {
+  it("scrolls the Balance list in portrait so the actions never cover a row", async () => {
     const navigation = { navigate: jest.fn(), pop: jest.fn() };
     const screen = renderWithAppProviders(
       <SplitSummaryScreen navigation={navigation as any} />,
@@ -298,7 +297,11 @@ describe("Split Summary screen", () => {
       expect(screen.getByText("Split Summary")).toBeTruthy();
     });
 
-    expect(screen.UNSAFE_queryAllByType(ScrollView)).toHaveLength(0);
+    const lists = screen.UNSAFE_getAllByType(FlatList);
+    expect(lists).toHaveLength(1);
+    expect(lists[0].props.testID).toBe("split-summary-balance-list");
+    expect(StyleSheet.flatten(lists[0].props.style).flex).toBe(1);
+    assertNoNestedVerticalFlatLists(screen.root);
   });
 
   it("does not nest vertical FlatList inside ScrollView in portrait", async () => {

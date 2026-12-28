@@ -48,6 +48,7 @@ import { Platform } from "react-native";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { computeDynamicDailyBudget } from "../../util/budget";
+import { hasTotalBudget } from "../../util/budget-free";
 import { isImplicitDefaultTrip } from "../../util/implicit-default-trip";
 
 export type TripHistoryItemType = {
@@ -331,12 +332,7 @@ function TripHistoryItem({ tripid, trips }) {
     if (allLoaded) storeTripHistoryItem(tripid);
   }, [allLoaded, storeTripHistoryItem, tripid]);
 
-  const noTotalBudget =
-    !totalBudget ||
-    totalBudget == "0" ||
-    totalBudget == "" ||
-    isNaN(Number(totalBudget)) ||
-    totalBudget >= MAX_JS_NUMBER.toString();
+  const noTotalBudget = !hasTotalBudget({ totalBudget });
   const dailyBudgetString = formatExpenseWithCurrency(
     Number(dailyBudget),
     tripCurrency
@@ -473,7 +469,7 @@ function TripHistoryItem({ tripid, trips }) {
             {item.userName.charAt(0)}
           </Text>
         </View>
-        <Text style={styles.travellerNameText}>
+        <Text style={styles.travellerNameText} numberOfLines={1}>
           {truncateString(item.userName, 10)}
         </Text>
       </View>
@@ -677,7 +673,6 @@ const styles = StyleSheet.create({
     marginBottom: dynamicScale(4, true),
   },
   amountContainer: {
-    paddingHorizontal: dynamicScale(12),
     paddingVertical: dynamicScale(4, true),
     justifyContent: "center",
     alignItems: "center",
@@ -697,13 +692,12 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   travellerCard: {
-    flex: 1,
     flexDirection: "row",
-    justifyContent: "flex-start",
+    alignItems: "center",
     margin: dynamicScale(4),
     padding: dynamicScale(8, false, 0.5),
     borderRadius: dynamicScale(16, false, 0.5),
-    maxWidth: "45%",
+    maxWidth: "100%",
     backgroundColor: GlobalStyles.colors.backgroundColor,
     // android styles
     ...Platform.select({

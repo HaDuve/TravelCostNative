@@ -92,6 +92,15 @@ describe("SplitSummary tablet layout", () => {
     expect(frame.alignSelf).toBe("center");
   });
 
+  it("leaves the side margin of the card to the ContentFrame", async () => {
+    const screen = renderSplitSummaryAt(1032, 1376);
+    const card = StyleSheet.flatten(
+      screen.getByTestId("split-summary-card").props.style
+    ) as Record<string, unknown>;
+
+    expect(card.marginHorizontal).toBe(0);
+  });
+
   it("spaces balance rows with layout tokens instead of stretched list padding", async () => {
     const layout = layoutFor({ width: 1194, height: 834 });
     const screen = renderSplitSummaryAt(1194, 834);

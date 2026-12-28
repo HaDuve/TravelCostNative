@@ -30,6 +30,26 @@ describe("expense-list-row-layout-tokens", () => {
     expect(tokens.amountColumn.marginLeft).toBe("auto");
   });
 
+  it("keeps the flag and traveller slots small on tablets so the Description gets the row", () => {
+    const layout = layoutFor({ width: 1032, height: 1376 });
+    const tokens = expenseListRowLayoutTokens(layout, "ledger");
+
+    expect(tokens.flagSlot).toEqual({
+      width: constantScale(50, 0.5),
+      height: undefined,
+    });
+    expect(tokens.travellerSlot).toEqual({ width: constantScale(55, 0.5) });
+    expect(tokens.amountColumn.width).toBe(constantScale(104, 0.5));
+  });
+
+  it("leaves the phone flag and traveller slots alone", () => {
+    const layout = layoutFor({ width: 390, height: 844 });
+    const tokens = expenseListRowLayoutTokens(layout, "ledger");
+
+    expect(tokens.flagSlot).toBeUndefined();
+    expect(tokens.travellerSlot).toBeUndefined();
+  });
+
   it("uses flex columns for template picker rows without landscape height hacks", () => {
     const layout = layoutFor({ width: 1194, height: 834 });
     const tokens = expenseListRowLayoutTokens(layout, "templatePicker");

@@ -208,6 +208,11 @@ function ExpenseItem(props): JSX.Element {
   const longList = islongListOrNull ? [...islongListOrNull] : null;
   longList?.push({ userName: `+${splitList?.length - 2}`, amount: 0 });
 
+  const layout = useLayoutProfile();
+  const rowLayout: ExpenseListRowLayoutTokens =
+    rowLayoutProp ?? expenseListRowLayoutTokens(layout, layoutVariant);
+  const travellerSlotWidth = rowLayout.travellerSlot?.width;
+
   const sharedList = useCallback(
     () =>
       splitList && splitList?.length > 0 ? (
@@ -256,6 +261,7 @@ function ExpenseItem(props): JSX.Element {
             }}
             contentContainerStyle={[
               styles.avatarContainer,
+              travellerSlotWidth !== undefined && { width: travellerSlotWidth },
               isTemplatePickerRow && styles.avatarContainerTemplatePicker,
             ]}
             keyExtractor={(item) => {
@@ -267,6 +273,7 @@ function ExpenseItem(props): JSX.Element {
         <View
           style={[
             styles.avatarContainer,
+            travellerSlotWidth !== undefined && { width: travellerSlotWidth },
             isTemplatePickerRow && styles.avatarContainerTemplatePicker,
           ]}
         >
@@ -278,7 +285,13 @@ function ExpenseItem(props): JSX.Element {
           </View>
         </View>
       ),
-    [isTemplatePickerRow, longList?.length, splitList?.length, whoPaid]
+    [
+      isTemplatePickerRow,
+      longList?.length,
+      splitList?.length,
+      travellerSlotWidth,
+      whoPaid,
+    ]
   );
 
   if (typeof date === "string") date = new Date(date);
@@ -310,10 +323,6 @@ function ExpenseItem(props): JSX.Element {
     } else dateString.current = toShortFormat(date);
   }, [date, rangeId, startDate, endDate, todayString, underDayHeader]);
   configureDateString();
-
-  const layout = useLayoutProfile();
-  const rowLayout: ExpenseListRowLayoutTokens =
-    rowLayoutProp ?? expenseListRowLayoutTokens(layout, layoutVariant);
 
   // if (!id) return <></>;
   return (
@@ -415,6 +424,7 @@ function ExpenseItem(props): JSX.Element {
                 style={GlobalStyles.countryFlagStyle}
                 containerStyle={[
                   styles.countryFlagContainer,
+                  rowLayout.flagSlot,
                   isTemplatePickerRow && styles.countryFlagContainerTemplatePicker,
                 ]}
               />

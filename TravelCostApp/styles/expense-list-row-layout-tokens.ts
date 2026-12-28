@@ -36,10 +36,25 @@ function narrowLedgerRowShell() {
   };
 }
 
+/**
+ * The unmoderated phone sizes grow with the full screen width on a tablet: they
+ * cut the Description short and push the flag above the row's middle.
+ */
+function groupedFlagSlot() {
+  return {
+    width: constantScale(50, 0.5),
+    height: undefined as number | undefined,
+  };
+}
+
+function groupedTravellerSlot() {
+  return { width: constantScale(55, 0.5) };
+}
+
 function groupedAmountColumn() {
   return {
     flexShrink: 0,
-    width: constantScale(150, 0.5),
+    width: constantScale(104, 0.5),
     minHeight: constantScale(40, 0.5),
     height: constantScale(40, 0.5),
     marginLeft: "auto" as const,
@@ -71,6 +86,8 @@ export function expenseListRowLayoutTokens(
         height: undefined as number | undefined,
         marginLeft: undefined as "auto" | undefined,
       },
+      flagSlot: undefined,
+      travellerSlot: undefined,
     };
   }
 
@@ -78,12 +95,16 @@ export function expenseListRowLayoutTokens(
     return {
       rowShell: groupedLedgerRowShell(layout),
       amountColumn: groupedAmountColumn(),
+      flagSlot: groupedFlagSlot(),
+      travellerSlot: groupedTravellerSlot(),
     };
   }
 
   return {
     rowShell: narrowLedgerRowShell(),
     amountColumn: narrowAmountColumn(),
+    flagSlot: undefined,
+    travellerSlot: undefined,
   };
 }
 

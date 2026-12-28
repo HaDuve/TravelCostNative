@@ -581,9 +581,9 @@ const en = {
   perMonth: "monthly",
   popular: "popular",
   freeTrial: "free trial",
-  bannerText1: "Do you want to keep your budget like a true Nomad? 💎",
+  bannerText1: "Keep a better overview",
   bannerText2:
-    "Save even more money with the latest functions of the premium version.\nStart your free trial today!",
+    "With Premium: your own categories, unlimited budgets and expenses.",
   templateExpenses: "Expense templates",
   templateExpensesHelpTitle: "How expense templates work",
   templateExpensesHelpText:
@@ -1337,9 +1337,9 @@ const de = {
   perMonth: "monatlich",
   popular: "beliebt",
   freeTrial: "kostenlose Testzeit",
-  bannerText1: "Möchtest du dein Budget wie ein echter Nomade verwalten? 💎",
+  bannerText1: "Behalte besser den Überblick",
   bannerText2:
-    "Spare noch mehr Geld mit den neuesten Funktionen der Premium-Version.\nStarte noch heute deine kostenlose Testversion!",
+    "Mit Premium: eigene Kategorien, unbegrenzt Budgets und Ausgaben.",
   templateExpenses: "Ausgaben-Vorlagen",
   templateExpensesHelpTitle: "So funktionieren Ausgaben-Vorlagen",
   templateExpensesHelpText:
@@ -2092,9 +2092,9 @@ const fr = {
   perMonth: "mensuel",
   popular: "populaire",
   freeTrial: "essai gratuit",
-  bannerText1: "Voulez-vous gérer votre budget comme un vrai Nomade ? 💎",
+  bannerText1: "Gardez une meilleure vue d'ensemble",
   bannerText2:
-    "Économisez encore plus d'argent avec les dernières fonctionnalités de la version premium.\nCommencez votre essai gratuit dès aujourd'hui !",
+    "Avec Premium : vos propres catégories, budgets et dépenses illimités.",
   templateExpenses: "Modèles de dépenses",
   templateExpensesHelpTitle: "Comment fonctionnent les modèles de dépenses",
   templateExpensesHelpText:
@@ -2848,9 +2848,9 @@ const ru = {
   perMonth: "ежемесячно",
   popular: "популярный",
   freeTrial: "бесплатная пробная версия",
-  bannerText1: "Хотите вести свой бюджет, как настоящий номад? 💎",
+  bannerText1: "Держите расходы под контролем",
   bannerText2:
-    "Экономьте еще больше с последними функциями премиум-версии.\nНачните бесплатную пробную версию сегодня!",
+    "С Premium: собственные категории, неограниченное число бюджетов и расходов.",
   templateExpenses: "Шаблоны расходов",
   templateExpensesHelpTitle: "Как работают шаблоны расходов",
   templateExpensesHelpText:

@@ -17,14 +17,18 @@ import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { blurPremiumLayoutStyles as styles } from "../../styles/blur-premium-layout";
 
+/** Strong enough that nothing behind the paywall card can be read. */
+const BLUR_INTENSITY = 50;
+const BLUR_FADE_STEPS = 20;
+const BLUR_FADE_STEP_MS = 30;
+
 const BlurPremium = ({ canBack = false, featureHintKey }) => {
   const netCtx = useContext(NetworkContext);
   const userCtx = useContext(UserContext);
   const [isPremium, setIsPremium] = useState(false);
   const [focused, setFocused] = useState(false);
   const [isOnboarding, setIsOnboarding] = useState(false);
-  const startIntensity = 5;
-  const [blurIntensity, setBlurIntensity] = useState(startIntensity);
+  const [blurIntensity, setBlurIntensity] = useState(0);
   const navigation = useNavigation();
   const isAndroid = Platform.OS === "android";
   useEffect(() => {
@@ -46,27 +50,20 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
 
   const isConnected = netCtx.isConnected && netCtx.strongConnection;
 
-  const timeSteps = [
-    30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
-    30,
-  ];
-  const blurIntensities = [
-    1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 9, 9, 9, 9, 9,
-  ];
-
-  async function increaseIntensity() {
-    for (let i = 0; i < timeSteps?.length; i++) {
-      const sleepTime = timeSteps[i];
-      await sleep(sleepTime);
-      setBlurIntensity(blurIntensity + blurIntensities[i]);
-    }
-  }
   useFocusEffect(
     React.useCallback(() => {
+      let cancelled = false;
+      async function fadeInBlur() {
+        for (let step = 1; step <= BLUR_FADE_STEPS && !cancelled; step++) {
+          setBlurIntensity((BLUR_INTENSITY * step) / BLUR_FADE_STEPS);
+          await sleep(BLUR_FADE_STEP_MS);
+        }
+      }
       setFocused(true);
-      if (blurIntensity < 20) increaseIntensity();
+      void fadeInBlur();
       return () => {
-        setBlurIntensity(startIntensity);
+        cancelled = true;
+        setBlurIntensity(0);
         setFocused(false);
       };
     }, [])

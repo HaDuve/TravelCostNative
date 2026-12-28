@@ -5,9 +5,9 @@ import Toast, {
 } from "react-native-toast-message";
 import React from "react";
 import { StyleSheet, View } from "react-native";
+import { ActivityIndicator } from "react-native-paper";
 import { GlobalStyles } from "../../constants/styles";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
-import LoadingBarOverlay from "./LoadingBarOverlay";
 import { Text, TextStyle, ViewStyle } from "react-native";
 
 import { i18n } from "../../i18n/i18n";
@@ -145,23 +145,12 @@ const toastConfig: ToastConfig = {
           text1NumberOfLines={2}
           text2NumberOfLines={2}
           renderTrailingIcon={() => (
-            <View
-              style={{
-                flex: 1,
-                marginRight: dynamicScale(30),
-                marginTop: progressValid
-                  ? dynamicScale(12, true)
-                  : dynamicScale(18, true),
-                maxHeight: MAXHEIGHT / 2,
-                maxWidth: dynamicScale(20),
-              }}
-            >
-              <LoadingBarOverlay
-                containerStyle={{ maxHeight: MAXHEIGHT / 4 }}
-                size={size}
-                noText
-              ></LoadingBarOverlay>
-            </View>
+            <ActivityIndicator
+              testID="toast-loading-spinner"
+              size={size}
+              color={GlobalStyles.colors.primaryGrayed}
+              style={styles.toastSpinner}
+            />
           )}
           onPress={() => Toast.hide()}
         />
@@ -338,6 +327,7 @@ const styles = StyleSheet.create({
   toastLoadingOuter: {
     flex: 1,
   },
+  toastSpinner: { alignSelf: "center", marginRight: 20 },
   banner: {
     width: MAXWIDTH,
     maxWidth: "95%",

@@ -10,18 +10,15 @@ export const blurPremiumLayoutStyles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    position: "absolute",
+    ...StyleSheet.absoluteFillObject,
     paddingHorizontal: "5%",
 
     ...Platform.select({
       ios: {
         paddingBottom: "2%",
-        width: "100%",
-        height: "100%",
       },
       android: {
         paddingBottom: "0%",
-        width: "100%",
         height: "105%",
       },
     }),

@@ -12,6 +12,7 @@ __Newest Changes:
 - Expense names show in full on iPad
 - Lists and statistics on iPad use the space better, so more fits on the screen
 - Dates follow the app language
+- Budget colors also work for trips with only a daily budget
 - Bugfixes and performance improvements
 
 __Other Changes:

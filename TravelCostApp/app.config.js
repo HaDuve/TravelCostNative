@@ -30,6 +30,9 @@ export default {
     },
     android: {
       package: "com.budgetfornomad.app",
+      // Android 16 always draws behind the system bars once we target it.
+      // On for every version, so the layout is the same everywhere.
+      edgeToEdgeEnabled: true,
       adaptiveIcon: {
         foregroundImage: "./assets/icon2.png",
         backgroundColor: "#FFFFFF",
@@ -43,7 +46,16 @@ export default {
         projectId: "dff7ffc5-6f1e-4ece-bb23-0c50cda19f46",
       },
     },
-    plugins: ["expo-localization", "expo-font"],
+    plugins: [
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-build-properties",
+        // Google Play rejects updates that target less than Android 16 (API 36).
+        { android: { compileSdkVersion: 36, targetSdkVersion: 36 } },
+      ],
+      "./plugins/withLegacyAndroidBack",
+    ],
     runtimeVersion: {
       policy: "appVersion",
     },

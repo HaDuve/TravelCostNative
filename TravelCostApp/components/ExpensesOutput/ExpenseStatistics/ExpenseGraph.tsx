@@ -29,6 +29,7 @@ import { OrientationContext } from "../../../store/orientation-context";
 import { useLayoutProfile } from "../../../store/layout-context";
 import { usesLandscapeStatisticsRow } from "../../../util/layout";
 import { shadowRegressionStyles } from "../../../styles/shadow-regression-styles";
+import { statisticsCardTokens } from "../../../styles/statistics-card-tokens";
 
 const ExpenseGraph = ({
   periodName,
@@ -41,6 +42,8 @@ const ExpenseGraph = ({
   const { isPortrait } = useContext(OrientationContext);
   const layout = useLayoutProfile();
   const useSideBySideGraph = usesLandscapeStatisticsRow(layout, isPortrait);
+  const tabletCards = useMemo(() => statisticsCardTokens(layout), [layout]);
+  const rowOffset = tabletCards?.periodCardOffset ?? dynamicScale(52, true);
 
   const expenseCtx = useContext(ExpensesContext);
   const { settings } = useContext(SettingsContext);
@@ -127,6 +130,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -166,7 +170,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>{dayString}</Text>
                 <Text style={[styles.text1, colorCoding]}>
@@ -240,6 +244,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -278,7 +283,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>{weekString}</Text>
                 <Text style={[styles.text1, colorCoding]}>
@@ -327,6 +332,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -365,7 +371,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>
                   {month} {item.firstDay.getFullYear()}
@@ -418,6 +424,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -456,7 +463,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>{yearString}</Text>
                 <Text style={[styles.text1, colorCoding]}>
@@ -481,6 +488,7 @@ const ExpenseGraph = ({
     navigation,
     periodName,
     startingPoint,
+    tabletCards,
     totalBudget,
     tripCurrency,
   ]);
@@ -526,6 +534,7 @@ const ExpenseGraph = ({
               style={[
                 styles.graphContainer,
                 useSideBySideGraph && styles.landscapeGraphContainer,
+                tabletCards?.barChart,
               ]}
             >
               {!useSideBySideGraph && (
@@ -550,8 +559,8 @@ const ExpenseGraph = ({
           maxToRenderPerBatch={20}
           // windowSize={7}
           getItemLayout={(data, index) => ({
-            length: dynamicScale(52, true),
-            offset: dynamicScale(52, true) * index,
+            length: rowOffset,
+            offset: rowOffset * index,
             index,
           })}
         ></Animated.FlatList>

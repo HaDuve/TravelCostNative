@@ -138,13 +138,13 @@ describe("RecentExpenses tablet layout adapter", () => {
     expect(landscape.paddingTop).toBeGreaterThan(0);
   });
 
-  it("wraps ledger content in an 800px ContentFrame on wide layouts", () => {
+  it("wraps ledger content in a 960px ContentFrame on wide layouts", () => {
     const screen = renderRecentExpensesWithLayout(1194, 834);
     const frame = StyleSheet.flatten(
       screen.getByTestId("recent-expenses-content-frame").props.style
     ) as Record<string, unknown>;
 
-    expect(frame.maxWidth).toBe(800);
+    expect(frame.maxWidth).toBe(960);
     expect(frame.alignSelf).toBe("center");
   });
 });

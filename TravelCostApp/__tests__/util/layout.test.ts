@@ -43,11 +43,11 @@ describe("controlWidthStyle", () => {
 });
 
 describe("layoutFor", () => {
-  it("maps a phone viewport to a narrow profile with 800 content max width", () => {
+  it("maps a phone viewport to a narrow profile with 960 content max width", () => {
     const layout = layoutFor({ width: 390, height: 844 });
 
     expect(layout.breakpoint).toBe("narrow");
-    expect(layout.contentMaxWidth).toBe(800);
+    expect(layout.contentMaxWidth).toBe(960);
   });
 
   it("maps live window width to narrow, medium, and wide breakpoints", () => {

@@ -1,7 +1,7 @@
 import { ChartController } from "../../components/charts/controller";
 
 describe("ChartController.getChartDimensions", () => {
-  it("caps bar chart width at 600 on wide containers", () => {
+  it("caps bar chart width at 880 on wide containers", () => {
     const dimensions = ChartController.getChartDimensions({
       kind: "bar",
       containerWidth: 1000,
@@ -9,7 +9,7 @@ describe("ChartController.getChartDimensions", () => {
       orientation: "landscape",
     });
 
-    expect(dimensions.width).toBe(600);
+    expect(dimensions.width).toBe(880);
   });
 
   it("caps pie charts at 400 by 400", () => {
@@ -32,7 +32,7 @@ describe("ChartController.getChartDimensions", () => {
       orientation: "portrait",
     });
 
-    expect(dimensions.width).toBeLessThan(600);
+    expect(dimensions.width).toBeLessThan(880);
     expect(dimensions.width).toBeGreaterThan(0);
   });
 

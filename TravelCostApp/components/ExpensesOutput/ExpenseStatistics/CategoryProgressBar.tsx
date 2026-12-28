@@ -17,6 +17,7 @@ import { useState } from "react";
 import { UserContext } from "../../../store/user-context";
 import { constantScale, dynamicScale } from "../../../util/scalingUtil";
 import { OrientationContext } from "../../../store/orientation-context";
+import { useLayoutProfile } from "../../../store/layout-context";
 
 const CategoryProgressBar = ({
   cat,
@@ -30,6 +31,7 @@ const CategoryProgressBar = ({
   const userCtx = useContext(UserContext);
   const budgetProgress = (catCost / totalCost) * 1;
   const { isPortrait } = useContext(OrientationContext);
+  const fillsCard = useLayoutProfile().breakpoint !== "narrow";
   const [catSymbol, setCatSymbol] = useState(null);
   useEffect(() => {
     async function setCatSymbolAsync() {
@@ -89,10 +91,13 @@ const CategoryProgressBar = ({
         progress={budgetProgress}
         height={constantScale(14, 0.5)}
         width={
-          isPortrait
-            ? dynamicScale(292, false, 0.96)
-            : dynamicScale(300, false, 0.3)
+          fillsCard
+            ? null
+            : isPortrait
+              ? dynamicScale(292, false, 0.96)
+              : dynamicScale(300, false, 0.3)
         }
+        style={fillsCard && { alignSelf: "stretch" }}
       />
     </Animated.View>
   );

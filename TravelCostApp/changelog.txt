@@ -7,6 +7,17 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 
 __Newest Changes:
 
+1.3.006
+- New look for all pop-ups: same layout, title and close button everywhere
+- New headers in the expense list with exact dates and spending for each period
+- Expense names show in full on iPad
+- Lists and statistics on iPad use the space better, so more fits on the screen
+- Dates follow the app language
+- Budget colors also work for trips with only a daily budget
+- Bugfixes and performance improvements
+
+__Other Changes:
+
 1.3.005t
 - New look for all pop-ups: same layout, title and close button everywhere
 - Fixed deleting multi-day expenses: choose one day, all days or cancel
@@ -17,8 +28,6 @@ __Newest Changes:
 - Longer expense descriptions in the expense list
 - Improved Finder layout and translations
 - Bugfixes and performance improvements
-
-__Other Changes:
 
 1.3.005s
 - New headers in the expense list: Today, Yesterday, weekdays, times of day and months

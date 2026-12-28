@@ -21,7 +21,7 @@ export type ChartDimensions = {
 };
 
 const CHART_MAX_WIDTH = {
-  bar: 600,
+  bar: 880,
   pie: 400,
 } as const;
 

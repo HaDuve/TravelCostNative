@@ -16,7 +16,6 @@ export interface BudgetOverviewContentProps {
   travellerBudgets: number;
   travellerSplitExpenseSums: number[];
   currency: string;
-  noTotalBudget: boolean;
   periodName: string;
   trafficLightActive: boolean;
   currentBudgetColor: string;
@@ -34,7 +33,6 @@ const BudgetOverviewContent = ({
   travellerBudgets,
   travellerSplitExpenseSums,
   currency,
-  noTotalBudget,
   periodName,
   trafficLightActive,
   currentBudgetColor,
@@ -53,7 +51,6 @@ const BudgetOverviewContent = ({
   const getTrafficLightStatus = (): TrafficLightStatus => {
     if (
       !trafficLightActive ||
-      noTotalBudget ||
       averageDailySpending <= 0 ||
       dailyBudget <= 0
     ) {
@@ -105,16 +102,12 @@ const BudgetOverviewContent = ({
             );
             const budgetProgress =
               travellerSplitExpenseSums[index] / travellerBudgets;
-            const budgetColor = noTotalBudget
-              ? GlobalStyles.colors.primary500
-              : budgetProgress <= 1
+            const budgetColor =
+              budgetProgress <= 1
                 ? GlobalStyles.colors.primary500
                 : isYellowStatus
                   ? GlobalStyles.colors.accent500
                   : GlobalStyles.colors.error300;
-            const unfilledColor: string = noTotalBudget
-              ? GlobalStyles.colors.primary500
-              : GlobalStyles.colors.gray600;
             const travellerName = item;
             return (
               <View style={styles.travellerItemContainer}>
@@ -142,7 +135,7 @@ const BudgetOverviewContent = ({
                 >
                   <Progress.Bar
                     color={budgetColor}
-                    unfilledColor={unfilledColor}
+                    unfilledColor={GlobalStyles.colors.gray600}
                     borderWidth={0}
                     progress={budgetProgress}
                     width={scale(180)}

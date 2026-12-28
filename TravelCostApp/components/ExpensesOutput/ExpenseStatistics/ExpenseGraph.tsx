@@ -19,10 +19,8 @@ import { i18n } from "../../../i18n/i18n";
 import Animated, { FadeInRight, FadeOutLeft } from "react-native-reanimated";
 import PropTypes from "prop-types";
 import { isForeground } from "../../../util/appState";
-import {
-  MAX_JS_NUMBER,
-  PRELOADED_DATA_POINTS,
-} from "../../../confAppConstants";
+import { PRELOADED_DATA_POINTS } from "../../../confAppConstants";
+import { getPeriodBudget } from "../../../util/budget-free";
 import { toExpenseNavigationDtos } from "../../../util/expense-navigation-dto";
 import { SettingsContext } from "../../../store/settings-context";
 import { getExpensesSumPeriod } from "../../../util/expense";
@@ -69,7 +67,7 @@ const ExpenseGraph = ({
     const lastWeeks = PRELOADED_DATA_POINTS + longerPeriodNum;
     const lastMonths = PRELOADED_DATA_POINTS + longerPeriodNum;
     const lastYears = PRELOADED_DATA_POINTS + longerPeriodNum;
-    const totalBudgetNumber = Number(totalBudget) ?? MAX_JS_NUMBER;
+    const trip = { dailyBudget, totalBudget };
 
     let xAxis = "";
     let yAxis = "";
@@ -192,8 +190,7 @@ const ExpenseGraph = ({
           const { firstDay, lastDay, weeklyExpenses } =
             expenseCtx.getWeeklyExpenses(i);
           const expensesSum = getExpensesSumPeriod(weeklyExpenses, hideSpecial);
-          let weeklyBudget = Number(dailyBudget) * 7;
-          if (weeklyBudget > totalBudgetNumber) weeklyBudget = totalBudgetNumber;
+          const weeklyBudget = getPeriodBudget(trip, "week");
           const formattedDay = toDayMonthString(firstDay);
           const formattedSum = formatExpenseWithCurrency(
             expensesSum,
@@ -306,9 +303,7 @@ const ExpenseGraph = ({
           const { firstDay, lastDay, monthlyExpenses } =
             expenseCtx.getMonthlyExpenses(i);
           const expensesSum = getExpensesSumPeriod(monthlyExpenses, hideSpecial);
-          let monthlyBudget = Number(dailyBudget) * 30;
-          if (monthlyBudget > totalBudgetNumber)
-            monthlyBudget = totalBudgetNumber;
+          const monthlyBudget = getPeriodBudget(trip, "month");
           const formattedDay = toDayMonthString(firstDay);
           const formattedSum = formatExpenseWithCurrency(
             expensesSum,
@@ -400,9 +395,7 @@ const ExpenseGraph = ({
           const { firstDay, lastDay, yearlyExpenses } =
             expenseCtx.getYearlyExpenses(i);
           const expensesSum = getExpensesSumPeriod(yearlyExpenses, hideSpecial);
-          let yearlyBudget = Number(dailyBudget) * 365;
-          if (yearlyBudget > totalBudgetNumber)
-            yearlyBudget = totalBudgetNumber;
+          const yearlyBudget = getPeriodBudget(trip, "year");
           const formattedDay = toDayMonthString(firstDay);
           const formattedSum = formatExpenseWithCurrency(
             expensesSum,

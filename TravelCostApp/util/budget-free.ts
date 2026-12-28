@@ -52,3 +52,27 @@ export function periodProgressApplies(
   if (periodName === "total") return hasTotalBudget(trip);
   return hasDailyBudget(trip);
 }
+
+const DAYS_PER_PERIOD: Record<string, number> = {
+  day: 1,
+  week: 7,
+  month: 30,
+  year: 365,
+};
+
+/**
+ * Budget to judge a period's spend against: the daily budget scaled to the
+ * period, never above the total budget when one is set. "total" is the total
+ * budget itself. 0 when no budget applies to the period.
+ */
+export function getPeriodBudget(
+  trip: BudgetFields | null | undefined,
+  periodName: string
+): number {
+  const total = hasTotalBudget(trip) ? Number(trip?.totalBudget) : undefined;
+  if (periodName === "total") return total ?? 0;
+  if (!hasDailyBudget(trip)) return 0;
+  const scaled =
+    Number(trip?.dailyBudget) * (DAYS_PER_PERIOD[periodName] ?? 1);
+  return total === undefined ? scaled : Math.min(scaled, total);
+}

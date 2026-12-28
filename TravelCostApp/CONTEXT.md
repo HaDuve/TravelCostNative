@@ -149,7 +149,7 @@ The cap on cumulative spending for the entire trip. Optional — when unset, tot
 _Avoid_: Trip budget (ambiguous with the trip itself)
 
 **Daily budget**:
-The spending target for a single calendar day. Optional — when unset, period budget lines and daily over-budget coloring do not apply. When set, the day is **over daily budget** only when that day’s spend exceeds that day’s daily target — not merely because cumulative spend is high.
+The spending target for a single calendar day. Optional — when unset, period budget lines and daily over-budget coloring do not apply. When set, the day is **over daily budget** only when that day’s spend exceeds that day’s daily target — not merely because cumulative spend is high. On a trip without a **total budget**, its card in **Trip history** compares average daily spend so far with the daily budget.
 
 **Dynamic daily budget**:
 A mode where the daily budget target is recalculated from remaining total budget and remaining trip days (e.g. after €1,200 spent with €1,800 left over 20 days, the target becomes ~€90/day). When enabled, “over daily budget” uses the current recalculated target, not necessarily the original figure entered at trip setup.

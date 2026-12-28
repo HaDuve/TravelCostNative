@@ -8,6 +8,11 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 __Newest Changes:
 
 1.3.006!
+- Fixed joining a shared budget: paste the invite and join
+- Fixed budgets being overwritten when they could not load
+- Failed saves keep your input
+- Switch budgets right from the list
+- New look for My Budgets, the budget form and Summary
 - Fixed custom categories getting lost when deleting one on a slow connection
 - Reordering categories keeps the ones other travellers just added
 - New screens to add, edit and pick categories

@@ -21,7 +21,8 @@ import {
   ENTITLEMENT_ID,
   isPremiumMember,
 } from "../components/Premium/PremiumConstants";
-import { fetchCategories, fetchTripHistory } from "../util/http";
+import { createCategoryListStore, readCategoryList } from "../util/category-list";
+import { fetchTripHistory } from "../util/http";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import PropTypes from "prop-types";
 import NetInfo from "@react-native-community/netinfo";
@@ -263,18 +264,12 @@ function UserContextProvider({ children }) {
       _loadCatListFromMMKV();
       return;
     }
-    try {
-      const catList = await fetchCategories(tripid);
-      if (!catList?.length) {
-        _loadCatListFromMMKV();
-        return;
-      }
-      setCatIconNames(catList);
-      // Names and icons of Expenses are read from here, see getCatLocalized.
-      setMMKVObject(MMKV_KEYS.CATEGORY_LIST, catList);
-    } catch (error) {
-      _loadCatListFromMMKV();
-    }
+    // Also caches the list: names and icons of Expenses are read from there, see
+    // getCatLocalized.
+    const catList = await readCategoryList(createCategoryListStore(), tripid, {
+      isOnline: true,
+    });
+    setCatIconNames(catList);
   }
 
   function setPeriodString(periodName: string) {

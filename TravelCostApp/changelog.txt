@@ -7,6 +7,14 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 
 __Newest Changes:
 
+1.3.007
+- New layout for Mac and large iPads: sidebar, expenses and charts side by side
+- Finder shows results while you type on Mac and large iPads
+- Return key saves an expense on Mac
+- Bugfixes and performance improvements
+
+__Other Changes:
+
 1.3.006!
 - Fixed joining a shared budget: paste the invite and join
 - Fixed budgets being overwritten when they could not load
@@ -24,8 +32,6 @@ __Newest Changes:
 - Dates follow the app language
 - Budget colors also work for trips with only a daily budget
 - Bugfixes and performance improvements
-
-__Other Changes:
 
 1.3.005t
 - New look for all pop-ups: same layout, title and close button everywhere

@@ -1,301 +1,198 @@
-import React from "react";
-import {
-  useState,
+import React, {
+  useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import {
-  View,
-  Text,
-  Alert,
-  ScrollView,
-  Platform,
+  AccessibilityInfo,
   Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
-import { StyleSheet } from "react-native";
-import { GlobalStyles } from "../../constants/styles";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
-import { AuthContext } from "../../store/auth-context";
-import {
-  storeTrip,
-  storeTripHistory,
-  updateUser,
-  fetchTrip,
-  updateTripHistory,
-  updateTrip,
-  getAllExpenses,
-  getTravellers,
-  putTravelerInTrip,
-} from "../../util/http";
-
-import { KeyboardAvoidingView } from "react-native";
-
-import Input from "../ManageExpense/Input";
-import { TripContext, TripData } from "../../store/trip-context";
-import { UserContext } from "../../store/user-context";
-import ActionRow from "../UI/ActionRow";
-import ActionRowStack from "../UI/ActionRowStack";
-import { ExpensesContext } from "../../store/expenses-context";
-import CurrencyPicker from "../Currency/CurrencyPicker";
-import { useHeaderHeight } from "@react-navigation/elements";
-
-import { i18n } from "../../i18n/i18n";
-import * as Localization from "expo-localization";
-
-import { daysBetween, getFormattedDate } from "../../util/date";
-import { DateTime } from "luxon";
-import * as Haptics from "expo-haptics";
-import DatePickerModal from "../UI/DatePickerModal";
-import IconButton from "../UI/IconButton";
-import DatePickerContainer from "../UI/DatePickerContainer";
 import PropTypes from "prop-types";
-import InfoButton from "../UI/InfoButton";
-import Modal from "react-native-modal";
-import { MAX_JS_NUMBER, MAX_TRIPS_NONPREMIUM } from "../../confAppConstants";
-import Animated, {
-  FadeInDown,
-  FadeOut,
-  ZoomIn,
-  ZoomOut,
-} from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import uniqBy from "lodash.uniqby";
+import { Switch } from "react-native-paper";
+
+import { MAX_TRIPS_NONPREMIUM } from "../../confAppConstants";
+import { GlobalStyles } from "../../constants/styles";
+import { useConfirmDiscard } from "../../hooks/useConfirmDiscard";
+import { i18n } from "../../i18n/i18n";
+import { AuthContext } from "../../store/auth-context";
+import { ExpensesContext } from "../../store/expenses-context";
+import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../../store/mmkv";
+import { NetworkContext } from "../../store/network-context";
 import {
   secureStoreGetItem,
   secureStoreSetItem,
 } from "../../store/secure-storage";
+import { TripContext, TripData } from "../../store/trip-context";
+import { UserContext } from "../../store/user-context";
+import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { activateTrip } from "../../util/activate-trip";
-import { promptLeaveTrip } from "../../util/prompt-leave-trip";
-import { performLeaveTripUi } from "../../util/perform-leave-trip-ui";
-import BackButton from "../UI/BackButton";
-import { onShare } from "../ProfileOutput/ShareTrip";
-import { NetworkContext } from "../../store/network-context";
-import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../../store/mmkv";
-import LoadingBarOverlay from "../UI/LoadingBarOverlay";
-import { Switch } from "react-native-paper";
-import { formatExpenseWithCurrency } from "../../util/string";
-import { isPremiumMember } from "../Premium/PremiumConstants";
-import Toast from "react-native-toast-message";
-import { sleep } from "../../util/appState";
+import { getFormattedDate, toShortFormat } from "../../util/date";
 import safeLogError from "../../util/error";
-import { dynamicScale } from "../../util/scalingUtil";
-import { trackEvent } from "../../util/vexo-tracking";
-import { VexoEvents } from "../../util/vexo-constants";
+import {
+  fetchTrip,
+  getAllExpenses,
+  getTravellers,
+  putTravelerInTrip,
+  storeTrip,
+  storeTripHistory,
+  updateTrip,
+  updateTripHistory,
+  updateUser,
+} from "../../util/http";
+import {
+  countableTripsTowardNonPremiumLimit,
+  deviceLocaleTripCurrency,
+} from "../../util/implicit-default-trip";
+import { layoutFor } from "../../util/layout";
+import { performLeaveTripUi } from "../../util/perform-leave-trip-ui";
+import { promptLeaveTrip } from "../../util/prompt-leave-trip";
+import { formatExpenseWithCurrency } from "../../util/string";
 import { getTripData } from "../../util/trip";
-import { countableTripsTowardNonPremiumLimit } from "../../util/implicit-default-trip";
 import {
   buildTripFormSubmitData,
+  countTripFormDays,
+  findTripFormProblem,
   hasOptionalTripFormValues,
   resolveTripFormMode,
   shouldConfirmCurrencyChange,
-  type TripFormMode,
+  suggestTripFormAmount,
+  tripToFormValues,
+  type TripFormValues,
 } from "../../util/trip-form";
 import { updateTripNameInAllTripsCache } from "../../util/trip-summary-cache";
-import { hasDailyBudget, hasTotalBudget } from "../../util/budget-free";
+import { VexoEvents } from "../../util/vexo-constants";
+import { trackEvent } from "../../util/vexo-tracking";
+import CurrencyPicker from "../Currency/CurrencyPicker";
+import { alertDestructive } from "../Errors/Alert";
+import Input from "../ManageExpense/Input";
+import { isPremiumMember } from "../Premium/PremiumConstants";
+import { onShare } from "../ProfileOutput/ShareTrip";
+import ActionRow from "../UI/ActionRow";
+import DatePickerModal from "../UI/DatePickerModal";
+import FormFooter from "../UI/FormFooter";
+import InfoButton from "../UI/InfoButton";
+import InfoModal from "../UI/InfoModal";
+import LoadingBarOverlay from "../UI/LoadingBarOverlay";
+import ModalForm from "../UI/ModalForm";
+import ModalScreenHeader from "../UI/ModalScreenHeader";
+
+type BudgetField = "totalBudget" | "dailyBudget";
 
 const TripForm = ({ navigation, route }) => {
   const tripCtx = useContext(TripContext);
-  const locales = Localization.getLocales();
-  // get the most fitting currency from the list of locales
-  const currencyList = locales.map((locale) => locale.currencyCode);
-  const standardCurrency = currencyList[0];
   const authCtx = useContext(AuthContext);
   const userCtx = useContext(UserContext);
   const netCtx = useContext(NetworkContext);
   const expenseCtx = useContext(ExpensesContext);
-  const isOnline = netCtx.isConnected;
-  const isFast = netCtx.strongConnection;
-  const [isConnected, setIsConnected] = useState(isOnline && isFast);
-  useEffect(() => {
-    setIsConnected(isOnline && isFast);
-  }, [isOnline, isFast]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState(0);
-  const [infoIsVisible, setInfoIsVisible] = useState(false);
-  const windowWidth = dynamicScale(350);
-  const [inputs, setInputs] = useState({
-    tripName: {
-      value: "",
-      isValid: true,
-    },
-    totalBudget: {
-      value: "",
-      isValid: true,
-    },
-    tripCurrency: {
-      value: standardCurrency,
-      isValid: true,
-    },
-    dailyBudget: {
-      value: "",
-      isValid: true,
-    },
-    isDynamicDailyBudget: {
-      value: false,
-      isValid: true,
-    },
-  });
-
-  // datepicker states — unset by default (no invented today→+7 window)
-  const [showDatePickerRange, setShowDatePickerRange] = useState(false);
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [travellers, setTravellers] = useState([]);
-  const [loadedIsImplicitDefault, setLoadedIsImplicitDefault] = useState(
-    false
-  );
-  const [optionalDetailsOpen, setOptionalDetailsOpen] = useState(false);
-  const userHasEditedFormRef = useRef(false);
-  const fetchStartedForTripRef = useRef<string | null>(null);
-
-  const markFormEdited = () => {
-    userHasEditedFormRef.current = true;
-  };
-
-  const openDatePickerRange = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowDatePickerRange(true);
-  };
-  const onCancelRange = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowDatePickerRange(false);
-  };
-
-  const onConfirmRange = (output) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowDatePickerRange(false);
-    // hotfixing datebug for asian countries
-    const startDate = DateTime.fromJSDate(output.startDate).toJSDate();
-    const endDate = DateTime.fromJSDate(output.endDate).toJSDate();
-    const startDateFormat = getFormattedDate(startDate);
-    const endDateFormat = getFormattedDate(endDate);
-    markFormEdited();
-    setStartDate(startDateFormat);
-    setEndDate(endDateFormat);
-  };
-  const datepickerJSX = DatePickerModal({
-    showDatePickerRange,
-    onCancelRange,
-    onConfirmRange,
-  });
+  const layout = layoutFor(useWindowDimensions());
+  const uid = authCtx.uid;
 
   const editedTripId = route.params?.tripId;
   const isEditing = !!editedTripId;
-  const formMode: TripFormMode = resolveTripFormMode(route.params, {
-    isImplicitDefault: loadedIsImplicitDefault || tripCtx.isImplicitDefault,
-  });
-  const isPromote = formMode === "promote";
-  const isAddAnother = formMode === "addAnother";
+  const isActiveTrip = isEditing && tripCtx.tripid == editedTripId;
 
-  useEffect(() => {
-    userHasEditedFormRef.current = false;
-    fetchStartedForTripRef.current = null;
+  const [values, setValues] = useState<TripFormValues>(() =>
+    tripToFormValues(
+      isActiveTrip ? tripCtx : {},
+      deviceLocaleTripCurrency()
+    )
+  );
+  const [isImplicitDefault, setIsImplicitDefault] = useState(
+    isActiveTrip && tripCtx.isImplicitDefault === true
+  );
+  const [isOptionalOpen, setIsOptionalOpen] = useState(
+    isActiveTrip && hasOptionalTripFormValues(values)
+  );
+  // The active trip is already in memory, any other one has to be fetched.
+  const [loadState, setLoadState] = useState<"loading" | "failed" | "ready">(
+    isEditing && !isActiveTrip ? "loading" : "ready"
+  );
+  const [invalidFields, setInvalidFields] = useState<(keyof TripFormValues)[]>(
+    []
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const isSavingRef = useRef(false);
+  const [hasEdits, setHasEdits] = useState(false);
+  const hasEditsRef = useRef(false);
+  // The budget field that can be worked out from what was just entered.
+  const [suggestedField, setSuggestedField] = useState<BudgetField | null>(
+    null
+  );
+  const [pickedCurrency, setPickedCurrency] = useState(values.tripCurrency);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [info, setInfo] = useState<"currency" | "dynamicBudget">("currency");
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
+  // Kept over retries, so a creation that failed halfway is finished instead
+  // of started again.
+  const createdTripIdRef = useRef<string | null>(null);
+
+  const closeWithoutAsking = useConfirmDiscard(hasEdits);
+
+  const formMode = resolveTripFormMode(route.params, { isImplicitDefault });
+  const isPromote = formMode === "promote";
+
+  const loadTrip = useCallback(async () => {
+    try {
+      const trip = await fetchTrip(editedTripId);
+      if (!trip) throw new Error("trip not found");
+      if (!hasEditsRef.current) {
+        const loadedValues = tripToFormValues(trip, deviceLocaleTripCurrency());
+        setValues(loadedValues);
+        setIsImplicitDefault(trip.isImplicitDefault === true);
+        setIsOptionalOpen(hasOptionalTripFormValues(loadedValues));
+      }
+      setLoadState("ready");
+    } catch (loadError) {
+      safeLogError(loadError);
+      setLoadState((state) => (state === "ready" ? state : "failed"));
+    }
   }, [editedTripId]);
 
-  useLayoutEffect(() => {
-    const applyLoadedTrip = (selectedTrip: TripData) => {
-      if (userHasEditedFormRef.current) return;
-      const daily =
-        selectedTrip.dailyBudget !== undefined &&
-        selectedTrip.dailyBudget !== null
-          ? String(selectedTrip.dailyBudget)
-          : "";
-      const total =
-        selectedTrip.totalBudget !== undefined &&
-        selectedTrip.totalBudget !== null
-          ? String(selectedTrip.totalBudget)
-          : "";
-      setInputs((curInputs) => ({
-        ...curInputs,
-        tripName: { value: selectedTrip.tripName ?? "", isValid: true },
-        tripCurrency: { value: selectedTrip.tripCurrency, isValid: true },
-        dailyBudget: { value: daily === "0" ? "" : daily, isValid: true },
-        totalBudget: {
-          value:
-            total === "0" || Number(total) >= MAX_JS_NUMBER ? "" : total,
-          isValid: true,
-        },
-        isDynamicDailyBudget: {
-          value: selectedTrip.isDynamicDailyBudget,
-          isValid: true,
-        },
-      }));
-      setStartDate(selectedTrip.startDate ?? "");
-      setEndDate(selectedTrip.endDate ?? "");
-      setTravellers(selectedTrip.travellers ?? []);
-      setLoadedIsImplicitDefault(selectedTrip.isImplicitDefault === true);
-      setOptionalDetailsOpen(
-        hasOptionalTripFormValues({
-          ...selectedTrip,
-          dailyBudget: daily,
-          totalBudget: total,
-        })
-      );
-    };
+  useEffect(() => {
+    if (editedTripId) void loadTrip();
+  }, [editedTripId, loadTrip]);
 
-    const fetchTripData = async () => {
-      try {
-        const selectedTrip = await fetchTrip(editedTripId);
-        if (userHasEditedFormRef.current) return;
-        applyLoadedTrip(selectedTrip);
-      } catch (error) {
-        safeLogError(error);
-      }
-      setIsLoading(false);
-    };
-    function loadTripDataFromContext() {
-      // if we are editing a trip, we load the data from the context
-      // no need to fetch it from the server in that case
-      if (tripCtx.tripid == editedTripId) {
-        applyLoadedTrip({
-          tripName: tripCtx.tripName,
-          totalBudget: tripCtx.totalBudget,
-          dailyBudget: tripCtx.dailyBudget,
-          tripCurrency: tripCtx.tripCurrency,
-          isDynamicDailyBudget: tripCtx.isDynamicDailyBudget,
-          startDate: tripCtx.startDate,
-          endDate: tripCtx.endDate,
-          travellers: tripCtx.travellers,
-          isImplicitDefault: tripCtx.isImplicitDefault,
-        });
-        setIsLoading(false);
-        return;
-      } else {
-        setIsLoading(true);
-      }
-    }
-
-    if (isEditing && editedTripId) {
-      loadTripDataFromContext();
-      if (fetchStartedForTripRef.current !== editedTripId) {
-        fetchStartedForTripRef.current = editedTripId;
-        void fetchTripData();
-      }
-    } else if (isAddAnother) {
-      setOptionalDetailsOpen(false);
-    }
-  }, [editedTripId, isEditing, isAddAnother, tripCtx.tripid]);
-
-  const [countryValue, setCountryValue] = useState(
-    inputs?.tripCurrency ? inputs.tripCurrency.value : standardCurrency
-  );
-
-  const uid = authCtx.uid;
-  const userName = userCtx.userName;
-  // let currencyPickerRef = undefined;
-
-  function inputChangedHandler(inputIdentifier, enteredValue) {
-    markFormEdited();
-    setInputs((curInputs) => {
-      return {
-        ...curInputs,
-        [inputIdentifier]: { value: enteredValue, isValid: true },
-      };
-    });
+  function showError(message: string) {
+    setError(message);
+    AccessibilityInfo.announceForAccessibility(message);
   }
-  function cancelHandler() {
-    navigation.pop();
+
+  function changeValues(changed: Partial<TripFormValues>) {
+    hasEditsRef.current = true;
+    setHasEdits(true);
+    setError(null);
+    setInvalidFields((fields) => fields.filter((field) => !(field in changed)));
+    setValues((current) => ({ ...current, ...changed }));
   }
+
+  const activateDeps = () => ({
+    previousTripSnapshot: tripCtx.getcurrentTrip(),
+    previousExpensesSnapshot: expenseCtx.expenses,
+    fetchTrip,
+    getTravellers,
+    getAllExpenses,
+    updateUser,
+    secureStoreGetItem,
+    secureStoreSetItem,
+    setCurrentTrip: tripCtx.setCurrentTrip,
+    saveTripDataInStorage: tripCtx.saveTripDataInStorage,
+    saveTravellersInStorage: tripCtx.saveTravellersInStorage,
+    setExpenses: expenseCtx.setExpenses,
+    setExpensesCache: (nextExpenses) =>
+      setMMKVObject(MMKV_KEYS.EXPENSES, nextExpenses),
+    setFreshlyCreatedTo: userCtx.setFreshlyCreatedTo,
+  });
 
   function leaverOpenBalancesDeps() {
     return {
@@ -303,125 +200,99 @@ const TripForm = ({ navigation, route }) => {
       activeExpenses: expenseCtx.expenses ?? [],
       activeTripCurrency: tripCtx.tripCurrency,
       activeIsPaidTimestamp: tripCtx.isPaidTimestamp,
-      fallbackTripCurrency: inputs.tripCurrency.value,
+      fallbackTripCurrency: values.tripCurrency,
       userNameFallback: userCtx.userName,
       getAllExpenses,
       fetchTrip,
     };
   }
 
-  async function leaveAcceptHandler() {
-    const uid = authCtx.uid ?? (await secureStoreGetItem("uid"));
-    if (!uid || !editedTripId) return;
-
+  async function leaveAcceptHandler(leaverUid: string) {
     const performed = await performLeaveTripUi({
       tripid: editedTripId,
-      uid,
+      uid: leaverUid,
       tripHistory: userCtx.tripHistory ?? [],
       getTravellers,
       openBalancesDeps: leaverOpenBalancesDeps(),
       leaveTrip: tripCtx.leaveTrip,
       removeFromTripHistoryLocal: userCtx.removeTripFromHistory,
       restoreTripHistoryLocal: userCtx.restoreTripHistory,
-      activate: {
-        previousTripSnapshot: tripCtx.getcurrentTrip(),
-        previousExpensesSnapshot: expenseCtx.expenses,
-        fetchTrip,
-        getTravellers,
-        getAllExpenses,
-        updateUser,
-        secureStoreGetItem,
-        secureStoreSetItem,
-        setCurrentTrip: tripCtx.setCurrentTrip,
-        saveTripDataInStorage: tripCtx.saveTripDataInStorage,
-        saveTravellersInStorage: tripCtx.saveTravellersInStorage,
-        setExpenses: expenseCtx.setExpenses,
-        setExpensesCache: (nextExpenses) =>
-          setMMKVObject(MMKV_KEYS.EXPENSES, nextExpenses),
-        setFreshlyCreatedTo: userCtx.setFreshlyCreatedTo,
-      },
+      activate: activateDeps(),
     });
-    if (performed) {
-      navigation.pop();
-    }
+    if (performed) closeWithoutAsking(() => navigation.pop());
   }
 
   async function leaveHandler() {
-    if (!editedTripId) return;
-    const uid = authCtx.uid ?? (await secureStoreGetItem("uid"));
-    if (!uid) return;
+    const leaverUid = uid ?? (await secureStoreGetItem("uid"));
+    if (!leaverUid) return;
     await promptLeaveTrip({
-      isConnected,
+      isConnected: netCtx.isConnected && netCtx.strongConnection,
       tripid: editedTripId,
-      uid,
+      uid: leaverUid,
       tripHistory: userCtx.tripHistory ?? [],
       activeTripId: tripCtx.tripid,
       getTravellers,
       openBalancesDeps: leaverOpenBalancesDeps(),
       onConfirm: () => {
-        void leaveAcceptHandler();
+        void leaveAcceptHandler(leaverUid);
       },
     });
   }
 
-  async function editingTripData(tripData: TripData, setActive = false) {
-    try {
-      await updateTrip(editedTripId, tripData);
-      updateTripNameInAllTripsCache(editedTripId, tripData.tripName ?? "");
+  async function saveEdits(tripData: TripData) {
+    await updateTrip(editedTripId, tripData);
+    updateTripNameInAllTripsCache(editedTripId, tripData.tripName);
+    trackEvent(VexoEvents.TRIP_EDITED, { tripId: editedTripId });
+    if (!isActiveTrip) return;
 
-      // Track trip edit
-      trackEvent(VexoEvents.TRIP_EDITED, {
-        tripId: editedTripId,
-        setActive: setActive,
-      });
-
-      setLoadingProgress(1);
-      if (editedTripId === tripCtx.tripid || setActive) {
-        setLoadingProgress(4);
-        await activateTrip(editedTripId, {
-          uid,
-          tripData,
-          previousTripSnapshot: tripCtx.getcurrentTrip(),
-          previousExpensesSnapshot: expenseCtx.expenses,
-          fetchTrip,
-          getTravellers,
-          getAllExpenses,
-          updateUser,
-          secureStoreGetItem,
-          secureStoreSetItem,
-          setCurrentTrip: tripCtx.setCurrentTrip,
-          saveTripDataInStorage: tripCtx.saveTripDataInStorage,
-          saveTravellersInStorage: tripCtx.saveTravellersInStorage,
-          setExpenses: expenseCtx.setExpenses,
-          setExpensesCache: (nextExpenses) =>
-            setMMKVObject(MMKV_KEYS.EXPENSES, nextExpenses),
-          setFreshlyCreatedTo: userCtx.setFreshlyCreatedTo,
-        });
-        setLoadingProgress(9);
-        return;
-      }
-      Toast.hide();
-      return;
-    } catch (error) {
-      safeLogError(error);
-      navigation.popToTop();
-      Toast.hide();
-      throw error;
-    }
+    // Only the metadata changed: roster and Expenses on screen stay as they
+    // are, and so does the marker of the last settlement.
+    await activateTrip(editedTripId, {
+      ...activateDeps(),
+      uid,
+      tripData: { ...tripCtx.getcurrentTrip(), ...tripData },
+      getTravellers: async () => tripCtx.travellers,
+      getAllExpenses: async () => expenseCtx.expenses,
+    });
   }
 
-  async function createTripData(tripData: TripData) {
-    setLoadingProgress(1);
-    const currentCategories = getMMKVObject(MMKV_KEYS.CATEGORY_LIST);
-    // auto convert current categories into  new trips data
+  async function createTrip(tripData: TripData) {
     // stored online as a stringified array
+    const currentCategories = getMMKVObject(MMKV_KEYS.CATEGORY_LIST);
     if (currentCategories)
       tripData.categories = JSON.stringify(currentCategories);
 
-    const tripid = await storeTrip(tripData, uid);
-    updateTripNameInAllTripsCache(tripid, tripData.tripName ?? "");
+    if (createdTripIdRef.current) {
+      await updateTrip(createdTripIdRef.current, tripData);
+    } else {
+      createdTripIdRef.current = await storeTrip(tripData, uid);
+    }
+    const tripid = createdTripIdRef.current;
 
-    // Track trip creation
+    await putTravelerInTrip(tripid, { userName: userCtx.userName, uid });
+    // if fresh store TripHistory else update TripHistory
+    if (userCtx.freshlyCreated) {
+      await storeTripHistory(uid, [tripid]);
+    } else {
+      await updateTripHistory(uid, tripid);
+    }
+    userCtx.setTripHistory(uniqBy([...(userCtx.tripHistory ?? []), tripid]));
+    updateTripNameInAllTripsCache(tripid, tripData.tripName);
+
+    // Secure + server + context mirrors + empty ledger via activateTrip.
+    await activateTrip(tripid, {
+      ...activateDeps(),
+      uid,
+      tripData: { ...tripData, tripid },
+      getAllExpenses: async () => [],
+      updateUser: async (userId, data) => {
+        await updateUser(userId, {
+          userName: userCtx.userName,
+          currentTrip: data.currentTrip,
+        });
+      },
+    });
+
     trackEvent(VexoEvents.TRIP_CREATED, {
       tripName: tripData.tripName,
       tripCurrency: tripData.tripCurrency,
@@ -429,749 +300,450 @@ const TripForm = ({ navigation, route }) => {
       hasDailyBudget: !!tripData.dailyBudget,
       isDynamicDailyBudget: tripData.isDynamicDailyBudget,
     });
-
-    setLoadingProgress(2);
-    await putTravelerInTrip(tripid, { userName: userName, uid: uid });
-    setLoadingProgress(4);
-
-    try {
-      if (userCtx.tripHistory?.length > 0)
-        userCtx.setTripHistory([...userCtx.tripHistory, tripid]);
-      else userCtx.setTripHistory([tripid]);
-    } catch (error) {
-      safeLogError(error);
-    }
-
-    // if fresh store TripHistory else update TripHistory
-    try {
-      if (userCtx.freshlyCreated) {
-        await storeTripHistory(uid, [tripid]);
-      } else {
-        await updateTripHistory(uid, tripid);
-      }
-    } catch (error) {
-      safeLogError(error);
-    }
-    setLoadingProgress(7);
-
-    // Secure + server + context mirrors + empty ledger via activateTrip.
-    await activateTrip(tripid, {
-      uid,
-      tripData: { ...tripData, tripid },
-      previousTripSnapshot: tripCtx.getcurrentTrip(),
-      previousExpensesSnapshot: expenseCtx.expenses,
-      fetchTrip,
-      getTravellers,
-      getAllExpenses: async () => [],
-      updateUser: async (userId, data) => {
-        await updateUser(userId, {
-          userName: userName,
-          currentTrip: data.currentTrip,
-        });
-      },
-      secureStoreGetItem,
-      secureStoreSetItem,
-      setCurrentTrip: tripCtx.setCurrentTrip,
-      saveTripDataInStorage: tripCtx.saveTripDataInStorage,
-      saveTravellersInStorage: tripCtx.saveTravellersInStorage,
-      setExpenses: expenseCtx.setExpenses,
-      setExpensesCache: (nextExpenses) =>
-        setMMKVObject(MMKV_KEYS.EXPENSES, nextExpenses),
-      setFreshlyCreatedTo: userCtx.setFreshlyCreatedTo,
-    });
-    setLoadingProgress(9);
-
-    navigation.navigate("RecentExpenses");
   }
 
   const isLimitedByPremium = async () => {
-    const isPremium = await isPremiumMember();
-    if (isPremium) return false;
-    const tripHistory = userCtx.tripHistory ?? [];
+    if (createdTripIdRef.current) return false;
+    if (await isPremiumMember()) return false;
     const trips = await Promise.all(
-      tripHistory.map(async (tripid) => {
+      (userCtx.tripHistory ?? []).map(async (tripid) => {
         try {
           return await getTripData(tripid);
-        } catch (error) {
-          safeLogError(error);
+        } catch (tripError) {
+          safeLogError(tripError);
           return null;
         }
       })
     );
-    return (
-      countableTripsTowardNonPremiumLimit(trips) >= MAX_TRIPS_NONPREMIUM
-    );
+    return countableTripsTowardNonPremiumLimit(trips) >= MAX_TRIPS_NONPREMIUM;
   };
 
-  function checkFormValidity(tripData: TripData) {
-    // Tripname should not be empty or spaces
-    const tripNameIsValid =
-      tripData.tripName && tripData.tripName.trim()?.length > 0;
-    // tripCurrency should not be empty
-    const tripCurrencyIsValid =
-      tripData.tripCurrency && tripData.tripCurrency?.length > 0;
-    // Total budget optional; when both set, total must exceed daily
-    const hasTotal = hasTotalBudget(tripData);
-    const hasDaily = hasDailyBudget(tripData);
-    const totalBudgetIsValid =
-      !hasTotal ||
-      (!isNaN(+tripData.totalBudget) &&
-        +tripData.totalBudget >= 0 &&
-        +tripData.totalBudget < MAX_JS_NUMBER &&
-        (!hasDaily || +tripData.totalBudget > +tripData.dailyBudget));
-
-    const dynamicIsValid =
-      !tripData.isDynamicDailyBudget ||
-      (tripData.isDynamicDailyBudget && hasTotal);
-
-    // Daily optional (budget-free allowed); when set must be positive
-    const dailyBudgetIsValid =
-      !hasDaily ||
-      (!isNaN(+tripData.dailyBudget) &&
-        +tripData.dailyBudget > 0 &&
-        +tripData.dailyBudget < MAX_JS_NUMBER &&
-        (!hasTotal || +tripData.dailyBudget < +tripData.totalBudget));
-
-    if (!tripNameIsValid) {
-      inputs.tripName.isValid = tripNameIsValid;
-      Alert.alert(i18n.t("enterNameAlert"));
-      setIsLoading(false);
-      Toast.hide();
+  /** Resolves to false when the paywall took over and nothing was saved. */
+  async function saveOrShowPaywall(tripData: TripData): Promise<boolean> {
+    if (isEditing) {
+      await saveEdits(tripData);
+      return true;
+    }
+    if (await isLimitedByPremium()) {
+      navigation.navigate("Paywall");
       return false;
     }
-
-    if (!dynamicIsValid) {
-      inputs.totalBudget.isValid = dynamicIsValid;
-      Alert.alert(i18n.t("error"), i18n.t("enterTotalBudgetNumber"));
-      setIsLoading(false);
-      Toast.hide();
-      return false;
-    }
-
-    if (!totalBudgetIsValid || !dailyBudgetIsValid) {
-      inputs.totalBudget.isValid = totalBudgetIsValid;
-      inputs.dailyBudget.isValid = dailyBudgetIsValid;
-      Alert.alert(i18n.t("error"), i18n.t("enterBudgetAlert"));
-      setIsLoading(false);
-      Toast.hide();
-      return false;
-    }
-
-    if (!tripCurrencyIsValid) {
-      inputs.tripCurrency.isValid = tripCurrencyIsValid;
-      Alert.alert(i18n.t("error"), i18n.t("selectCurrencyAlert"));
-      setIsLoading(false);
-      Toast.hide();
-      return false;
-    }
+    await createTrip(tripData);
     return true;
   }
 
-  async function submitHandler(setActive = false) {
-    if (!isEditing) {
-      if (await isLimitedByPremium()) {
-        navigation.navigate("Paywall");
-        return;
-      }
-    }
-    if (!isConnected) {
-      Alert.alert(i18n.t("noConnection"), i18n.t("checkConnectionError"));
-      setIsLoading(false);
-      return;
-    }
-    const wasImplicitDefault =
-      loadedIsImplicitDefault ||
-      tripCtx.isImplicitDefault === true ||
-      isPromote;
-    const tripData: TripData = buildTripFormSubmitData({
+  async function submitHandler() {
+    if (isSavingRef.current) return;
+    const tripData = buildTripFormSubmitData({
+      ...values,
       mode: formMode,
-      tripName: inputs.tripName.value,
-      totalBudget: inputs.totalBudget.value,
-      tripCurrency: inputs.tripCurrency.value,
-      dailyBudget: inputs.dailyBudget.value,
-      startDate,
-      endDate,
       tripid: editedTripId,
-      isDynamicDailyBudget: inputs.isDynamicDailyBudget.value,
-      wasImplicitDefault,
+      wasImplicitDefault: isImplicitDefault || isPromote,
     });
 
-    const formIsValid = checkFormValidity(tripData);
-    if (!formIsValid) return;
-
-    navigation.pop();
-    Toast.show({
-      type: "loading",
-      text1: i18n.t("toastSaving1"),
-      text2: i18n.t("toastSaving2"),
-      autoHide: false,
-    });
-    try {
-      if (isEditing) {
-        await editingTripData(tripData, setActive || wasImplicitDefault);
-      } else {
-        await createTripData(tripData);
-      }
-    } catch (error) {
-      safeLogError(error);
-      setIsLoading(false);
-      Toast.hide();
-      Toast.show({
-        text1: i18n.t("toastSavingError1"),
-        text2: i18n.t("error2"),
-        type: "error",
-      });
-      if (!isEditing && userCtx.freshlyCreated) {
-        authCtx.logout(tripCtx.tripid);
-        return;
-      }
-      navigation.navigate("RecentExpenses");
+    const problem = findTripFormProblem(tripData);
+    if (problem) {
+      setInvalidFields(problem.fields);
+      if (!problem.fields.includes("tripName")) setIsOptionalOpen(true);
+      showError(i18n.t(problem.messageKey));
       return;
     }
-    setIsLoading(false);
-    Toast.hide();
-    // sleep 1 second to let the toast disappear
-    await sleep(1000);
-    navigation.navigate("RecentExpenses");
+    if (!netCtx.isConnected) {
+      showError(i18n.t("checkConnectionError"));
+      return;
+    }
+
+    setError(null);
+    setIsSaving(true);
+    isSavingRef.current = true;
+    let isSaved = false;
+    try {
+      isSaved = await saveOrShowPaywall(tripData);
+    } catch (saveError) {
+      safeLogError(saveError);
+      showError(i18n.t("tripFormSaveFailed"));
+    }
+    if (isSaved) {
+      closeWithoutAsking(() => {
+        if (isEditing) navigation.pop();
+        else navigation.popTo("Home", { screen: "RecentExpenses" });
+      });
+      return;
+    }
+    setIsSaving(false);
+    isSavingRef.current = false;
   }
 
-  function updateCurrency() {
-    if (!countryValue || countryValue.length < 1) return;
-    const apply = () => {
-      inputChangedHandler("tripCurrency", countryValue?.split(" ")[0]);
-    };
-    const expenseCount = Array.isArray(expenseCtx.expenses)
-      ? expenseCtx.expenses.length
-      : 0;
-    if (
-      !shouldConfirmCurrencyChange({
-        isEditing,
-        expenseCount,
-      })
-    ) {
+  function pickCurrencyHandler() {
+    const currency = pickedCurrency?.split(" ")[0];
+    if (!currency || currency === values.tripCurrency) return;
+    const apply = () => changeValues({ tripCurrency: currency });
+    const needsConfirm = shouldConfirmCurrencyChange({
+      isEditing,
+      expenseCount: expenseCtx.expenses?.length ?? 0,
+    });
+    if (!needsConfirm) {
       apply();
       return;
     }
-    Alert.alert(
+    alertDestructive(
       i18n.t("alertChangeHomeCurrencyTitle"),
       i18n.t("alertChangeHomeCurrencyMessage"),
-      [
-        {
-          text: i18n.t("cancel"),
-          style: "cancel",
-        },
-        {
-          text: i18n.t("yes"),
-          style: "destructive",
-          onPress: apply,
-        },
-      ]
+      i18n.t("yes"),
+      apply
     );
   }
 
-  const [infoTitleText, setInfoTitleText] = useState("");
-  const [infoContentText, setInfoContentText] = useState("");
-
-  enum infoEnum {
-    homeCurrency = 1,
-    totalBudget = 2,
-    dailyBudget = 3,
-    datePicker = 4,
-    dynamicDailyBudget = 5,
-  }
-  function showInfoHandler(infoEnu: infoEnum) {
+  function pickDatesHandler(output: { startDate: Date; endDate: Date }) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    let titleText = "";
-    let contentText = "";
-    const diffDays = daysBetween(new Date(endDate), new Date(startDate)) + 1;
-    const calcDailyBudget = (
-      Number(inputs.totalBudget.value) / diffDays
-    ).toFixed(2);
-    const totalBudget = inputs.totalBudget.value;
-    const currency = inputs.tripCurrency.value;
-    switch (infoEnu) {
-      case infoEnum.homeCurrency:
-        titleText = i18n.t("infoHomeCurrencyTitle");
-        contentText = i18n.t("infoHomeCurrencyText");
-        break;
-      case infoEnum.totalBudget:
-        titleText = i18n.t("infoTotalBudgetTitle");
-        contentText = i18n.t("infoTotalBudgetText");
-        break;
-      case infoEnum.dailyBudget:
-        titleText = i18n.t("infoDailyBudgetTitle");
-        contentText = i18n.t("infoDailyBudgetText");
-        break;
-      case infoEnum.datePicker:
-        titleText = i18n.t("infoTripDatesTitle");
-        contentText = i18n.t("infoTripDatesText");
-        break;
-      case infoEnum.dynamicDailyBudget:
-        titleText = "Dynamic Budget"; //i18n.t("infoDynamicDailyBudgetTitle");
-        contentText =
-          "See automatically how much you could spend daily for the rest of your trip to stay in your budget ! The dynamic budget will change with every expense that you enter." +
-          ` At the moment your daily Budget would be ${formatExpenseWithCurrency(
-            totalBudget,
-            currency
-          )}/ ${diffDays} days = ${formatExpenseWithCurrency(
-            calcDailyBudget,
-            currency
-          )}`; //i18n.t("infoDynamicDailyBudgetText");
-        break;
-      default:
-        break;
-    }
-    setInfoTitleText(titleText);
-    setInfoContentText(contentText);
-    setInfoIsVisible(true);
+    setIsDatePickerOpen(false);
+    changeValues({
+      startDate: getFormattedDate(output.startDate),
+      endDate: getFormattedDate(output.endDate),
+    });
+    setSuggestedField(values.totalBudget ? "dailyBudget" : "totalBudget");
   }
 
-  const titleString =
-    formMode === "promote"
-      ? i18n.t("tripFormTitlePromote")
-      : formMode === "addAnother"
-        ? i18n.t("tripFormTitleAddAnother")
-        : i18n.t("tripFormTitleEdit");
-  const subtitleString =
-    formMode === "addAnother" ? i18n.t("tripFormSubtitleAddAnother") : "";
-  const currencyView = (
-    <View style={styles.currencyPickerContainer}>
-      <CurrencyPicker
-        placeholder={
-          inputs.tripCurrency.value
-            ? inputs.tripCurrency.value
-            : standardCurrency
-        }
-        countryValue={countryValue?.split(" ")[0] || ""}
-        setCountryValue={setCountryValue}
-        onChangeValue={updateCurrency}
-        valid={inputs.tripCurrency.isValid}
-      ></CurrencyPicker>
-      <InfoButton
-        onPress={showInfoHandler.bind(this, infoEnum.homeCurrency)}
-        containerStyle={{ marginTop: "7%" }}
-      ></InfoButton>
-    </View>
+  function openInfo(topic: typeof info) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setInfo(topic);
+    setIsInfoOpen(true);
+  }
+
+  const title = {
+    promote: i18n.t("tripFormTitlePromote"),
+    addAnother: i18n.t("tripFormTitleAddAnother"),
+    edit: i18n.t("tripFormTitleEdit"),
+  }[formMode];
+
+  const header = (
+    <ModalScreenHeader
+      title={title}
+      leading="close"
+      leadingTestID="trip-form-close"
+      onLeadingPress={() => navigation.goBack()}
+    />
   );
 
-  const validTotalBudgetEntry =
-    !isNaN(+inputs.totalBudget.value) &&
-    +inputs.totalBudget.value > 0 &&
-    +inputs.totalBudget.value < MAX_JS_NUMBER;
+  if (loadState !== "ready") {
+    return (
+      <ModalForm>
+        {header}
+        {loadState === "loading" ? (
+          <LoadingBarOverlay
+            customText={i18n.t("loadingYourTrip")}
+            containerStyle={shadowRegressionStyles.toastSurface}
+          />
+        ) : (
+          <View
+            testID="trip-form-load-failed"
+            style={{ padding: layout.space(4), gap: layout.space(3) }}
+          >
+            <Text
+              accessibilityRole="alert"
+              style={[styles.text, { fontSize: layout.type(16) }]}
+            >
+              {i18n.t("tripFormLoadFailed")}
+            </Text>
+            <ActionRow
+              testID="trip-form-retry"
+              tier="primary"
+              label={i18n.t("retry")}
+              icon="refresh-outline"
+              showChevron={false}
+              onPress={() => {
+                setLoadState("loading");
+                void loadTrip();
+              }}
+            />
+          </View>
+        )}
+      </ModalForm>
+    );
+  }
 
-  const validDailyBudgetEntry =
-    !isNaN(+inputs.dailyBudget.value) &&
-    +inputs.dailyBudget.value > 0 &&
-    +inputs.dailyBudget.value < MAX_JS_NUMBER;
+  const inputStyle = [styles.input, { fontSize: layout.type(18) }];
+  const labelStyle = [styles.label, { fontSize: layout.type(13) }];
 
-  const handleClose = () => {
-    setInfoIsVisible(false);
+  const renderBudgetField = (field: BudgetField) => {
+    const label = `${i18n.t(
+      field === "totalBudget" ? "totalBudgetLabel" : "dailyBudgetLabel"
+    )} ${values.tripCurrency}`;
+    const other = field === "totalBudget" ? "dailyBudget" : "totalBudget";
+    const suggestion =
+      suggestedField === field && !values.isDynamicDailyBudget
+        ? suggestTripFormAmount(field, values)
+        : null;
+    return (
+      <View>
+        <Input
+          label={label}
+          style={styles.field}
+          inputStyle={inputStyle}
+          textInputConfig={{
+            testID: `trip-form-${field}`,
+            accessibilityLabel: label,
+            keyboardType: "decimal-pad",
+            onChangeText: (amount: string) => {
+              changeValues({ [field]: amount });
+              setSuggestedField(other);
+            },
+            value: values[field],
+          }}
+          invalid={invalidFields.includes(field)}
+        />
+        {suggestion ? (
+          <Pressable
+            testID={`trip-form-suggest-${field}`}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.textButton,
+              pressed && GlobalStyles.pressed,
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              changeValues({ [field]: suggestion });
+              setSuggestedField(null);
+            }}
+          >
+            <Text style={[styles.link, { fontSize: layout.type(15) }]}>
+              {i18n.t(
+                field === "totalBudget"
+                  ? "tripFormUseTotal"
+                  : "tripFormUseDaily",
+                {
+                  amount: formatExpenseWithCurrency(
+                    Number(suggestion),
+                    values.tripCurrency
+                  ),
+                  days: countTripFormDays(values),
+                }
+              )}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
   };
 
-  const modalJSX = (
-    <Modal
-      isVisible={infoIsVisible}
-      style={styles.modalStyle}
-      backdropOpacity={0.5}
-      // animationInTiming={400}
-      // animationOutTiming={800}
-      onSwipeComplete={handleClose}
-      swipeDirection={["up", "left", "right", "down"]}
-      onBackdropPress={handleClose}
-      onBackButtonPress={handleClose}
-    >
-      <View style={styles.infoModalContainer}>
-        <Text style={styles.infoTitleText}>{infoTitleText}</Text>
-        <Text style={styles.infoContentText}>{infoContentText}</Text>
-        <ActionRow
-          tier="primary"
-          label={i18n.t("confirm")}
-          onPress={setInfoIsVisible.bind(this, false)}
-          showChevron={false}
-        />
-      </View>
-    </Modal>
-  );
+  const dates =
+    values.startDate && values.endDate
+      ? `${toShortFormat(new Date(values.startDate))} – ${toShortFormat(
+          new Date(values.endDate)
+        )}`
+      : null;
 
-  const headerHeight = useHeaderHeight();
-  if (isLoading) {
-    return (
-      <LoadingBarOverlay
-        customText={i18n.t("loadingYourTrip")}
-        containerStyle={shadowRegressionStyles.toastSurface}
-        progress={loadingProgress == 0 ? null : loadingProgress / 9}
-        // progressMax={10}
-        // progressAt={loadingProgress}
-        barWidth={windowWidth * 0.8}
-      />
-    );
-  }
   return (
-    <ScrollView
-      style={{
-        flex: 1,
-        backgroundColor: GlobalStyles.colors.backgroundColor,
-      }}
-    >
-      {datepickerJSX}
-      {modalJSX}
-      <Animated.View
-        entering={FadeInDown.duration(300)}
-        exiting={FadeOut}
-        style={Platform.select({
-          ios: { flex: 1, overflow: "visible" },
-          android: {
-            flex: 1,
-          },
-        })}
+    <ModalForm>
+      {header}
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={{
+          paddingHorizontal: layout.space(4),
+          paddingBottom: layout.space(5),
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        <KeyboardAvoidingView
-          style={styles.form}
-          behavior={Platform.select({ android: undefined, ios: "position" })}
-          enabled={Platform.select({ android: true, ios: true })}
-          keyboardVerticalOffset={Platform.select({
-            android: headerHeight,
-            ios: -100,
-          })}
+        <View
+          pointerEvents={isSaving ? "none" : "auto"}
+          style={{ gap: layout.space(3) }}
         >
-          <View style={styles.headerRow}>
-            <BackButton style={{ marginTop: dynamicScale(-8) }}></BackButton>
-            <View style={styles.headerAction}>
-              {!isEditing && (
-                <ActionRow
-                  testID="trip-form-join"
-                  tier="secondary"
-                  label={i18n.t("joinTripLabel")}
-                  icon="people-outline"
-                  onPress={() => {
-                    navigation.navigate("Join");
-                  }}
-                  style={styles.headerActionRow}
-                />
-              )}
-              {isEditing && (
-                <ActionRow
-                  testID="trip-form-share"
-                  tier="secondary"
-                  label={i18n.t("shareTripLabel")}
-                  icon="share-outline"
-                  onPress={() => {
-                    onShare(editedTripId, navigation);
-                  }}
-                  style={styles.headerActionRow}
-                />
-              )}
-            </View>
-          </View>
-          <View
-            style={[
-              styles.card,
-              { minHeight: "80%" },
-              isEditing && { minHeight: "70%" },
-            ]}
-          >
-            <Text style={styles.title} testID="trip-form-title">
-              {titleString}
-            </Text>
-            {!!subtitleString && (
-              <Text style={styles.subtitle} testID="trip-form-subtitle">
-                {subtitleString}
-              </Text>
-            )}
-
-            <Input
-              label={i18n.t("tripNameLabel")}
-              style={{ flex: 1 }}
-              inputStyle={{}}
-              textInputConfig={{
-                onChangeText: inputChangedHandler.bind(this, "tripName"),
-                value: inputs.tripName.value,
-              }}
-              invalid={!inputs.tripName.isValid}
-              autoFocus={false}
-            />
-
-            <Pressable
-              testID="trip-form-optional-toggle"
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setOptionalDetailsOpen((open) => !open);
-              }}
-              style={styles.optionalToggle}
+          {formMode === "addAnother" ? (
+            <Text
+              testID="trip-form-subtitle"
+              style={[styles.subtitle, { fontSize: layout.type(15) }]}
             >
-              <Text style={styles.optionalToggleText}>
-                {i18n.t("tripFormOptionalDetails")}
-                {optionalDetailsOpen ? " ▲" : " ▼"}
-              </Text>
-            </Pressable>
+              {i18n.t("tripFormSubtitleAddAnother")}
+            </Text>
+          ) : null}
 
-            {optionalDetailsOpen && (
-              <View testID="trip-form-optional-section">
-                {currencyView}
+          <Input
+            label={i18n.t("tripNameLabel")}
+            style={styles.field}
+            inputStyle={inputStyle}
+            textInputConfig={{
+              testID: "trip-form-name",
+              accessibilityLabel: i18n.t("tripNameLabel"),
+              onChangeText: (tripName: string) => changeValues({ tripName }),
+              value: values.tripName,
+            }}
+            invalid={invalidFields.includes("tripName")}
+            autoFocus={formMode !== "edit"}
+          />
 
-                <View style={styles.categoryRow}>
-                  {/* TODO: add recalculate button */}
-                  <Input
-                    label={`${i18n.t("totalBudgetLabel")} ${
-                      inputs.tripCurrency.value
-                    }`}
-                    style={{ flex: 1, marginTop: "-2%" }}
-                    inputStyle={{}}
-                    autoFocus={false}
-                    textInputConfig={{
-                      keyboardType: "decimal-pad",
-                      onChangeText: inputChangedHandler.bind(
-                        this,
-                        "totalBudget"
-                      ),
-                      value: inputs.totalBudget.value,
-                    }}
-                    invalid={!inputs.totalBudget.isValid}
-                  />
-                  {validDailyBudgetEntry &&
-                    !inputs.isDynamicDailyBudget.value &&
-                    !!startDate &&
-                    !!endDate && (
-                      <Animated.View
-                        entering={ZoomIn}
-                        exiting={ZoomOut}
-                        style={styles.recalcButtonContainer}
-                      >
-                        <IconButton
-                          icon="git-compare-outline"
-                          color={GlobalStyles.colors.primary500}
-                          size={dynamicScale(36, false, 0.5)}
-                          buttonStyle={styles.recalcButton}
-                          onPressStyle={GlobalStyles.pressedWithShadow}
-                          onPress={() => {
-                            Haptics.impactAsync(
-                              Haptics.ImpactFeedbackStyle.Light
-                            );
-                            const diffDays =
-                              daysBetween(
-                                new Date(endDate),
-                                new Date(startDate)
-                              ) + 1;
-                            const calcTotalBudget =
-                              Number(inputs.dailyBudget.value) * diffDays;
-                            inputChangedHandler(
-                              "totalBudget",
-                              calcTotalBudget.toString()
-                            );
-                          }}
-                        />
-                      </Animated.View>
-                    )}
-                  <InfoButton
-                    onPress={showInfoHandler.bind(this, infoEnum.totalBudget)}
-                    containerStyle={{ marginTop: "-3%" }}
-                  ></InfoButton>
-                </View>
+          <Pressable
+            testID="trip-form-optional-toggle"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isOptionalOpen }}
+            style={({ pressed }) => [
+              styles.optionalToggle,
+              pressed && GlobalStyles.pressed,
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setIsOptionalOpen((isOpen) => !isOpen);
+            }}
+          >
+            <Text style={[styles.link, { fontSize: layout.type(16) }]}>
+              {i18n.t("tripFormOptionalDetails")}
+            </Text>
+            <Ionicons
+              name={isOptionalOpen ? "chevron-up" : "chevron-down"}
+              size={layout.type(18)}
+              color={GlobalStyles.colors.primary700}
+            />
+          </Pressable>
 
-                {!inputs.isDynamicDailyBudget.value && (
-                  <View>
-                    <View style={styles.categoryRow}>
-                      <Input
-                        style={{ flex: 1 }}
-                        inputStyle={{}}
-                        autoFocus={false}
-                        label={`${i18n.t("dailyBudgetLabel")} ${
-                          inputs.tripCurrency.value
-                        }`}
-                        textInputConfig={{
-                          keyboardType: "decimal-pad",
-                          onChangeText: inputChangedHandler.bind(
-                            this,
-                            "dailyBudget"
-                          ),
-                          value: inputs.dailyBudget.value,
-                        }}
-                        invalid={!inputs.dailyBudget.isValid}
-                      />
-                      {validTotalBudgetEntry && !!startDate && !!endDate && (
-                        <Animated.View
-                          entering={ZoomIn}
-                          exiting={ZoomOut}
-                          style={styles.recalcButtonContainer}
-                        >
-                          <IconButton
-                            icon="git-compare-outline"
-                            color={GlobalStyles.colors.primary500}
-                            size={dynamicScale(36, false, 0.5)}
-                            buttonStyle={styles.recalcButton}
-                            onPressStyle={GlobalStyles.pressedWithShadow}
-                            onPress={() => {
-                              Haptics.impactAsync(
-                                Haptics.ImpactFeedbackStyle.Light
-                              );
-                              const diffDays =
-                                daysBetween(
-                                  new Date(endDate),
-                                  new Date(startDate)
-                                ) + 1;
-                              const calcDailyBudget = (
-                                Number(inputs.totalBudget.value) / diffDays
-                              ).toFixed(2);
-                              inputChangedHandler(
-                                "dailyBudget",
-                                calcDailyBudget.toString()
-                              );
-                            }}
-                          />
-                        </Animated.View>
-                      )}
-                      <InfoButton
-                        onPress={showInfoHandler.bind(
-                          this,
-                          infoEnum.dailyBudget
-                        )}
-                        containerStyle={{ marginTop: "-3%" }}
-                      ></InfoButton>
-                    </View>
-                  </View>
-                )}
-                <View style={styles.dynamicDailyContainer}>
-                  <Text style={styles.dynamicDailyLabel}>
-                    Calculate Daily Budget dynamically
+          {isOptionalOpen ? (
+            <View
+              testID="trip-form-optional-section"
+              style={{ gap: layout.space(3) }}
+            >
+              <View>
+                <View style={styles.labelRow}>
+                  <Text style={labelStyle}>
+                    {i18n.t("infoHomeCurrencyTitle")}
                   </Text>
-                  <Switch
-                    value={inputs.isDynamicDailyBudget.value}
-                    style={{ marginRight: "5%" }}
-                    color={GlobalStyles.colors.primary500}
-                    onValueChange={(value) => {
-                      if (startDate && endDate) {
-                        const calcNewDaily =
-                          +inputs.totalBudget.value /
-                          daysBetween(new Date(endDate), new Date(startDate));
-                        const isAPositiveInt =
-                          !isNaN(calcNewDaily) &&
-                          calcNewDaily > 0 &&
-                          calcNewDaily < MAX_JS_NUMBER;
-                        const newDailyBudget =
-                          isAPositiveInt && calcNewDaily.toFixed(2);
-                        if (
-                          !inputs.dailyBudget.value &&
-                          inputs.totalBudget.value
-                        )
-                          inputChangedHandler(
-                            "dailyBudget",
-                            newDailyBudget ?? ""
-                          );
-                      }
-                      inputChangedHandler("isDynamicDailyBudget", value);
-                    }}
-                  ></Switch>
                   <InfoButton
-                    onPress={showInfoHandler.bind(
-                      this,
-                      infoEnum.dynamicDailyBudget
-                    )}
-                    containerStyle={{ marginLeft: "-4%" }}
-                  ></InfoButton>
+                    testID="trip-form-currency-info"
+                    accessibilityLabel={i18n.t("infoHomeCurrencyTitle")}
+                    onPress={() => openInfo("currency")}
+                  />
                 </View>
+                <CurrencyPicker
+                  placeholder={values.tripCurrency}
+                  countryValue={pickedCurrency?.split(" ")[0] || ""}
+                  setCountryValue={setPickedCurrency}
+                  onChangeValue={pickCurrencyHandler}
+                  valid={!invalidFields.includes("tripCurrency")}
+                  isPlain
+                />
+              </View>
+
+              {renderBudgetField("totalBudget")}
+              {values.isDynamicDailyBudget
+                ? null
+                : renderBudgetField("dailyBudget")}
+
+              <View style={styles.switchRow}>
                 <Text
                   style={[
-                    styles.label,
-                    { marginLeft: "5%", marginTop: "2%", marginBottom: "-4%" },
+                    styles.text,
+                    styles.switchLabel,
+                    { fontSize: layout.type(15) },
                   ]}
                 >
-                  {i18n.t("datePickerLabel")}
+                  {i18n.t("tripFormDynamicLabel")}
                 </Text>
-                <View style={{ flexDirection: "row" }}>
-                  {DatePickerContainer({
-                    openDatePickerRange,
-                    startDate,
-                    endDate,
-                    dateIsRanged: true,
-                  })}
-                  <InfoButton
-                    onPress={showInfoHandler.bind(this, infoEnum.datePicker)}
-                    containerStyle={{ marginLeft: "-4%" }}
-                  ></InfoButton>
-                </View>
+                <InfoButton
+                  testID="trip-form-dynamic-info"
+                  accessibilityLabel={i18n.t("infoDynamicBudgetTitle")}
+                  onPress={() => openInfo("dynamicBudget")}
+                />
+                <Switch
+                  testID="trip-form-dynamic"
+                  accessibilityLabel={i18n.t("tripFormDynamicLabel")}
+                  value={values.isDynamicDailyBudget}
+                  color={GlobalStyles.colors.primary500}
+                  onValueChange={(isDynamicDailyBudget) =>
+                    changeValues({
+                      isDynamicDailyBudget,
+                      // Something to go by until the first Expense adapts it.
+                      dailyBudget:
+                        values.dailyBudget ||
+                        (suggestTripFormAmount("dailyBudget", values) ?? ""),
+                    })
+                  }
+                />
               </View>
-            )}
-          </View>
-          {/* Add Currency Input field */}
-          <View style={styles.buttonContainer}>
-            <ActionRowStack
-              showChevron={false}
-              actions={
-                !isEditing
-                  ? [
-                      {
-                        testID: "trip-form-confirm",
-                        tier: "primary",
-                        label: i18n.t("confirm2"),
-                        icon: "checkmark-circle-outline",
-                        onPress: submitHandler.bind(this, true),
-                      },
-                      {
-                        testID: "trip-form-cancel",
-                        tier: "secondary",
-                        label: i18n.t("cancel"),
-                        onPress: cancelHandler,
-                      },
-                    ]
-                  : [
-                      {
-                        testID: "trip-form-save",
-                        tier: "primary",
-                        label: i18n.t("saveChanges"),
-                        icon: "save-outline",
-                        onPress: submitHandler.bind(this, false),
-                      },
-                      {
-                        testID: "trip-form-cancel",
-                        tier: "secondary",
-                        label: i18n.t("cancel"),
-                        onPress: cancelHandler,
-                      },
-                    ]
-              }
-            />
-          </View>
-          {/* Horizontal container */}
-          {isEditing && !isPromote && (
-            <View style={styles.tripActionRows}>
-              <ActionRow
-                testID="trip-form-set-active"
-                tier="primary"
-                label={i18n.t("setActive")}
-                icon="star-outline"
-                showChevron={false}
-                onPress={() => {
-                  trackEvent(VexoEvents.SET_ACTIVE_TRIP_PRESSED, {
-                    tripId: editedTripId,
-                  });
-                  submitHandler(true /* setActive */);
-                }}
-              />
+
+              <View>
+                <Text style={labelStyle}>{i18n.t("datePickerLabel")}</Text>
+                <Pressable
+                  testID="trip-form-dates"
+                  accessibilityRole="button"
+                  accessibilityLabel={`${i18n.t("datePickerLabel")}, ${
+                    dates ?? i18n.t("tripFormAddDates")
+                  }`}
+                  style={({ pressed }) => [
+                    styles.dateRow,
+                    invalidFields.includes("endDate") && styles.dateRowInvalid,
+                    pressed && GlobalStyles.pressed,
+                  ]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setIsDatePickerOpen(true);
+                  }}
+                >
+                  <Text
+                    style={[
+                      dates ? styles.text : styles.link,
+                      { fontSize: layout.type(18) },
+                    ]}
+                  >
+                    {dates ?? i18n.t("tripFormAddDates")}
+                  </Text>
+                  <Ionicons
+                    name="calendar-outline"
+                    size={layout.type(22)}
+                    color={GlobalStyles.colors.primary700}
+                  />
+                </Pressable>
+              </View>
             </View>
-          )}
-          {isEditing && !isPromote && (userCtx.tripHistory?.length ?? 0) > 1 && (
-            <View style={styles.tripActionRows}>
+          ) : null}
+
+          {isEditing ? (
+            <View style={{ marginTop: layout.space(3) }}>
               <ActionRow
-                testID="trip-form-leave"
-                tier="primary"
-                label={i18n.t("leaveTrip")}
-                icon="exit-outline"
-                onPress={leaveHandler}
+                testID="trip-form-share"
+                label={i18n.t("inviteTraveller")}
+                icon="share-outline"
                 showChevron={false}
-                style={{ opacity: isConnected ? 1 : 0.5 }}
+                onPress={() => void onShare(editedTripId)}
               />
+              {!isPromote && (userCtx.tripHistory?.length ?? 0) > 1 ? (
+                <ActionRow
+                  testID="trip-form-leave"
+                  tier="destructive"
+                  label={i18n.t("leaveTrip")}
+                  icon="exit-outline"
+                  showChevron={false}
+                  onPress={() => void leaveHandler()}
+                />
+              ) : null}
             </View>
-          )}
-        </KeyboardAvoidingView>
-      </Animated.View>
-      <View
-        style={{
-          minHeight: dynamicScale(60, false, 0.5),
-          zIndex: -10,
-          backgroundColor: GlobalStyles.colors.backgroundColor,
-        }}
-      ></View>
-    </ScrollView>
+          ) : null}
+        </View>
+      </ScrollView>
+      <FormFooter
+        label={i18n.t(isEditing ? "saveChanges" : "tripFormCreate")}
+        onPress={() => void submitHandler()}
+        isBusy={isSaving}
+        error={error}
+        actionTestID={isEditing ? "trip-form-save" : "trip-form-confirm"}
+        errorTestID="trip-form-error"
+        busyTestID="trip-form-saving"
+      />
+      <DatePickerModal
+        showDatePickerRange={isDatePickerOpen}
+        onCancelRange={() => setIsDatePickerOpen(false)}
+        onConfirmRange={pickDatesHandler}
+      />
+      <InfoModal
+        isVisible={isInfoOpen}
+        title={i18n.t(
+          info === "currency"
+            ? "infoHomeCurrencyTitle"
+            : "infoDynamicBudgetTitle"
+        )}
+        text={i18n.t(
+          info === "currency" ? "infoHomeCurrencyText" : "infoDynamicBudgetText"
+        )}
+        onClose={() => setIsInfoOpen(false)}
+      />
+    </ModalForm>
   );
 };
 
@@ -1183,154 +755,65 @@ TripForm.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginHorizontal: dynamicScale(8, false, 0.5),
-    marginBottom: dynamicScale(-8, false, 0.5),
-  },
-  headerAction: {
+  body: {
     flex: 1,
-    marginLeft: dynamicScale(4, false, 0.5),
   },
-  headerActionRow: {
-    marginBottom: 0,
-  },
-  tripActionRows: {
-    marginHorizontal: dynamicScale(24, false, 0.5),
-    marginVertical: dynamicScale(4, false, 0.5),
-  },
-  form: {
-    // flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...Platform.select({
-      ios: {
-        padding: "2%",
-        minHeight: "100%",
-      },
-      android: {
-        padding: "3%",
-        // minHeight: "105%",
-      },
-    }),
-  },
-  dynamicDailyContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: "5%",
-    marginTop: "2%",
-    justifyContent: "space-between",
-  },
-  dynamicDailyLabel: {
-    fontSize: dynamicScale(12, false, 0.5),
+  text: {
     color: GlobalStyles.colors.textColor,
-  },
-  recalcButtonContainer: {
-    marginRight: "2%",
-    marginTop: "-2%",
-  },
-  recalcButton: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: 99,
-    ...GlobalStyles.strongShadow,
-  },
-  card: {
-    flex: 1,
-    margin: "4%",
-    padding: "4%",
-    backgroundColor: GlobalStyles.colors.gray500,
-    borderRadius: 10,
-    borderWidth: 1,
-    elevation: 3,
-    borderColor: GlobalStyles.colors.gray600,
-    shadowColor: GlobalStyles.colors.gray600,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 10,
-  },
-  label: {
-    fontSize: dynamicScale(12, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: 4,
-  },
-  currencyPickerContainer: {
-    flex: 1,
-    flexDirection: "row",
-    marginBottom: "4%",
-  },
-  title: {
-    fontSize: dynamicScale(24, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(5, false, 0.5),
-    marginBottom: dynamicScale(8, false, 0.5),
-    textAlign: "center",
   },
   subtitle: {
-    fontSize: dynamicScale(14, false, 0.5),
+    color: GlobalStyles.colors.gray700,
+  },
+  label: {
     color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(16, false, 0.5),
-    textAlign: "center",
-    opacity: 0.8,
+  },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  field: {
+    marginHorizontal: 0,
+    marginVertical: 0,
+  },
+  input: {
+    minHeight: 44,
+    paddingHorizontal: 0,
+    backgroundColor: "transparent",
+    textAlign: "left",
+  },
+  link: {
+    color: GlobalStyles.colors.primary700,
+    fontWeight: "600",
+  },
+  textButton: {
+    minHeight: 44,
+    justifyContent: "center",
   },
   optionalToggle: {
-    paddingVertical: dynamicScale(10, false, 0.5),
-    marginBottom: dynamicScale(4, false, 0.5),
-  },
-  optionalToggleText: {
-    fontSize: dynamicScale(14, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.primary500,
-  },
-  categoryRow: {
-    flex: 1,
+    minHeight: 44,
     flexDirection: "row",
-    justifyContent: "flex-start",
-  },
-  inputsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  errorText: {
-    textAlign: "center",
-    color: GlobalStyles.colors.error500,
-    margin: dynamicScale(8, false, 0.5),
-  },
-  buttonContainer: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    marginTop: "4%",
-    marginBottom: "2%",
-    marginHorizontal: "4%",
-  },
-  button: {
-    minWidth: "35%",
-    marginHorizontal: 0,
-  },
-  modalStyle: {
-    justifyContent: "center",
-    marginBottom: dynamicScale(40, false, 0.5),
-  },
-  infoModalContainer: {
-    flexDirection: "column",
-    justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: 10,
-    padding: "4%",
-    margin: "4%",
+    justifyContent: "space-between",
   },
-  infoTitleText: {
-    fontSize: dynamicScale(24, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(5, false, 0.5),
-    marginBottom: dynamicScale(24, false, 0.5),
-    textAlign: "center",
+  switchRow: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
-  infoContentText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(24, false, 0.5),
-    textAlign: "center",
+  switchLabel: {
+    flex: 1,
+  },
+  dateRow: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: GlobalStyles.colors.gray700,
+  },
+  dateRowInvalid: {
+    borderBottomColor: GlobalStyles.colors.error500,
   },
 });

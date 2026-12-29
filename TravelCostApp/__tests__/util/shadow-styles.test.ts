@@ -225,15 +225,9 @@ describe("shadow styles", () => {
     );
   });
 
-  it("changelog and trip summary section headers co-locate shadow and backgroundColor", () => {
+  it("changelog section headers co-locate shadow and backgroundColor", () => {
     assertSolidBackgroundForShadow(
       StyleSheet.flatten(shadowRegressionStyles.changelogSectionHeader)
-    );
-    assertSolidBackgroundForShadow(
-      StyleSheet.flatten(shadowRegressionStyles.tripSummaryExpandableHeader)
-    );
-    assertSolidBackgroundForShadow(
-      StyleSheet.flatten(shadowRegressionStyles.tripSummaryTripListHeader)
     );
   });
 

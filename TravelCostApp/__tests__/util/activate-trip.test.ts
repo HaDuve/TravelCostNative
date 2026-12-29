@@ -2,6 +2,7 @@ import type { ExpenseData } from "../../util/expense";
 import type { Traveller } from "../../util/traveler";
 import type { TripData } from "../../types/trip";
 import { activateTrip } from "../../util/activate-trip";
+import { getAllExpensesData } from "../../util/expense";
 
 function tripX(): TripData {
   return {
@@ -95,6 +96,34 @@ describe("activateTrip", () => {
     expect(expensesCache).toEqual(tripXExpenses);
     expect(expensesState.some((e) => e.id === "e-old")).toBe(false);
     expect(freshlyCreated).toBe(false);
+  });
+
+  it("leaves an up-to-date copy of the previous trip's Expenses for My Budgets", async () => {
+    const deps = {
+      uid: "u1",
+      fetchTrip: async () => tripX(),
+      getTravellers: async () => [],
+      getAllExpenses: async () => [],
+      updateUser: jest.fn(),
+      secureStoreGetItem: async () => "trip-left",
+      secureStoreSetItem: jest.fn(),
+      setCurrentTrip: jest.fn(),
+      saveTripDataInStorage: jest.fn(),
+      saveTravellersInStorage: jest.fn(),
+      setExpenses: jest.fn(),
+      setExpensesCache: jest.fn(),
+      setFreshlyCreatedTo: jest.fn(),
+    };
+
+    await activateTrip("trip-x", {
+      ...deps,
+      previousExpensesSnapshot: [expense("e1", "added today")],
+    });
+
+    // Served from the copy: nothing is mocked for a download here.
+    await expect(getAllExpensesData("trip-left")).resolves.toEqual([
+      expect.objectContaining({ id: "e1", description: "added today" }),
+    ]);
   });
 
   it("surfaces failure and restores previous active trip id so stores do not disagree", async () => {

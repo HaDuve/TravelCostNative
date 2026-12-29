@@ -1,13 +1,10 @@
 import React, { useState, useContext } from "react";
 import {
-  View,
   Text,
   StyleSheet,
   TextInput,
-  Alert,
   Platform,
-  KeyboardAvoidingView,
-  Modal,
+  ScrollView,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 
@@ -15,14 +12,18 @@ import { i18n } from "../../i18n/i18n";
 
 import PropTypes from "prop-types";
 import ActionRow from "../UI/ActionRow";
-import ActionRowStack from "../UI/ActionRowStack";
+import AppModal from "../UI/AppModal";
 import { GlobalStyles } from "../../constants/styles";
 import { UserContext } from "../../store/user-context";
 import { storeFeedback, FeedbackData } from "../../util/http";
-import { dynamicScale, constantScale } from "../../util/scalingUtil";
+import { dynamicScale } from "../../util/scalingUtil";
 import safeLogError from "../../util/error";
 import Toast from "react-native-toast-message";
 import Constants from "expo-constants";
+
+const MAX_LENGTH = 1000;
+/** The counter only appears once the limit is close enough to matter. */
+const COUNTER_FROM = 800;
 
 interface FeedbackFormProps {
   isVisible: boolean;
@@ -32,6 +33,7 @@ interface FeedbackFormProps {
 const FeedbackForm: React.FC<FeedbackFormProps> = ({ isVisible, onClose }) => {
   const [feedbackText, setFeedbackText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   const userCtx = useContext(UserContext);
 
   const handleSubmit = async () => {
@@ -39,20 +41,8 @@ const FeedbackForm: React.FC<FeedbackFormProps> = ({ isVisible, onClose }) => {
       return;
     }
 
-    if (!feedbackText.trim()) {
-      Alert.alert(i18n.t("feedbackEmptyTitle"), i18n.t("feedbackEmptyMessage"));
-      return;
-    }
-
-    if (feedbackText.length > 1000) {
-      Alert.alert(
-        i18n.t("feedbackTooLongTitle"),
-        i18n.t("feedbackTooLongMessage")
-      );
-      return;
-    }
-
     setIsSubmitting(true);
+    setHasFailed(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
@@ -78,12 +68,8 @@ const FeedbackForm: React.FC<FeedbackFormProps> = ({ isVisible, onClose }) => {
       onClose();
     } catch (error) {
       safeLogError(error);
-      Toast.show({
-        type: "error",
-        text1: i18n.t("feedbackErrorTitle"),
-        text2: i18n.t("feedbackErrorMessage"),
-        position: "bottom",
-      });
+      // Inline, not a toast: toasts render behind an open modal.
+      setHasFailed(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -91,65 +77,66 @@ const FeedbackForm: React.FC<FeedbackFormProps> = ({ isVisible, onClose }) => {
 
   const handleClose = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setFeedbackText("");
+    // Keeps the text, so closing by accident loses nothing.
+    setHasFailed(false);
     onClose();
   };
 
   return (
-    <Modal
-      visible={isVisible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={handleClose}
+    <AppModal
+      isVisible={isVisible}
+      onClose={handleClose}
+      title={i18n.t("feedbackTitle")}
+      avoidKeyboard
+      closeTestID="feedback-close"
     >
-      <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{i18n.t("feedbackTitle")}</Text>
-          </View>
+      <ScrollView
+        style={styles.scroll}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.subtitle}>{i18n.t("feedbackSubtitle")}</Text>
 
-          <Text style={styles.modalSubtitle}>{i18n.t("feedbackSubtitle")}</Text>
+        <TextInput
+          style={styles.textInput}
+          accessibilityLabel={i18n.t("feedbackTitle")}
+          placeholder={i18n.t("feedbackPlaceholder")}
+          placeholderTextColor={GlobalStyles.colors.gray700}
+          value={feedbackText}
+          onChangeText={setFeedbackText}
+          multiline
+          numberOfLines={6}
+          maxLength={MAX_LENGTH}
+          textAlignVertical="top"
+          editable={!isSubmitting}
+        />
+        {feedbackText.length >= COUNTER_FROM && (
+          <Text style={styles.characterCount}>
+            {feedbackText.length}/{MAX_LENGTH}
+          </Text>
+        )}
+        {hasFailed && (
+          <Text
+            testID="feedback-error"
+            accessibilityRole="alert"
+            style={styles.error}
+          >
+            {i18n.t("feedbackErrorMessage")}
+          </Text>
+        )}
 
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={styles.textInput}
-              placeholder={i18n.t("feedbackPlaceholder")}
-              placeholderTextColor={GlobalStyles.colors.gray700}
-              value={feedbackText}
-              onChangeText={setFeedbackText}
-              multiline
-              numberOfLines={6}
-              maxLength={1000}
-              textAlignVertical="top"
-              editable={!isSubmitting}
-            />
-            <Text style={styles.characterCount}>
-              {feedbackText.length}/1000
-            </Text>
-          </View>
-
-          <ActionRowStack
-            showChevron={false}
-            actions={[
-              {
-                testID: "feedback-submit",
-                tier: "primary",
-                label: isSubmitting ? i18n.t("submitting") : i18n.t("submit"),
-                icon: "paper-plane-outline",
-                onPress: handleSubmit,
-                disabled: isSubmitting || !feedbackText.trim(),
-              },
-              {
-                testID: "feedback-cancel",
-                tier: "secondary",
-                label: i18n.t("cancel"),
-                onPress: handleClose,
-              },
-            ]}
-          />
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <ActionRow
+          testID="feedback-submit"
+          tier="primary"
+          label={isSubmitting ? i18n.t("submitting") : i18n.t("submit")}
+          icon="paper-plane-outline"
+          onPress={handleSubmit}
+          disabled={isSubmitting || !feedbackText.trim()}
+          showChevron={false}
+          style={styles.submit}
+        />
+      </ScrollView>
+    </AppModal>
   );
 };
 
@@ -159,40 +146,12 @@ FeedbackForm.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContainer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(20, false, 0.5),
-    padding: dynamicScale(24, false, 0.5),
-    marginHorizontal: dynamicScale(20, false, 0.5),
-    maxWidth: dynamicScale(400, false, 0.5),
-    width: "90%",
-    ...GlobalStyles.strongShadow,
-  },
-  modalHeader: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: dynamicScale(16, true),
-  },
-  modalTitle: {
-    fontSize: dynamicScale(20, false, 0.3),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-  },
-  modalSubtitle: {
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  subtitle: {
     fontSize: dynamicScale(16, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    textAlign: "center",
-    marginBottom: dynamicScale(20, true),
     lineHeight: dynamicScale(22, true),
-  },
-  inputContainer: {
-    marginBottom: dynamicScale(24, true),
+    color: GlobalStyles.colors.textColor,
+    marginBottom: dynamicScale(12, true),
   },
   textInput: {
     borderWidth: 1,
@@ -203,13 +162,21 @@ const styles = StyleSheet.create({
     color: GlobalStyles.colors.textColor,
     backgroundColor: GlobalStyles.colors.backgroundColor,
     minHeight: dynamicScale(120, false, 0.5),
-    ...GlobalStyles.strongShadow,
   },
   characterCount: {
     fontSize: dynamicScale(12, false, 0.5),
-    color: GlobalStyles.colors.gray500,
+    color: GlobalStyles.colors.gray700,
     textAlign: "right",
     marginTop: dynamicScale(4),
+  },
+  error: {
+    fontSize: dynamicScale(14, false, 0.5),
+    color: GlobalStyles.colors.error500,
+    marginTop: dynamicScale(8, true),
+  },
+  submit: {
+    marginTop: dynamicScale(16, true),
+    marginBottom: 0,
   },
 });
 

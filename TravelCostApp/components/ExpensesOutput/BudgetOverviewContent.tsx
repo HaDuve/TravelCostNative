@@ -1,22 +1,17 @@
 import React from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import * as Progress from "react-native-progress";
 
 import { GlobalStyles } from "../../constants/styles";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { i18n } from "../../i18n/i18n";
 import { formatExpenseWithCurrency } from "../../util/string";
-import { constantScale, dynamicScale, scale } from "../../util/scalingUtil";
-
-// Accessibility constants for text sizing on devices with large font scales
-const TEXT_MIN_FONT_SCALE = 0.7; // Allow text to shrink to 70% of scaled size while staying legible
+import { constantScale, dynamicScale } from "../../util/scalingUtil";
 
 export interface BudgetOverviewContentProps {
   travellerList: string[];
   travellerBudgets: number;
   travellerSplitExpenseSums: number[];
   currency: string;
-  noTotalBudget: boolean;
   periodName: string;
   trafficLightActive: boolean;
   currentBudgetColor: string;
@@ -24,17 +19,50 @@ export interface BudgetOverviewContentProps {
   dailyBudget: number;
   expenseSumNum: number;
   budgetNumber: number;
-  onClose: () => void;
 }
 
 type TrafficLightStatus = "green" | "yellow" | "red" | null;
+
+/** Same colors as the bars, so the dot and the bar never disagree. */
+const STATUS_COLORS = {
+  green: GlobalStyles.colors.primary500,
+  yellow: GlobalStyles.colors.accent500,
+  red: GlobalStyles.colors.error300,
+};
+
+type BudgetRowProps = {
+  label: string;
+  amount: string;
+  progress: number;
+  color: string;
+};
+
+/** Name and amount above the bar, so the amount never sits on the bar's gray. */
+const BudgetRow = ({ label, amount, progress, color }: BudgetRowProps) => (
+  <View style={styles.row}>
+    <View style={styles.rowText}>
+      <Text style={styles.label} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={styles.amount}>{amount}</Text>
+    </View>
+    <Progress.Bar
+      color={color}
+      unfilledColor={GlobalStyles.colors.gray600}
+      borderWidth={0}
+      progress={Math.min(progress, 1)}
+      width={null}
+      height={constantScale(6, 0.5)}
+      borderRadius={dynamicScale(6)}
+    />
+  </View>
+);
 
 const BudgetOverviewContent = ({
   travellerList,
   travellerBudgets,
   travellerSplitExpenseSums,
   currency,
-  noTotalBudget,
   periodName,
   trafficLightActive,
   currentBudgetColor,
@@ -42,18 +70,19 @@ const BudgetOverviewContent = ({
   dailyBudget,
   expenseSumNum,
   budgetNumber,
-  onClose,
 }: BudgetOverviewContentProps) => {
   const hasMultipleTravellers = travellerList && travellerList.length > 1;
   const travellerCount = travellerList?.length || 1;
-  const isYellowStatus =
-    trafficLightActive &&
-    currentBudgetColor === GlobalStyles.colors.accent500;
+  const overBudgetColor =
+    trafficLightActive && currentBudgetColor === GlobalStyles.colors.accent500
+      ? GlobalStyles.colors.accent500
+      : GlobalStyles.colors.error300;
+  const colorFor = (progress: number) =>
+    progress <= 1 ? GlobalStyles.colors.primary500 : overBudgetColor;
 
   const getTrafficLightStatus = (): TrafficLightStatus => {
     if (
       !trafficLightActive ||
-      noTotalBudget ||
       averageDailySpending <= 0 ||
       dailyBudget <= 0
     ) {
@@ -72,113 +101,78 @@ const BudgetOverviewContent = ({
   };
 
   const trafficLightStatus = getTrafficLightStatus();
+  const average = formatExpenseWithCurrency(
+    averageDailySpending / travellerCount,
+    currency,
+  );
+  const daily = formatExpenseWithCurrency(
+    dailyBudget / travellerCount,
+    currency,
+  );
 
   return (
     <>
-      <View style={styles.budgetOverviewHeader}>
-        <Text style={styles.overviewTextTitle}>{i18n.t("overview")}</Text>
-        <Pressable
-          onPress={onClose}
-          testID="budget-overview-close"
-          accessibilityRole="button"
-        >
-          <Text style={styles.overviewTextTitle}>X</Text>
-        </Pressable>
-      </View>
-
-      {hasMultipleTravellers && (
+      {hasMultipleTravellers ? (
         <FlatList
           data={travellerList}
+          keyExtractor={(name, index) => `${name}-${index}`}
           nestedScrollEnabled
           style={styles.travellerList}
-          ListHeaderComponent={() => (
-            <Text style={styles.overviewTextInfo}>
+          ListHeaderComponent={
+            <Text style={styles.info}>
               {i18n.t("budgetPerTraveller")}:{" "}
               {formatExpenseWithCurrency(travellerBudgets, currency)} /{" "}
               {i18n.t(periodName)}
             </Text>
-          )}
+          }
           renderItem={({ item, index }) => {
-            const sum = formatExpenseWithCurrency(
-              +travellerSplitExpenseSums[index].toFixed(2),
-              currency,
-            );
-            const budgetProgress =
+            const progress =
               travellerSplitExpenseSums[index] / travellerBudgets;
-            const budgetColor = noTotalBudget
-              ? GlobalStyles.colors.primary500
-              : budgetProgress <= 1
-                ? GlobalStyles.colors.primary500
-                : isYellowStatus
-                  ? GlobalStyles.colors.accent500
-                  : GlobalStyles.colors.error300;
-            const unfilledColor: string = noTotalBudget
-              ? GlobalStyles.colors.primary500
-              : GlobalStyles.colors.gray600;
-            const travellerName = item;
             return (
-              <View style={styles.travellerItemContainer}>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    paddingHorizontal: dynamicScale(4),
-                  }}
-                >
-                  <Text style={styles.overviewTextSmall}>{travellerName}</Text>
-                  <Text
-                    style={[
-                      styles.overViewTextTravellerSum,
-                      styles.sumTextMoveRight,
-                    ]}
-                  >
-                    {sum}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.travellerItemProgressBarContainer,
-                    shadowRegressionStyles.toastProgressBarTrack,
-                  ]}
-                >
-                  <Progress.Bar
-                    color={budgetColor}
-                    unfilledColor={unfilledColor}
-                    borderWidth={0}
-                    progress={budgetProgress}
-                    width={scale(180)}
-                    height={constantScale(20, 0.5)}
-                    borderRadius={dynamicScale(8, false, 0.5)}
-                  />
-                </View>
-              </View>
+              <BudgetRow
+                label={item}
+                amount={formatExpenseWithCurrency(
+                  +travellerSplitExpenseSums[index].toFixed(2),
+                  currency,
+                )}
+                progress={progress}
+                color={colorFor(progress)}
+              />
             );
           }}
         />
+      ) : (
+        <BudgetRow
+          label={i18n.t(periodName)}
+          amount={`${formatExpenseWithCurrency(
+            +expenseSumNum.toFixed(2),
+            currency,
+          )} / ${formatExpenseWithCurrency(budgetNumber, currency)}`}
+          progress={expenseSumNum / budgetNumber}
+          color={colorFor(expenseSumNum / budgetNumber)}
+        />
       )}
       {trafficLightStatus && (
-        <Text style={styles.overviewTextInfo}>
-          {trafficLightStatus === "green" &&
-            `🟢 - ${i18n.t("averageDailySpending")}: ${formatExpenseWithCurrency(
-              averageDailySpending / travellerCount,
-              currency,
-            )}`}
-          {trafficLightStatus === "yellow" &&
-            `🟡 - ${i18n.t("overBudgetButAverage")}: ${formatExpenseWithCurrency(
-              averageDailySpending / travellerCount,
-              currency,
-            )}\n${i18n.t("underDailyBudget")}: ${formatExpenseWithCurrency(
-              dailyBudget / travellerCount,
-              currency,
-            )}`}
-          {trafficLightStatus === "red" &&
-            `🔴 - ${i18n.t("trafficLightOverBudgetAndAverage")}\n${i18n.t("averageDailySpending")}: ${formatExpenseWithCurrency(
-              averageDailySpending / travellerCount,
-              currency,
-            )}\n${i18n.t("dailyBudget")}: ${formatExpenseWithCurrency(
-              dailyBudget / travellerCount,
-              currency,
-            )}`}
-        </Text>
+        <View style={styles.status}>
+          <View
+            style={[
+              styles.statusDot,
+              { backgroundColor: STATUS_COLORS[trafficLightStatus] },
+            ]}
+          />
+          <Text style={[styles.info, styles.statusText]}>
+            {trafficLightStatus === "green" &&
+              `${i18n.t("averageDailySpending")}: ${average}`}
+            {trafficLightStatus === "yellow" &&
+              `${i18n.t("overBudgetButAverage")} ${average}, ${i18n.t(
+                "underDailyBudget",
+              )} ${daily}`}
+            {trafficLightStatus === "red" &&
+              `${i18n.t("trafficLightOverBudgetAndAverage")}\n${i18n.t(
+                "averageDailySpending",
+              )}: ${average}\n${i18n.t("dailyBudget")}: ${daily}`}
+          </Text>
+        </View>
       )}
     </>
   );
@@ -188,56 +182,44 @@ export default BudgetOverviewContent;
 
 const styles = StyleSheet.create({
   travellerList: {
+    flexGrow: 0,
     maxHeight: dynamicScale(320, false, 0.5),
   },
-  budgetOverviewHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  travellerItemContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    minHeight: dynamicScale(40, true),
-    overflow: "visible",
-  },
-  travellerItemProgressBarContainer: {
-    padding: dynamicScale(2),
-    overflow: "visible",
-    zIndex: -1,
-  },
-  sumTextMoveRight: {
-    left: dynamicScale(110),
-    position: "absolute",
-    zIndex: 999,
-  },
-  overviewTextInfo: {
-    fontSize: dynamicScale(12, false, 0.5),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
-    textAlign: "left",
+  row: {
     paddingVertical: dynamicScale(8, true),
   },
-  overviewTextSmall: {
+  rowText: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    marginBottom: dynamicScale(6, true),
+  },
+  label: {
+    flexShrink: 1,
+    marginRight: dynamicScale(12),
     fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "200",
     color: GlobalStyles.colors.textColor,
-    textAlign: "left",
-    paddingVertical: dynamicScale(4, true),
   },
-  overViewTextTravellerSum: {
+  amount: {
     fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "500",
-    color: GlobalStyles.colors.gray300,
-    textAlign: "left",
-    paddingTop: dynamicScale(5, true),
-  },
-  overviewTextTitle: {
-    fontSize: dynamicScale(20, false, 0.5),
-    fontWeight: "500",
+    fontWeight: "600",
     color: GlobalStyles.colors.textColor,
-    textAlign: "left",
-    paddingVertical: dynamicScale(8, true),
   },
+  info: {
+    fontSize: dynamicScale(14, false, 0.5),
+    lineHeight: dynamicScale(20, false, 0.5),
+    color: GlobalStyles.colors.gray700,
+  },
+  status: {
+    flexDirection: "row",
+    marginTop: dynamicScale(8, true),
+  },
+  statusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginTop: dynamicScale(5, false, 0.5),
+    marginRight: 8,
+  },
+  statusText: { flex: 1 },
 });

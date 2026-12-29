@@ -42,11 +42,10 @@ jest.mock("../../components/ExpensesOutput/ExpenseCountryFlag", () => {
   };
 });
 
-import ExpensesList, {
-  EXPENSE_ROW_HEIGHT,
-} from "../../components/ExpensesOutput/ExpensesList";
+import ExpensesList from "../../components/ExpensesOutput/ExpensesList";
+import { expenseListMetrics } from "../../styles/expense-list-row-layout-tokens";
+import { layoutFor } from "../../util/layout";
 import { deleteUserExpenses } from "../../util/user-delete-expense";
-import { dynamicScale } from "../../util/scalingUtil";
 import { MAX_EXPENSES_RENDER } from "../../confAppConstants";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
@@ -332,7 +331,9 @@ describe("ExpensesList day headers", () => {
 
 describe("ExpensesList scrolling and swipe-to-delete with day headers", () => {
   // Height of the multi-select toolbar above the first row: one Expense row.
-  const toolbarHeight = dynamicScale(EXPENSE_ROW_HEIGHT, true);
+  const toolbarHeight = expenseListMetrics(
+    layoutFor({ width: 390, height: 844 }),
+  ).rowOffset;
   let scrollToOffsetSpy: jest.SpyInstance;
 
   beforeEach(() => {

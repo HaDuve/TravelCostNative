@@ -1,5 +1,5 @@
 import type { Category } from "./category";
-import { DEFAULTCATEGORIES } from "./category";
+import { DEFAULTCATEGORIES, getCategoryLabel } from "./category";
 import { fetchCategories, updateTrip } from "./http";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../store/mmkv";
 
@@ -9,6 +9,7 @@ export const UNDO_DELETE_CATEGORY_WINDOW_MS = 8000;
 export type CategoryListStore = {
   getCached: () => Category[] | null | undefined;
   setCached: (list: Category[]) => void;
+  /** null: the trip has no list of its own. undefined: it could not be loaded. */
   fetchRemote: (tripid: string) => Promise<Category[] | null | undefined>;
   saveRemote: (tripid: string, list: Category[]) => Promise<void>;
 };
@@ -17,6 +18,10 @@ export type WriteCategoryListResult =
   | { status: "saved"; list: Category[] }
   | { status: "offline"; list: Category[] }
   | { status: "error"; list: Category[]; error: unknown };
+
+export type ChangeCategoryListResult =
+  | WriteCategoryListResult
+  | { status: "unchanged"; list: Category[] };
 
 export function withoutNewCategoryTile(list: Category[]): Category[] {
   return list.filter((category) => category.cat !== NEW_CATEGORY_CAT);
@@ -50,7 +55,7 @@ export function createCategoryListStore(
   };
 }
 
-export type CommitCategoryRenameResult =
+export type CommitCategoryEditResult =
   | { status: "committed"; list: Category[] }
   | { status: "rejected"; reason: "empty" | "duplicate"; list: Category[] };
 
@@ -58,7 +63,11 @@ export type CategoryNameValidation =
   | { status: "ok"; trimmed: string }
   | { status: "rejected"; reason: "empty" | "duplicate" };
 
-/** Shared empty/duplicate rule for rename and add. */
+function isSameName(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+}
+
+/** Shared empty/duplicate rule for edit and add, on the names a User sees. */
 export function validateCategoryName(
   list: Category[],
   name: string,
@@ -72,7 +81,7 @@ export function validateCategoryName(
   const duplicate = list.some(
     (category, i) =>
       i !== options.excludeIndex &&
-      (category.catString === trimmed || category.cat === trimmed)
+      isSameName(getCategoryLabel(category), trimmed)
   );
   if (duplicate) {
     return { status: "rejected", reason: "duplicate" };
@@ -81,55 +90,39 @@ export function validateCategoryName(
   return { status: "ok", trimmed };
 }
 
-export type AddCategoryMissingField = "name" | "icon";
-
-export type AddCategoryReadiness =
-  | { status: "ready" }
-  | { status: "incomplete"; missing: AddCategoryMissingField[] };
-
-export function getAddCategoryReadiness(
-  name: string,
-  iconName: string
-): AddCategoryReadiness {
-  const missing: AddCategoryMissingField[] = [];
-  if (!name.trim()) {
-    missing.push("name");
-  }
-  if (!iconName) {
-    missing.push("icon");
-  }
-  if (missing.length > 0) {
-    return { status: "incomplete", missing };
-  }
-  return { status: "ready" };
-}
-
 export type CommitNewCategoryResult =
   | { status: "committed"; list: Category[]; category: Category }
-  | {
-      status: "incomplete";
-      missing: AddCategoryMissingField[];
-      list: Category[];
-    }
   | { status: "rejected"; reason: "empty" | "duplicate"; list: Category[] };
+
+/** Keys with a meaning of their own in the app. */
+const RESERVED_KEYS = [NEW_CATEGORY_CAT, "undefined"];
+
+/**
+ * The key is the name, unless a renamed category still holds that key for its
+ * Expenses ("Scooter", now called "Motorbike").
+ */
+function uniqueCategoryKey(list: Category[], name: string): string {
+  const isTaken = (key: string) =>
+    RESERVED_KEYS.includes(key) || list.some(({ cat }) => cat === key);
+  let key = name;
+  for (let n = 2; isTaken(key); n++) {
+    key = `${name} ${n}`;
+  }
+  return key;
+}
 
 export function commitNewCategory(
   list: Category[],
   name: string,
   iconName: string
 ): CommitNewCategoryResult {
-  const readiness = getAddCategoryReadiness(name, iconName);
-  if (readiness.status === "incomplete") {
-    return { status: "incomplete", missing: readiness.missing, list };
-  }
-
   const validation = validateCategoryName(list, name);
   if (validation.status === "rejected") {
     return { status: "rejected", reason: validation.reason, list };
   }
 
   const category: Category = {
-    cat: validation.trimmed,
+    cat: uniqueCategoryKey(list, validation.trimmed),
     catString: validation.trimmed,
     icon: iconName,
   };
@@ -140,23 +133,49 @@ export function commitNewCategory(
   };
 }
 
-export function commitCategoryRename(
+/** Changes name and icon. A category someone else just deleted is added back. */
+export function commitCategoryEdit(
   list: Category[],
-  index: number,
-  newName: string
-): CommitCategoryRenameResult {
-  const validation = validateCategoryName(list, newName, {
+  category: Category,
+  changes: { name: string; icon: string }
+): CommitCategoryEditResult {
+  const index = list.findIndex(({ cat }) => cat === category.cat);
+  const validation = validateCategoryName(list, changes.name, {
     excludeIndex: index,
   });
   if (validation.status === "rejected") {
     return { status: "rejected", reason: validation.reason, list };
   }
 
-  // Keep `cat` stable so existing Expenses still resolve this category's icon.
-  const next = list.map((category, i) =>
-    i === index ? { ...category, catString: validation.trimmed } : category
+  const current = index < 0 ? category : list[index];
+  const isRenamed = getCategoryLabel(current) !== validation.trimmed;
+  // Keep `cat` stable so existing Expenses still resolve this category.
+  const edited: Category = {
+    ...current,
+    icon: changes.icon,
+    ...(isRenamed ? { catString: validation.trimmed } : {}),
+  };
+  return {
+    status: "committed",
+    list:
+      index < 0
+        ? [...list, edited]
+        : list.map((item, i) => (i === index ? edited : item)),
+  };
+}
+
+/** True when there is nothing for "Restore default categories" to restore. */
+export function isDefaultCategoryList(list: Category[]): boolean {
+  const defaults = defaultTripCategoryList();
+  return (
+    list.length === defaults.length &&
+    list.every(
+      (category, i) =>
+        category.cat === defaults[i].cat &&
+        category.icon === defaults[i].icon &&
+        getCategoryLabel(category) === getCategoryLabel(defaults[i])
+    )
   );
-  return { status: "committed", list: next };
 }
 
 export function removeCategoryAt(
@@ -204,9 +223,19 @@ export function moveCategoryAt(
   return newTile ? [...next, newTile] : next;
 }
 
+/** `list` in the order of `ordered`; categories that are not in it go last. */
+function sortLike(list: Category[], ordered: Category[]): Category[] {
+  const position = ({ cat }: Category) => {
+    const index = ordered.findIndex((category) => category.cat === cat);
+    return index < 0 ? ordered.length : index;
+  };
+  return [...list].sort((a, b) => position(a) - position(b));
+}
+
 /**
- * Persist a reordered trip category list. On offline/error, returns the
- * previous order so the UI can revert.
+ * Saves only the new order: the categories themselves come from the trip, see
+ * changeCategoryList. On offline/error, returns the previous order so the UI
+ * can revert.
  */
 export async function persistReorderedCategoryList(
   store: CategoryListStore,
@@ -216,17 +245,31 @@ export async function persistReorderedCategoryList(
   options: { isOnline: boolean }
 ): Promise<WriteCategoryListResult> {
   const previousClean = withoutNewCategoryTile(previousList);
-  const result = await writeCategoryList(store, tripid, nextList, options);
+  const result = await changeCategoryList(
+    store,
+    tripid,
+    (current) => sortLike(current, nextList),
+    options
+  );
 
-  if (result.status === "saved") {
-    return result;
+  if (result.status === "error") {
+    return { status: "error", list: previousClean, error: result.error };
   }
 
   if (result.status === "offline") {
     return { status: "offline", list: previousClean };
   }
 
-  return { status: "error", list: previousClean, error: result.error };
+  return { status: "saved", list: result.list };
+}
+
+/**
+ * A trip without a list of its own has the defaults. The cache is no substitute:
+ * it can still hold the list of the trip that was open before.
+ */
+function tripCategoryList(remote: Category[] | null): Category[] {
+  const list = withoutNewCategoryTile(remote ?? []);
+  return list.length > 0 ? list : defaultTripCategoryList();
 }
 
 export async function readCategoryList(
@@ -243,10 +286,8 @@ export async function readCategoryList(
 
   try {
     const remote = await store.fetchRemote(tripid);
-    if (remote != null) {
-      const cleanRemote = withoutNewCategoryTile(remote);
-      const next =
-        cleanRemote.length > 0 ? cleanRemote : defaultTripCategoryList();
+    if (remote !== undefined) {
+      const next = tripCategoryList(remote);
       store.setCached(next);
       return next;
     }
@@ -276,4 +317,45 @@ export async function writeCategoryList(
   } catch (error) {
     return { status: "error", list: cleanList, error };
   }
+}
+
+/**
+ * Applies one change to the list the trip has right now, never to the copy on
+ * screen: that copy can be the defaults while the trip is still loading, or
+ * older than another Traveller's edit, and saving it would erase their
+ * categories. `change` returns null when there is nothing to save.
+ */
+export async function changeCategoryList(
+  store: CategoryListStore,
+  tripid: string,
+  change: (current: Category[]) => Category[] | null,
+  options: { isOnline: boolean }
+): Promise<ChangeCategoryListResult> {
+  const cached = withoutNewCategoryTile(store.getCached() ?? []);
+  const known = cached.length > 0 ? cached : defaultTripCategoryList();
+  if (!options.isOnline) {
+    return { status: "offline", list: known };
+  }
+
+  let remote: Category[] | null | undefined;
+  try {
+    remote = await store.fetchRemote(tripid);
+  } catch (error) {
+    return { status: "error", list: known, error };
+  }
+  if (remote === undefined) {
+    return {
+      status: "error",
+      list: known,
+      error: new Error("Could not load the trip category list"),
+    };
+  }
+
+  const current = tripCategoryList(remote);
+  const next = change(current);
+  if (next === null) {
+    return { status: "unchanged", list: current };
+  }
+  const result = await writeCategoryList(store, tripid, next, options);
+  return result.status === "saved" ? result : { ...result, list: current };
 }

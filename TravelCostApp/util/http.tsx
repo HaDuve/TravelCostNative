@@ -19,7 +19,12 @@ import { i18n } from "../i18n/i18n";
 
 import { Traveller } from "./traveler";
 import { normalizeTravellers } from "./normalize-travellers";
-import { getMMKVString, setMMKVString } from "../store/mmkv";
+import {
+  getMMKVObject,
+  getMMKVString,
+  setMMKVObject,
+  setMMKVString,
+} from "../store/mmkv";
 import { MMKV_KEY_PATTERNS } from "../store/mmkv-keys";
 import { ExpoPushToken } from "expo-notifications";
 import { getActiveTripId } from "./active-trip-id";
@@ -126,12 +131,15 @@ export const fetchServerInfo = async (): Promise<Partial<
   }
 };
 
-export async function fetchCategories(tripid: string) {
+/** null: the trip has no list of its own. undefined: it could not be loaded. */
+export async function fetchCategories(
+  tripid: string
+): Promise<Category[] | null | undefined> {
   try {
     const authToken = await getValidIdToken();
     if (!authToken) {
       console.warn("[HTTP] No valid auth token for fetchCategories");
-      return null;
+      return undefined;
     }
 
     const response = await axios.get(
@@ -758,6 +766,14 @@ export async function updateTrip(tripid: string, tripData: TripData) {
     if (typeof metadata.tripName === "string" && metadata.tripName.length > 0) {
       setMMKVString(MMKV_KEY_PATTERNS.TRIP_NAME(tripid), metadata.tripName);
     }
+    // getTripData serves this copy for the rest of the day.
+    const cachedTrip = getMMKVObject(MMKV_KEY_PATTERNS.TRIP(tripid));
+    if (cachedTrip) {
+      setMMKVObject(MMKV_KEY_PATTERNS.TRIP(tripid), {
+        ...cachedTrip,
+        ...metadata,
+      });
+    }
     return res;
   } catch (error) {
     throw new Error("error while updating trip");
@@ -1127,6 +1143,24 @@ export async function fetchTripName(tripId: string): Promise<string> {
   } catch (error) {
     safeLogError(error);
   }
+}
+
+/**
+ * Name of a trip the User was invited to; the only field readable before
+ * joining. "" is a budget without a name, null means there is no such trip.
+ * Throws when the request fails, so callers can tell that from a wrong code.
+ */
+export async function lookUpTripName(
+  tripId: string
+): Promise<string | null> {
+  const authToken = await getValidIdToken();
+  if (!authToken) throw new Error("No valid auth token");
+
+  const response = await axios.get(
+    `${BACKEND_URL}/trips/${tripId}/tripName.json?auth=${authToken}`,
+    { timeout: AXIOS_TIMOUT_LONG }
+  );
+  return typeof response.data === "string" ? response.data : null;
 }
 
 export async function touchTraveler(

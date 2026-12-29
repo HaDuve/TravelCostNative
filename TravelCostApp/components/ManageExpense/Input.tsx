@@ -8,6 +8,7 @@ import React, {
 } from "react-native";
 import { GlobalStyles } from "../../constants/styles";
 import PropTypes from "prop-types";
+import { i18n } from "../../i18n/i18n";
 import { dynamicScale } from "../../util/scalingUtil";
 
 const Input = ({
@@ -15,14 +16,17 @@ const Input = ({
   style,
   textInputConfig,
   invalid,
-  autoFocus,
+  autoFocus = false,
   inputStyle,
-  inputAccessoryViewID,
+  inputAccessoryViewID = undefined,
   placeholder = "",
   editable = true,
   selectTextOnFocus = true,
   hasCurrency = false,
 }) => {
+  // The button above iOS number pads says "Done" in every language without this.
+  // Spread, because React Native's types do not list the prop.
+  const numberPadButton = { inputAccessoryViewButtonLabel: i18n.t("done") };
   const inputStyles = [
     styles.input,
     hasCurrency && styles.hasCurrencyStyle,
@@ -39,11 +43,12 @@ const Input = ({
       </Text>
       <TextInput
         style={[inputStyles, invalid && styles.invalidInput]}
-        returnKeyLabel="Done"
+        returnKeyLabel={i18n.t("done")}
         returnKeyType="done"
         onSubmitEditing={Keyboard.dismiss}
+        {...numberPadButton}
         {...textInputConfig}
-        autoFocus={autoFocus ? autoFocus : false}
+        autoFocus={autoFocus}
         editable={editable}
         selectTextOnFocus={selectTextOnFocus}
         autoCorrect={false}

@@ -12,8 +12,12 @@ import PropTypes from "prop-types";
 import { GlobalStyles } from "../../constants/styles";
 import { isToday, toShortFormat } from "../../util/date";
 import { Ionicons } from "@expo/vector-icons";
-import { Category, getCatSymbolMMKV } from "../../util/category";
-import { useContext, useCallback, useState, useMemo, memo } from "react";
+import {
+  findCategory,
+  getCatSymbolMMKV,
+  UNKNOWN_CATEGORY_ICON,
+} from "../../util/category";
+import { useContext, useCallback, useMemo, memo } from "react";
 import { TripContext } from "../../store/trip-context";
 import { formatExpenseWithCurrency } from "../../util/string";
 import React from "react";
@@ -27,7 +31,6 @@ import {
 import { UserContext } from "../../store/user-context";
 import ExpenseCountryFlag from "./ExpenseCountryFlag";
 import { SettingsContext } from "../../store/settings-context";
-import { useEffect } from "react";
 import * as Haptics from "expo-haptics";
 import { ExpenseData } from "../../util/expense";
 import { useRef } from "react";
@@ -126,24 +129,13 @@ function ExpenseItem(props): JSX.Element {
   const amountString =
     travellerSumString ?? formatExpenseWithCurrency(amount, currency);
 
-  const [catSymbol, setCatSymbol] = useState(iconName ? iconName : "");
-  useEffect(() => {
-    async function setCatSymbolAsync() {
-      const listOfCats = catIconNames;
-      if (listOfCats) {
-        const cat: Category = listOfCats.find(({ cat }) => cat === category);
-        if (cat?.icon) {
-          setCatSymbol(cat.icon);
-          return;
-        }
-      }
-      const storedIcon = getCatSymbolMMKV(category);
-      setCatSymbol(storedIcon);
-    }
-    setCatSymbolAsync();
-    // need to disable eslint because of array in deps => rerender every tick problem
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
+  const catSymbol = useMemo(() => {
+    const listed = findCategory(category, catIconNames)?.icon;
+    if (listed) return listed;
+    const symbol = getCatSymbolMMKV(category);
+    // The category was deleted: keep the icon the Expense was saved with.
+    return symbol === UNKNOWN_CATEGORY_ICON && iconName ? iconName : symbol;
+  }, [category, catIconNames, iconName]);
 
   const sameCurrency = tripCurrency === currency;
 
@@ -208,6 +200,11 @@ function ExpenseItem(props): JSX.Element {
   const longList = islongListOrNull ? [...islongListOrNull] : null;
   longList?.push({ userName: `+${splitList?.length - 2}`, amount: 0 });
 
+  const layout = useLayoutProfile();
+  const rowLayout: ExpenseListRowLayoutTokens =
+    rowLayoutProp ?? expenseListRowLayoutTokens(layout, layoutVariant);
+  const { travellerSlot, centeredSlot } = rowLayout;
+
   const sharedList = useCallback(
     () =>
       splitList && splitList?.length > 0 ? (
@@ -245,6 +242,7 @@ function ExpenseItem(props): JSX.Element {
                   style={[
                     styles.avatar,
                     { marginBottom: dynamicScale(16, true) },
+                    travellerSlot && styles.avatarInSlot,
                     userPaid && styles.avatarPaid,
                   ]}
                 >
@@ -256,6 +254,7 @@ function ExpenseItem(props): JSX.Element {
             }}
             contentContainerStyle={[
               styles.avatarContainer,
+              travellerSlot,
               isTemplatePickerRow && styles.avatarContainerTemplatePicker,
             ]}
             keyExtractor={(item) => {
@@ -267,6 +266,7 @@ function ExpenseItem(props): JSX.Element {
         <View
           style={[
             styles.avatarContainer,
+            travellerSlot,
             isTemplatePickerRow && styles.avatarContainerTemplatePicker,
           ]}
         >
@@ -278,7 +278,13 @@ function ExpenseItem(props): JSX.Element {
           </View>
         </View>
       ),
-    [isTemplatePickerRow, longList?.length, splitList?.length, whoPaid]
+    [
+      isTemplatePickerRow,
+      longList?.length,
+      splitList?.length,
+      travellerSlot?.width,
+      whoPaid,
+    ]
   );
 
   if (typeof date === "string") date = new Date(date);
@@ -310,10 +316,6 @@ function ExpenseItem(props): JSX.Element {
     } else dateString.current = toShortFormat(date);
   }, [date, rangeId, startDate, endDate, todayString, underDayHeader]);
   configureDateString();
-
-  const layout = useLayoutProfile();
-  const rowLayout: ExpenseListRowLayoutTokens =
-    rowLayoutProp ?? expenseListRowLayoutTokens(layout, layoutVariant);
 
   // if (!id) return <></>;
   return (
@@ -349,7 +351,11 @@ function ExpenseItem(props): JSX.Element {
           ]}
         >
           <View
-            style={[styles.iconContainer, { height: constantScale(44, 0.5) }]}
+            style={[
+              styles.iconContainer,
+              { height: constantScale(44, 0.5) },
+              centeredSlot,
+            ]}
           >
             <Ionicons
               name={catSymbol}
@@ -366,7 +372,8 @@ function ExpenseItem(props): JSX.Element {
             style={[
               styles.leftItem,
               // no time line (Ranged expense day): center the description
-              !dateString.current && styles.leftItemCentered,
+              (!dateString.current || centeredSlot) && styles.leftItemCentered,
+              centeredSlot,
               isTemplatePickerRow && styles.leftItemTemplatePicker,
             ]}
           >
@@ -407,6 +414,7 @@ function ExpenseItem(props): JSX.Element {
               }
               style={[
                 styles.countryFlag,
+                centeredSlot,
                 isTemplatePickerRow && styles.countryFlagTemplatePicker,
               ]}
             >
@@ -415,6 +423,7 @@ function ExpenseItem(props): JSX.Element {
                 style={GlobalStyles.countryFlagStyle}
                 containerStyle={[
                   styles.countryFlagContainer,
+                  rowLayout.flagSlot,
                   isTemplatePickerRow && styles.countryFlagContainerTemplatePicker,
                 ]}
               />
@@ -629,6 +638,11 @@ const styles = StyleSheet.create({
         minWidth: constantScale(20, 0.5),
       },
     }),
+  },
+  // room for the shadow, which the avatar list would cut off
+  avatarInSlot: {
+    marginVertical: 4,
+    marginBottom: 4,
   },
   avatarPaid: {
     // borderWidth: 2,

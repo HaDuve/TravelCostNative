@@ -54,6 +54,10 @@ jest.mock("../../store/secure-storage", () => ({
   secureStoreSetItem: jest.fn(async () => {}),
 }));
 
+jest.mock("../../hooks/useConfirmDiscard", () => ({
+  useConfirmDiscard: () => (leave: () => void) => leave(),
+}));
+
 import { fireEvent, waitFor } from "@testing-library/react-native";
 
 import TripForm from "../../components/ManageTrip/TripForm";

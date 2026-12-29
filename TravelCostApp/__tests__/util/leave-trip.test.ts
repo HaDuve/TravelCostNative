@@ -427,7 +427,7 @@ describe("leaveTrip Active trip promotion wiring", () => {
       join(__dirname, "../../components/ManageTrip/TripForm.tsx"),
       "utf8"
     );
-    expect(src).toMatch(/activate:\s*\{/);
+    expect(src).toMatch(/activate:\s*activateDeps\(\)/);
     expect(src).toMatch(/restoreTripHistoryLocal/);
     expect(src).toMatch(/removeFromTripHistoryLocal/);
   });

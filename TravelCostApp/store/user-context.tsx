@@ -21,7 +21,8 @@ import {
   ENTITLEMENT_ID,
   isPremiumMember,
 } from "../components/Premium/PremiumConstants";
-import { fetchCategories, fetchTripHistory } from "../util/http";
+import { createCategoryListStore, readCategoryList } from "../util/category-list";
+import { fetchTripHistory } from "../util/http";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import PropTypes from "prop-types";
 import NetInfo from "@react-native-community/netinfo";
@@ -36,6 +37,7 @@ import { RangeString } from "./expenses-context";
 import Purchases from "react-native-purchases";
 import safeLogError from "../util/error";
 import set from "react-native-reanimated";
+import type { Category } from "../util/category";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "./mmkv";
 import { DEBUG_FORCE_OFFLINE } from "../confAppConstants";
 import { safelyParseJSON } from "../util/jsonParse";
@@ -83,7 +85,7 @@ export type UserContextType = {
   isPremium: boolean;
   checkPremium: () => Promise<boolean>;
   loadCatListFromAsyncInCtx: (tripid: string) => void;
-  catIconNames: string[];
+  catIconNames: Category[];
   loadLastCurrencyCountryFromAsync: () => void;
   setIsShowingGraph: (bool: boolean) => void;
   isShowingGraph: boolean;
@@ -262,12 +264,12 @@ function UserContextProvider({ children }) {
       _loadCatListFromMMKV();
       return;
     }
-    try {
-      const catList = await fetchCategories(tripid);
-      setCatIconNames(catList);
-    } catch (error) {
-      _loadCatListFromMMKV();
-    }
+    // Also caches the list: names and icons of Expenses are read from there, see
+    // getCatLocalized.
+    const catList = await readCategoryList(createCategoryListStore(), tripid, {
+      isOnline: true,
+    });
+    setCatIconNames(catList);
   }
 
   function setPeriodString(periodName: string) {

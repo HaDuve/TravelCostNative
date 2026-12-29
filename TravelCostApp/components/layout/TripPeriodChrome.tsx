@@ -121,7 +121,7 @@ function TripPeriodChrome({
           <ExpensesSummary
             expenses={expenses}
             periodName={periodValue}
-            style={summaryStyle}
+            style={[summaryStyle, tokens.summaryCard]}
           />
         ) : null}
       </View>

@@ -56,6 +56,7 @@ import JoinTrip from "./screens/JoinTrip";
 import ShareTripButton from "./components/ProfileOutput/ShareTrip";
 import OverviewScreen from "./screens/OverviewScreen";
 import CategoryPickScreen from "./screens/CategoryPickScreen";
+import CategoryEditorScreen from "./screens/CategoryEditorScreen";
 import SplitSummaryScreen from "./screens/SplitSummaryScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import {
@@ -232,6 +233,14 @@ function AuthenticatedStack() {
           <Stack.Screen
             name="ManageCategory"
             component={ManageCategoryScreen}
+            options={{
+              headerShown: false,
+              presentation: "modal",
+            }}
+          />
+          <Stack.Screen
+            name="CategoryEditor"
+            component={CategoryEditorScreen}
             options={{
               headerShown: false,
               presentation: "modal",

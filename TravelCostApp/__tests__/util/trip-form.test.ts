@@ -1,12 +1,115 @@
 import {
   buildTripFormSubmitData,
+  countTripFormDays,
+  findTripFormProblem,
   hasOptionalTripFormValues,
   resolveTripFormMode,
   shouldConfirmCurrencyChange,
+  suggestTripFormAmount,
+  tripToFormValues,
 } from "../../util/trip-form";
 import { resolvePeriodStartDate } from "../../util/budget";
 
 describe("trip-form", () => {
+  describe("tripToFormValues", () => {
+    it("shows amounts that are not set as empty fields", () => {
+      const values = tripToFormValues(
+        { tripName: "Home", totalBudget: "0", dailyBudget: "9007199254740991" },
+        "USD"
+      );
+
+      expect(values).toMatchObject({
+        tripName: "Home",
+        tripCurrency: "USD",
+        totalBudget: "",
+        dailyBudget: "",
+        isDynamicDailyBudget: false,
+      });
+    });
+  });
+
+  describe("suggestTripFormAmount", () => {
+    const values = tripToFormValues(
+      { startDate: "2026-01-01", endDate: "2026-01-10" },
+      "EUR"
+    );
+
+    it("counts the first and the last day", () => {
+      expect(countTripFormDays(values)).toBe(10);
+      expect(countTripFormDays({ startDate: "", endDate: "" })).toBeNull();
+    });
+
+    it("works out one budget from the other over the trip's days", () => {
+      expect(
+        suggestTripFormAmount("totalBudget", { ...values, dailyBudget: "50" })
+      ).toBe("500");
+      expect(
+        suggestTripFormAmount("dailyBudget", { ...values, totalBudget: "100" })
+      ).toBe("10");
+    });
+
+    it("suggests nothing without dates, an amount, or a difference", () => {
+      expect(
+        suggestTripFormAmount("dailyBudget", {
+          ...values,
+          startDate: "",
+          totalBudget: "100",
+        })
+      ).toBeNull();
+      expect(suggestTripFormAmount("dailyBudget", values)).toBeNull();
+      expect(
+        suggestTripFormAmount("dailyBudget", {
+          ...values,
+          totalBudget: "100",
+          dailyBudget: "10.00",
+        })
+      ).toBeNull();
+    });
+  });
+
+  describe("findTripFormProblem", () => {
+    const trip = {
+      tripName: "Japan",
+      tripCurrency: "EUR",
+      totalBudget: "1000",
+      dailyBudget: "50",
+    };
+
+    it("accepts a trip without budgets and a total that equals one day", () => {
+      expect(findTripFormProblem(trip)).toBeNull();
+      expect(
+        findTripFormProblem({ ...trip, totalBudget: "0", dailyBudget: "0" })
+      ).toBeNull();
+      expect(findTripFormProblem({ ...trip, totalBudget: "50" })).toBeNull();
+    });
+
+    it.each([
+      [{ tripName: "  " }, ["tripName"], "enterNameAlert"],
+      [{ totalBudget: "abc" }, ["totalBudget"], "enterTotalBudgetNumber"],
+      [
+        { totalBudget: "10" },
+        ["totalBudget", "dailyBudget"],
+        "enterBudgetAlert",
+      ],
+      [
+        { isDynamicDailyBudget: true, totalBudget: "0" },
+        ["totalBudget"],
+        "enterTotalBudgetNumber",
+      ],
+      [
+        { isDynamicDailyBudget: true },
+        ["endDate"],
+        "tripFormDynamicNeedsDates",
+      ],
+      [{ tripCurrency: "" }, ["tripCurrency"], "selectCurrencyAlert"],
+    ])("names the field to correct for %j", (changed, fields, messageKey) => {
+      expect(findTripFormProblem({ ...trip, ...changed })).toEqual({
+        fields,
+        messageKey,
+      });
+    });
+  });
+
   describe("resolveTripFormMode", () => {
     it("uses explicit promote / addAnother / edit modes", () => {
       expect(resolveTripFormMode({ mode: "promote", tripId: "t1" })).toBe(

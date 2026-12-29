@@ -410,6 +410,18 @@ export function findMostDuplicatedDescriptionExpenses(
   }
 }
 
+/** Keeps a trip's complete ledger as today's copy for getAllExpensesData. */
+export function cacheAllExpensesData(tripid: string, expenses: ExpenseData[]) {
+  setMMKVString(
+    MMKV_KEY_PATTERNS.LAST_UPDATE_ISO_ALL_EXPENSES_TRIP(tripid),
+    new Date().toISOString()
+  );
+  setMMKVObject(
+    MMKV_KEY_PATTERNS.LAST_UPDATE_ALL_EXPENSES_TRIP(tripid),
+    expenses
+  );
+}
+
 export async function getAllExpensesData(tripid: string) {
   const lastCacheUpdateExpenses = getMMKVString(
     MMKV_KEY_PATTERNS.LAST_UPDATE_ISO_ALL_EXPENSES_TRIP(tripid)
@@ -427,16 +439,6 @@ export async function getAllExpensesData(tripid: string) {
     : // Full list: a delta here would be cached as the day's complete ledger.
       await getAllExpenses(tripid, undefined, false);
   const expenses = rawExpenses.map(normalizeExpensePaidBack);
-  if (!lastUpdateWasToday) {
-    // update cache
-    setMMKVString(
-      MMKV_KEY_PATTERNS.LAST_UPDATE_ISO_ALL_EXPENSES_TRIP(tripid),
-      new Date().toISOString()
-    );
-    setMMKVObject(
-      MMKV_KEY_PATTERNS.LAST_UPDATE_ALL_EXPENSES_TRIP(tripid),
-      expenses
-    );
-  }
+  if (!lastUpdateWasToday) cacheAllExpensesData(tripid, expenses);
   return expenses;
 }

@@ -31,7 +31,7 @@ import {
 import { ExpensesContext } from "../store/expenses-context";
 import { TripContext } from "../store/trip-context";
 import { travellerUserNames } from "../util/normalize-travellers";
-import { DEFAULTCATEGORIES } from "../util/category";
+import { getCategoryLabel, getTripCategories } from "../util/category";
 import safeLogError from "../util/error";
 import { ExpenseData } from "../util/expense";
 import { formatExpenseWithCurrency } from "../util/string";
@@ -102,8 +102,14 @@ const FinderScreen = () => {
 
   const expenses = expCtx.expenses;
   const filteredExpenses = useMemo(
-    () =>
-      expenses.filter((expense: ExpenseData) => {
+    () => {
+      const categoryNames = new Map(
+        getTripCategories().map((category) => [
+          category.cat,
+          getCategoryLabel(category).toLowerCase(),
+        ])
+      );
+      return expenses.filter((expense: ExpenseData) => {
         function isSearchFilter(_searchQuery: string) {
           const expenseDate = expense.startDate;
           const expenseDateIsSameDay =
@@ -126,6 +132,9 @@ const FinderScreen = () => {
           const expenseCategoryIsInSearchQuery2 = expense.categoryString
             ?.toLowerCase()
             .includes(_searchQuery?.toLowerCase());
+          const expenseCategoryNameIsInSearchQuery = categoryNames
+            .get(expense.category)
+            ?.includes(_searchQuery?.toLowerCase());
           const expenseCurrencyIsInSearchQuery = expense.currency
             ?.toLowerCase()
             .includes(_searchQuery?.toLowerCase());
@@ -147,6 +156,7 @@ const FinderScreen = () => {
               expenseDescriptionIsInSearchQuery ||
               expenseCategoryIsInSearchQuery ||
               expenseCategoryIsInSearchQuery2 ||
+              expenseCategoryNameIsInSearchQuery ||
               expenseCurrencyIsInSearchQuery ||
               expenseCountryIsInSearchQuery ||
               expenseTravellerIsInSearchQuery)
@@ -164,7 +174,8 @@ const FinderScreen = () => {
           }
         }
         return isFiltered;
-      }),
+      });
+    },
     [
       expenses.length,
       checkedDate,
@@ -259,9 +270,7 @@ const FinderScreen = () => {
   const suggestionData: string[] = last500Daysexpenses.map(
     (expense) => expense.description
   );
-  const cats = DEFAULTCATEGORIES.map((cat) => {
-    if (cat.cat !== "newCat") return cat.catString;
-  });
+  const cats = getTripCategories().map(getCategoryLabel);
   const travellerNames = travellerUserNames(tripCtx.travellers ?? []);
 
   const suggestions = searchQuery

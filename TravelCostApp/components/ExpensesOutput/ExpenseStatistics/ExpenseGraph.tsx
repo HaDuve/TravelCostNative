@@ -19,10 +19,8 @@ import { i18n } from "../../../i18n/i18n";
 import Animated, { FadeInRight, FadeOutLeft } from "react-native-reanimated";
 import PropTypes from "prop-types";
 import { isForeground } from "../../../util/appState";
-import {
-  MAX_JS_NUMBER,
-  PRELOADED_DATA_POINTS,
-} from "../../../confAppConstants";
+import { PRELOADED_DATA_POINTS } from "../../../confAppConstants";
+import { getPeriodBudget } from "../../../util/budget-free";
 import { toExpenseNavigationDtos } from "../../../util/expense-navigation-dto";
 import { SettingsContext } from "../../../store/settings-context";
 import { getExpensesSumPeriod } from "../../../util/expense";
@@ -31,6 +29,7 @@ import { OrientationContext } from "../../../store/orientation-context";
 import { useLayoutProfile } from "../../../store/layout-context";
 import { usesLandscapeStatisticsRow } from "../../../util/layout";
 import { shadowRegressionStyles } from "../../../styles/shadow-regression-styles";
+import { statisticsCardTokens } from "../../../styles/statistics-card-tokens";
 
 const ExpenseGraph = ({
   periodName,
@@ -43,6 +42,8 @@ const ExpenseGraph = ({
   const { isPortrait } = useContext(OrientationContext);
   const layout = useLayoutProfile();
   const useSideBySideGraph = usesLandscapeStatisticsRow(layout, isPortrait);
+  const tabletCards = useMemo(() => statisticsCardTokens(layout), [layout]);
+  const rowOffset = tabletCards?.periodCardOffset ?? dynamicScale(52, true);
 
   const expenseCtx = useContext(ExpensesContext);
   const { settings } = useContext(SettingsContext);
@@ -66,7 +67,7 @@ const ExpenseGraph = ({
     const lastWeeks = PRELOADED_DATA_POINTS + longerPeriodNum;
     const lastMonths = PRELOADED_DATA_POINTS + longerPeriodNum;
     const lastYears = PRELOADED_DATA_POINTS + longerPeriodNum;
-    const totalBudgetNumber = Number(totalBudget) ?? MAX_JS_NUMBER;
+    const trip = { dailyBudget, totalBudget };
 
     let xAxis = "";
     let yAxis = "";
@@ -129,6 +130,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -168,7 +170,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>{dayString}</Text>
                 <Text style={[styles.text1, colorCoding]}>
@@ -188,8 +190,7 @@ const ExpenseGraph = ({
           const { firstDay, lastDay, weeklyExpenses } =
             expenseCtx.getWeeklyExpenses(i);
           const expensesSum = getExpensesSumPeriod(weeklyExpenses, hideSpecial);
-          let weeklyBudget = Number(dailyBudget) * 7;
-          if (weeklyBudget > totalBudgetNumber) weeklyBudget = totalBudgetNumber;
+          const weeklyBudget = getPeriodBudget(trip, "week");
           const formattedDay = toDayMonthString(firstDay);
           const formattedSum = formatExpenseWithCurrency(
             expensesSum,
@@ -243,6 +244,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -281,7 +283,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>{weekString}</Text>
                 <Text style={[styles.text1, colorCoding]}>
@@ -301,9 +303,7 @@ const ExpenseGraph = ({
           const { firstDay, lastDay, monthlyExpenses } =
             expenseCtx.getMonthlyExpenses(i);
           const expensesSum = getExpensesSumPeriod(monthlyExpenses, hideSpecial);
-          let monthlyBudget = Number(dailyBudget) * 30;
-          if (monthlyBudget > totalBudgetNumber)
-            monthlyBudget = totalBudgetNumber;
+          const monthlyBudget = getPeriodBudget(trip, "month");
           const formattedDay = toDayMonthString(firstDay);
           const formattedSum = formatExpenseWithCurrency(
             expensesSum,
@@ -332,6 +332,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -370,7 +371,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>
                   {month} {item.firstDay.getFullYear()}
@@ -394,9 +395,7 @@ const ExpenseGraph = ({
           const { firstDay, lastDay, yearlyExpenses } =
             expenseCtx.getYearlyExpenses(i);
           const expensesSum = getExpensesSumPeriod(yearlyExpenses, hideSpecial);
-          let yearlyBudget = Number(dailyBudget) * 365;
-          if (yearlyBudget > totalBudgetNumber)
-            yearlyBudget = totalBudgetNumber;
+          const yearlyBudget = getPeriodBudget(trip, "year");
           const formattedDay = toDayMonthString(firstDay);
           const formattedSum = formatExpenseWithCurrency(
             expensesSum,
@@ -425,6 +424,7 @@ const ExpenseGraph = ({
             <Pressable
               style={({ pressed }) => [
                 styles.categoryCard,
+                tabletCards?.periodCard,
                 pressed && GlobalStyles.pressedWithShadow,
               ]}
               onLongPress={() => {
@@ -463,7 +463,7 @@ const ExpenseGraph = ({
               <Animated.View
                 entering={FadeInRight}
                 exiting={FadeOutLeft}
-                style={styles.itemContainer}
+                style={[styles.itemContainer, tabletCards?.periodCardContent]}
               >
                 <Text style={styles.text1}>{yearString}</Text>
                 <Text style={[styles.text1, colorCoding]}>
@@ -488,6 +488,7 @@ const ExpenseGraph = ({
     navigation,
     periodName,
     startingPoint,
+    tabletCards,
     totalBudget,
     tripCurrency,
   ]);
@@ -533,6 +534,7 @@ const ExpenseGraph = ({
               style={[
                 styles.graphContainer,
                 useSideBySideGraph && styles.landscapeGraphContainer,
+                tabletCards?.barChart,
               ]}
             >
               {!useSideBySideGraph && (
@@ -557,8 +559,8 @@ const ExpenseGraph = ({
           maxToRenderPerBatch={20}
           // windowSize={7}
           getItemLayout={(data, index) => ({
-            length: dynamicScale(52, true),
-            offset: dynamicScale(52, true) * index,
+            length: rowOffset,
+            offset: rowOffset * index,
             index,
           })}
         ></Animated.FlatList>

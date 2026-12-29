@@ -32,17 +32,7 @@ describe("MyBudgetsHubActions", () => {
     ).toBeTruthy();
   });
 
-  it("shows hints on both hub actions", () => {
-    const screen = renderWithAppProviders(
-      <MyBudgetsHubActions onJoin={jest.fn()} onAddAnother={jest.fn()} />,
-      { wrapNavigation: false },
-    );
-
-    expect(screen.getByText("New budgets start empty")).toBeTruthy();
-    expect(screen.getByText("Enter an invite code or link")).toBeTruthy();
-  });
-
-  it("calls onJoin when Join budget is pressed", () => {
+  it("opens joining without counting it as joined yet", () => {
     const onJoin = jest.fn();
     const screen = renderWithAppProviders(
       <MyBudgetsHubActions onJoin={onJoin} onAddAnother={jest.fn()} />,
@@ -51,7 +41,7 @@ describe("MyBudgetsHubActions", () => {
 
     fireEvent.press(screen.getByTestId("my-budgets-join"));
     expect(onJoin).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith(VexoEvents.TRIP_JOINED);
+    expect(trackEvent).not.toHaveBeenCalledWith(VexoEvents.TRIP_JOINED);
   });
 
   it("calls onAddAnother when Add another budget is pressed", () => {

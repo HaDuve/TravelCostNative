@@ -364,7 +364,9 @@ function RecentExpenses({ navigation }) {
           colors={[GlobalStyles.colors.textColor]}
           style={{
             backgroundColor: "transparent",
-            marginBottom: dynamicScale(-12, true),
+            // pulls the list up on phones; its toolbar's top margin makes up
+            // for it. A tablet header is too short for that shift.
+            marginBottom: isTablet ? 0 : dynamicScale(-12, true),
           }}
           onRefresh={async () => {
             await onRefresh();

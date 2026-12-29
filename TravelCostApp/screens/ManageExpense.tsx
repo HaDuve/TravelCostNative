@@ -35,7 +35,6 @@ import { NetworkContext } from "../store/network-context";
 import { Toast } from "react-native-toast-message/lib/src/Toast";
 import * as Haptics from "expo-haptics";
 import { clearExpenseDraft } from "../store/mmkv";
-import { formatExpenseWithCurrency } from "../util/string";
 import { isSameDay } from "../util/dateTime";
 import safeLogError from "../util/error";
 import LoadingOverlay from "../components/UI/LoadingOverlay";
@@ -44,6 +43,7 @@ import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
 import { dynamicScale } from "../util/scalingUtil";
 import { notifyTravelersAfterRangedSync } from "../util/notify-travelers-after-ranged-sync";
 import { VexoEvents } from "../util/vexo-constants";
+import { confirmDeleteExpense } from "../util/confirm-delete-expense";
 
 interface ManageExpenseProps {
   route: {
@@ -151,75 +151,15 @@ const ManageExpense = ({ route, navigation }: ManageExpenseProps) => {
       }
     }
 
-    // start of function deleteExpenseHandler
-    Alert.alert(i18n.t("sure"), i18n.t("sureExt"), [
-      // The "No" button
-      // Does nothing but dismiss the dialog when tapped
-      {
-        text: i18n.t("no"),
+    confirmDeleteExpense({
+      description: selectedExpense?.description,
+      rangeId: selectedExpense?.rangeId,
+      onDeleteOne: async () => {
+        navigation.popToTop();
+        await deleteExp();
       },
-      // The "Yes" button
-      {
-        text: i18n.t("yes"),
-        onPress: async () => {
-          if (selectedExpense?.rangeId) {
-            // do you want to delete one or all expenses with this rangeId?
-            Alert.alert(
-              `Delete grouped range expenses?`,
-              `This will delete all entries that belong to ${
-                selectedExpense?.description
-              } for ${formatExpenseWithCurrency(
-                Number(selectedExpense?.calcAmount),
-                selectedExpense?.currency
-              )}!`,
-              [
-                //i18n.t("deleteAllExpenses"), i18n.t("deleteAllExpensesExt")
-                // The "No" button
-                // Does nothing but dismiss the dialog when tapped
-                {
-                  text: i18n.t("no"),
-                  onPress: async () => {
-                    try {
-                      navigation?.popToTop();
-                      await deleteUserExpenses({
-                        tripid,
-                        targets: [
-                          {
-                            tripid,
-                            uid: uid,
-                            id: editedExpenseId,
-                          },
-                        ],
-                        isOnline,
-                        expenseCtx,
-                        history: splitHistory,
-                      });
-                    } catch (error) {
-                      Toast.show({
-                        text1: i18n.t("error"),
-                        text2: i18n.t("error2"),
-                        type: "error",
-                      });
-                    }
-                  },
-                },
-                // The "Yes" button
-                {
-                  text: i18n.t("yes"),
-                  onPress: async () => {
-                    await deleteAllExpenses();
-                    return;
-                  },
-                },
-              ]
-            );
-          } else {
-            navigation.popToTop();
-            await deleteExp();
-          }
-        },
-      },
-    ]);
+      onDeleteRange: deleteAllExpenses,
+    });
   }
 
   function cancelHandler() {

@@ -6,14 +6,15 @@ import PropTypes from "prop-types";
 import { dynamicScale } from "../../util/scalingUtil";
 
 const InfoButton = ({
-  containerStyle,
+  containerStyle = undefined,
   onPress,
-  testID,
-  accessibilityLabel,
+  testID = undefined,
+  accessibilityLabel = undefined,
 }) => {
   return (
     <Pressable
       style={[styles.container, containerStyle]}
+      hitSlop={12}
       onPress={onPress}
       testID={testID}
       accessibilityLabel={accessibilityLabel}

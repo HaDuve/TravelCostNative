@@ -38,18 +38,20 @@ describe("ExpenseTemplatePickerModal", () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a single confirm row without chevron in the help modal", () => {
+  it("closes the help modal with the X and draws no footer row", () => {
+    const onClose = jest.fn();
     const screen = renderWithAppProviders(
-      <ExpenseTemplateHelpModal isVisible onClose={jest.fn()} />,
+      <ExpenseTemplateHelpModal isVisible onClose={onClose} />,
       { wrapNavigation: false }
     );
 
     expect(screen.getByTestId("expense-template-help-modal")).toBeTruthy();
-    expect(screen.getByText(i18n.t("confirm"))).toBeTruthy();
-    expect(screen.queryByText("›")).toBeNull();
+    expect(screen.queryByTestId("action-row-stack")).toBeNull();
+    fireEvent.press(screen.getByTestId("info-modal-close"));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("shows header cancel row without chevron", () => {
+  it("shows the title with an X and no cancel row", () => {
     const templates = [makeExpense({ id: "e-1", description: "Coffee shop" })];
 
     const screen = renderWithAppProviders(
@@ -64,7 +66,8 @@ describe("ExpenseTemplatePickerModal", () => {
       { wrapNavigation: false }
     );
 
+    expect(screen.getByText(i18n.t("templateExpenses"))).toBeTruthy();
     expect(screen.getByTestId("expense-template-picker-close")).toBeTruthy();
-    expect(screen.queryByText("›")).toBeNull();
+    expect(screen.queryByText(i18n.t("cancel"))).toBeNull();
   });
 });

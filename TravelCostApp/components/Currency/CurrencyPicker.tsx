@@ -10,7 +10,9 @@ import { i18n } from "../../i18n/i18n";
 import * as Localization from "expo-localization";
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
+import { pickerModalProps } from "../UI/picker-modal";
 import { getCurrencySymbol } from "../../util/currencySymbol";
+import { dynamicScale } from "../../util/scalingUtil";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { ExpensesContext } from "../../store/expenses-context";
@@ -35,7 +37,11 @@ const CurrencyPicker = ({
   onChangeValue,
   placeholder,
   valid = true,
+  isPlain = false,
 }) => {
+  const surfaceColor = isPlain
+    ? GlobalStyles.colors.backgroundColor
+    : GlobalStyles.colors.gray500;
   const expCtx = useContext(ExpensesContext);
   const userCtx = useContext(UserContext);
 
@@ -100,13 +106,15 @@ const CurrencyPicker = ({
   }, [memoizedItems]);
 
   return (
-    <View style={styles.container}>
+    <View style={isPlain ? undefined : styles.container}>
       <DropDownPicker
         open={open}
         value={countryValue}
         items={items}
-        searchable={true}
         listMode="MODAL"
+        {...pickerModalProps({
+          searchPlaceholder: i18n.t("currencySearchPlaceholder"),
+        })}
         setOpen={setOpen}
         autoScroll
         onOpen={() => {
@@ -125,32 +133,31 @@ const CurrencyPicker = ({
           }
         }}
         onChangeValue={onChangeValue}
-        modalContentContainerStyle={{
-          backgroundColor: GlobalStyles.colors.backgroundColor,
-        }}
-        modalProps={{
-          animationType: "slide",
-        }}
         setValue={setCountryValue}
         setItems={setItems}
         placeholder={placeholder ? placeholder : i18n.t("currencyLabel")}
         containerStyle={{
-          backgroundColor: GlobalStyles.colors.gray500,
-          marginHorizontal: "1%",
-          paddingHorizontal: "1%",
-          paddingRight: "2%",
+          backgroundColor: surfaceColor,
+          ...(!isPlain && {
+            marginHorizontal: "1%",
+            paddingHorizontal: "1%",
+            paddingRight: "2%",
+          }),
         }}
         style={{
-          paddingLeft: "-20%",
+          ...(isPlain ? { paddingHorizontal: 0 } : { paddingLeft: "-20%" }),
           borderRadius: 0,
           borderWidth: 0,
           borderBottomWidth: 1,
           backgroundColor: valid
-            ? GlobalStyles.colors.gray500
+            ? surfaceColor
             : GlobalStyles.colors.error50,
           borderColor: GlobalStyles.colors.gray700,
         }}
-        textStyle={{ color: GlobalStyles.colors.textColor }}
+        textStyle={{
+          color: GlobalStyles.colors.textColor,
+          ...(isPlain && { fontSize: dynamicScale(18, false, 0.5) }),
+        }}
       />
     </View>
   );
@@ -164,6 +171,8 @@ CurrencyPicker.propTypes = {
   onChangeValue: PropTypes.func.isRequired,
   placeholder: PropTypes.string,
   valid: PropTypes.bool,
+  /** Lines up with plain inputs instead of sitting in a gray card. */
+  isPlain: PropTypes.bool,
 };
 
 const styles = StyleSheet.create({

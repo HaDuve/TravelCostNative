@@ -442,9 +442,12 @@ const SplitSummaryScreen = ({ navigation }) => {
 
   const splitSummaryContent = (
     <Animated.View
+      testID="split-summary-card"
       style={[
         shadowRegressionStyles.splitSummaryCard,
         styles.cardContainer,
+        // the content frame already sets the side margin on tablets
+        layout.breakpoint !== "narrow" && styles.cardInFrame,
         !isPortrait && styles.row,
       ]}
     >
@@ -586,6 +589,9 @@ const styles = StyleSheet.create({
         minWidth: dynamicScale(300),
       },
     }),
+  },
+  cardInFrame: {
+    marginHorizontal: 0,
   },
   cardContent: {
     flex: 1,

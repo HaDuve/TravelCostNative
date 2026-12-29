@@ -12,7 +12,7 @@ import { safelyParseJSON } from "../../util/jsonParse";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import InfoButton from "./InfoButton";
-import SettingsInfoModal from "./SettingsInfoModal";
+import InfoModal from "./InfoModal";
 
 const SETTINGS_INFO_CONTENT = {
   trafficLightBudgetColors: {
@@ -211,7 +211,7 @@ const SettingsSection = ({ multiTraveller }) => {
         labelStyle={{}}
         infoButton={infoButtonFor("trafficLightBudgetColors")}
       />
-      <SettingsInfoModal
+      <InfoModal
         isVisible={activeInfoKey !== null}
         title={activeInfo ? i18n.t(activeInfo.titleKey) : ""}
         text={activeInfo ? i18n.t(activeInfo.textKey) : ""}

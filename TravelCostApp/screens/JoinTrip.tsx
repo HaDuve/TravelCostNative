@@ -1,167 +1,126 @@
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
+  AccessibilityInfo,
+  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  View,
+  TextInput,
+  useWindowDimensions,
 } from "react-native";
-import { useHeaderHeight } from "@react-navigation/elements";
-
-import { useCallback, useContext, useEffect, useState } from "react";
-import {
-  applyJoinImplicitDefaultCleanup,
-  resolveJoinImplicitDefaultDecision,
-} from "../util/join-implicit-default";
-import {
-  ensureTripMembership,
-  fetchTrip,
-  fetchTripName,
-  getAllExpenses,
-  storeTripHistory,
-  updateUser,
-  updateTripHistory,
-  putTravelerInTrip,
-  getTravellers,
-  updateTrip,
-  deleteTrip,
-} from "../util/http";
-import { UserContext } from "../store/user-context";
-import { AuthContext } from "../store/auth-context";
-import { TripContext } from "../store/trip-context";
-import { GlobalStyles } from "../constants/styles";
-import Input from "../components/Auth/Input";
-import { i18n } from "../i18n/i18n";
-import { ExpensesContext } from "../store/expenses-context";
-import React from "react";
-import ActionRow from "../components/UI/ActionRow";
-import ActionRowStack from "../components/UI/ActionRowStack";
 import PropTypes from "prop-types";
-import { ActivityIndicator } from "react-native-paper";
-
-import BackButton from "../components/UI/BackButton";
-import { NetworkContext } from "../store/network-context";
 import uniqBy from "lodash.uniqby";
+import Toast from "react-native-toast-message";
+
+import FormFooter from "../components/UI/FormFooter";
+import ModalForm from "../components/UI/ModalForm";
+import ModalScreenHeader from "../components/UI/ModalScreenHeader";
+import { GlobalStyles } from "../constants/styles";
+import { i18n } from "../i18n/i18n";
+import { AuthContext } from "../store/auth-context";
+import { ExpensesContext } from "../store/expenses-context";
+import { MMKV_KEYS, setMMKVObject } from "../store/mmkv";
+import { NetworkContext } from "../store/network-context";
 import {
   secureStoreGetItem,
   secureStoreSetItem,
 } from "../store/secure-storage";
-import { MMKV_KEYS, setMMKVObject } from "../store/mmkv";
+import { TripContext } from "../store/trip-context";
+import { UserContext } from "../store/user-context";
+import { activateTrip } from "../util/activate-trip";
 import safeLogError from "../util/error";
 import {
-  isConnectionFastEnough,
-  isConnectionFastEnoughAsBool,
-} from "../util/connectionSpeed";
-import { sleep } from "../util/appState";
-import { dynamicScale } from "../util/scalingUtil";
-import { trackEvent } from "../util/vexo-tracking";
+  deleteTrip,
+  ensureTripMembership,
+  fetchTrip,
+  getAllExpenses,
+  getTravellers,
+  lookUpTripName,
+  putTravelerInTrip,
+  storeTripHistory,
+  updateTrip,
+  updateTripHistory,
+  updateUser,
+} from "../util/http";
+import {
+  applyJoinImplicitDefaultCleanup,
+  resolveJoinImplicitDefaultDecision,
+} from "../util/join-implicit-default";
+import { layoutFor } from "../util/layout";
+import { parseInviteTripId } from "../util/trip-invite";
 import { VexoEvents } from "../util/vexo-constants";
-import { activateTrip } from "../util/activate-trip";
+import { trackEvent } from "../util/vexo-tracking";
 
-const JoinTrip = ({ navigation, route }) => {
-  // join Trips via route params (route.params.id -> tripid)
-  // or with an invitation link (Input -> joinTripid)
+interface JoinTripProps {
+  route: { params?: { id?: string } };
+  navigation: any;
+}
 
+type InvitedTrip = { tripid: string; tripName: string };
+
+/**
+ * Join a Trip from an invite: paste it, see which budget it is, join.
+ * A join link (route.params.id) skips the pasting.
+ */
+const JoinTrip = ({ navigation, route }: JoinTripProps) => {
+  const linkedTripId = route.params?.id;
+  const layout = layoutFor(useWindowDimensions());
   const userCtx = useContext(UserContext);
-  const authCtx = useContext(AuthContext);
+  const { uid } = useContext(AuthContext);
   const tripCtx = useContext(TripContext);
-  const netCtx = useContext(NetworkContext);
-  const isConnected = netCtx.isConnected && netCtx.strongConnection;
+  const { isConnected } = useContext(NetworkContext);
   const expenseCtx = useContext(ExpensesContext);
-  const uid = authCtx.uid;
-  let tripid = route.params ? route.params.id : "";
-  const [clickedOnLink, setClickedOnLink] = useState(tripid ? true : false);
-  const [joinTripid, setJoinTripid] = useState("");
-  const [tripName, setTripName] = useState("");
-  const [freshLink, setFreshLink] = useState(true);
-  const [isFetching, setIsFetching] = useState(false);
 
-  const getTrip = useCallback(
-    async (tripID: string) => {
-      setIsFetching(true);
-      if (!(await isConnectionFastEnoughAsBool())) {
-        await sleep(3000);
-        if (!(await isConnectionFastEnoughAsBool())) {
-          Alert.alert(i18n.t("noConnection"), i18n.t("checkConnectionError"));
-          return;
-        }
+  const [invite, setInvite] = useState(linkedTripId ?? "");
+  const [invitedTrip, setInvitedTrip] = useState<InvitedTrip | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(!!linkedTripId);
+
+  const showError = useCallback((message: string) => {
+    setError(message);
+    AccessibilityInfo.announceForAccessibility(message);
+  }, []);
+
+  const findTrip = useCallback(
+    async (text: string) => {
+      const tripid = parseInviteTripId(text);
+      if (!tripid) {
+        showError(i18n.t("joinInviteInvalid"));
+        return;
       }
-      if (!tripID) return;
-      setFreshLink(false);
-      let tripName = "";
+      setError(null);
+      setIsBusy(true);
       try {
-        // Before joining, only the trip name is readable (database rules).
-        tripName = await fetchTripName(tripID);
-        if (!tripName) throw new Error("trip not found");
-        setTripName(tripName);
-        setClickedOnLink(true);
-      } catch (e) {
-        Alert.alert(
-          i18n.t("noTrip"),
-          i18n.t("tryAgain") +
-            "\nid: " +
-            tripID +
-            "\nname:" +
-            tripName +
-            "\n" +
-            e,
-          [
-            {
-              style: "cancel",
-              text: i18n.t("cancel"),
-              onPress: () => {
-                navigation.popToTop();
-              },
-            },
-            {
-              // try again button
-              text: "Try Again", //i18n.t("tryAgain"),
-              onPress: async () => {
-                await getTrip(tripid);
-              },
-            },
-          ]
-        );
+        const tripName = await lookUpTripName(tripid);
+        if (tripName === null) showError(i18n.t("joinInviteNotFound"));
+        else setInvitedTrip({ tripid, tripName });
+      } catch (lookupError) {
+        safeLogError(lookupError);
+        showError(i18n.t("checkConnectionError"));
       }
-      setIsFetching(false);
+      setIsBusy(false);
     },
-    [tripid]
+    [showError]
   );
 
   useEffect(() => {
-    async function getTripFromLink() {
-      if (await isConnectionFastEnough()) {
-        await getTrip(tripid);
-      }
-    }
-    if (clickedOnLink) getTripFromLink();
-  }, [clickedOnLink, getTrip, tripid]);
+    if (linkedTripId) void findTrip(linkedTripId);
+  }, [findTrip, linkedTripId]);
 
-  async function joinHandler(join: boolean) {
+  async function joinTrip({ tripid, tripName }: InvitedTrip) {
     if (!isConnected) {
-      Alert.alert(i18n.t("noConnection"), i18n.t("checkConnectionError"));
-      return;
-    }
-    // either we press the confirm or the cancel button (join=true/false)
-    if (!join) {
-      navigation.pop();
+      showError(i18n.t("checkConnectionError"));
       return;
     }
 
-    // Track trip join
-    trackEvent(VexoEvents.TRIP_JOINED, {
-      tripId: joinTripid || tripid,
-      tripName: tripName,
-    });
+    const previousActiveTripId = tripCtx.tripid;
+    const previousWasImplicit = tripCtx.isImplicitDefault === true;
+    const previousExpenseCount = expenseCtx.expenses?.length ?? 0;
+    let tripHistory = userCtx.tripHistory ?? [];
 
-    setIsFetching(true);
+    setError(null);
+    setIsBusy(true);
     try {
-      const previousActiveTripId = tripCtx.tripid;
-      const previousWasImplicit = tripCtx.isImplicitDefault === true;
-      const previousExpenseCount = expenseCtx.expenses?.length ?? 0;
-
-      tripid = joinTripid || tripid;
-
       // Membership grants read access to the trip; write it before any read.
       if (!(await ensureTripMembership(tripid, uid))) {
         throw new Error("could not join trip");
@@ -173,16 +132,15 @@ const JoinTrip = ({ navigation, route }) => {
       } else {
         await updateTripHistory(uid, tripid);
       }
-      const historyWithJoined = uniqBy([
-        ...(userCtx.tripHistory ?? []),
-        tripid,
-      ]);
-      userCtx.setTripHistory(historyWithJoined);
+      tripHistory = uniqBy([...tripHistory, tripid]);
+      userCtx.setTripHistory(tripHistory);
 
       const travellers = await getTravellers(tripid);
       // only put traveller in trip if not already in trip
       if (
-        !travellers?.some((traveller) => traveller.userName === userCtx.userName)
+        !travellers?.some(
+          (traveller) => traveller.userName === userCtx.userName
+        )
       ) {
         await putTravelerInTrip(tripid, {
           uid: uid,
@@ -190,31 +148,34 @@ const JoinTrip = ({ navigation, route }) => {
         });
       }
 
-      try {
-        await activateTrip(tripid, {
-          uid,
-          previousTripSnapshot: tripCtx.getcurrentTrip(),
-          previousExpensesSnapshot: expenseCtx.expenses,
-          fetchTrip,
-          getTravellers,
-          getAllExpenses,
-          updateUser,
-          secureStoreGetItem,
-          secureStoreSetItem,
-          setCurrentTrip: tripCtx.setCurrentTrip,
-          saveTripDataInStorage: tripCtx.saveTripDataInStorage,
-          saveTravellersInStorage: tripCtx.saveTravellersInStorage,
-          setExpenses: expenseCtx.setExpenses,
-          setExpensesCache: (nextExpenses) =>
-            setMMKVObject(MMKV_KEYS.EXPENSES, nextExpenses),
-          setFreshlyCreatedTo: userCtx.setFreshlyCreatedTo,
-        });
-        await userCtx.loadCatListFromAsyncInCtx(tripid);
-      } catch (error) {
-        safeLogError(error);
-        throw new Error("Error while updating user in context");
-      }
+      await activateTrip(tripid, {
+        uid,
+        previousTripSnapshot: tripCtx.getcurrentTrip(),
+        previousExpensesSnapshot: expenseCtx.expenses,
+        fetchTrip,
+        getTravellers,
+        getAllExpenses,
+        updateUser,
+        secureStoreGetItem,
+        secureStoreSetItem,
+        setCurrentTrip: tripCtx.setCurrentTrip,
+        saveTripDataInStorage: tripCtx.saveTripDataInStorage,
+        saveTravellersInStorage: tripCtx.saveTravellersInStorage,
+        setExpenses: expenseCtx.setExpenses,
+        setExpensesCache: (nextExpenses) =>
+          setMMKVObject(MMKV_KEYS.EXPENSES, nextExpenses),
+        setFreshlyCreatedTo: userCtx.setFreshlyCreatedTo,
+      });
+      await userCtx.loadCatListFromAsyncInCtx(tripid);
+    } catch (joinError) {
+      safeLogError(joinError);
+      // Every step above can run again, so the button simply stays usable.
+      showError(i18n.t("joinFailed"));
+      setIsBusy(false);
+      return;
+    }
 
+    try {
       const joinDecision = resolveJoinImplicitDefaultDecision({
         activeTripId: previousActiveTripId,
         isImplicitDefault: previousWasImplicit,
@@ -224,209 +185,160 @@ const JoinTrip = ({ navigation, route }) => {
       });
       await applyJoinImplicitDefaultCleanup(joinDecision, {
         uid,
-        tripHistory: historyWithJoined,
+        tripHistory,
         updateTrip,
         deleteTrip,
         storeTripHistory,
         setTripHistory: userCtx.setTripHistory,
       });
-
-      navigation.popToTop();
-    } catch (error) {
-      Alert.alert(
-        i18n.t("alertException"),
-        i18n.t("alertTryAgainLater") + "\n" + error.message
-      );
-      safeLogError(error);
-      navigation.popToTop();
+    } catch (cleanupError) {
+      // The User is in: a leftover empty budget is no reason to say otherwise.
+      safeLogError(cleanupError);
     }
-    setIsFetching(false);
-  }
 
-  async function joinLinkHandler() {
-    setTripName("");
-    if (joinTripid?.length > 25) {
-      // find the tripid from long string
-      // we are assuming this link has the following form
-      // "://join/[tripid]"
-      const index_start1 = joinTripid.indexOf("://join/");
-      const final_link_string = joinTripid.slice(index_start1 + 8).trim();
-      setJoinTripid(final_link_string);
-      await getTrip(final_link_string);
-    } else {
-      await getTrip(joinTripid);
-    }
+    trackEvent(VexoEvents.TRIP_JOINED, { tripId: tripid, tripName });
+    Toast.show({
+      type: "success",
+      text1: i18n.t("leaveTripNowShowing", {
+        name: tripName || i18n.t("unnamedBudget"),
+      }),
+    });
+    navigation.popTo("Home", { screen: "RecentExpenses" });
   }
-
-  const headerHeight = useHeaderHeight();
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.select({ android: undefined, ios: "position" })}
-      enabled={Platform.select({ android: true, ios: true })}
-      keyboardVerticalOffset={Platform.select({
-        android: headerHeight,
-        ios: -100,
-      })}
-      style={styles.card}
-    >
-      <View style={styles.titleContainer}>
-        <BackButton></BackButton>
-        <Text style={styles.titleText}>{i18n.t("joinTripLabel")}</Text>
-
-        <View style={{ marginLeft: "5%" }}>
-          {isFetching && (
-            <ActivityIndicator
-              size={"large"}
-              color={GlobalStyles.colors.primaryGrayed}
-            />
-          )}
-        </View>
-      </View>
-      {!clickedOnLink && (
-        <View style={styles.linkInputContainer}>
-          <Text style={{ fontSize: dynamicScale(14, false, 0.5) }}>
-            {" "}
-            {i18n.t("joinLink")}
-          </Text>
-          <Input
-            value={joinTripid}
-            onUpdateValue={(value) => {
-              setJoinTripid(value);
-              setFreshLink(true);
-            }}
-            label={""}
-            secure={false}
-            keyboardType={"default"}
-            isInvalid={false}
-          ></Input>
-          {!isFetching && (
-            <ActionRow
-              testID="join-trip-update-link"
-              tier="secondary"
-              label={i18n.t("update")}
-              icon="refresh-outline"
-              onPress={joinLinkHandler}
-              showChevron={false}
-              disabled={freshLink}
-              style={{ marginTop: "5%" }}
-            />
-          )}
-        </View>
-      )}
-      {tripName?.length > 1 && (
-        <Text
-          style={{
-            alignSelf: "center",
-            padding: dynamicScale(16, false, 0.5),
-            fontSize: dynamicScale(16, false, 0.5),
-          }}
-        >
-          {i18n.t("joinTrip")}?
-        </Text>
-      )}
-      <Text
-        style={{
-          alignSelf: "center",
-          padding: dynamicScale(4, false, 0.5),
-          fontSize: dynamicScale(26, false, 0.5),
-          fontWeight: "bold",
+    <ModalForm>
+      <ModalScreenHeader
+        title={i18n.t("joinBudget")}
+        leading="close"
+        leadingTestID="join-trip-close"
+        onLeadingPress={() => navigation.goBack()}
+      />
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={{
+          paddingHorizontal: layout.space(4),
+          paddingTop: layout.space(3),
+          paddingBottom: layout.space(5),
         }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        {tripName}
-      </Text>
-      <View style={styles.buttonContainer}>
-        <ActionRowStack
-          showChevron={false}
-          actions={[
-            ...(tripName?.length > 0 && !isFetching
-              ? [
-                  {
-                    testID: "join-trip-confirm",
-                    tier: "primary" as const,
-                    label: i18n.t("confirm2"),
-                    icon: "checkmark-circle-outline" as const,
-                    onPress: joinHandler.bind(this, true),
-                  },
-                ]
-              : []),
-            {
-              testID: "join-trip-cancel",
-              tier: "secondary" as const,
-              label: i18n.t("cancel"),
-              icon: "arrow-back-outline" as const,
-              onPress: joinHandler.bind(this, false),
-            },
-          ]}
-        />
-      </View>
-    </KeyboardAvoidingView>
+        {invitedTrip ? (
+          <>
+            <Text style={[styles.label, { fontSize: layout.type(15) }]}>
+              {i18n.t("joinInvitedTo")}
+            </Text>
+            <Text
+              testID="join-trip-name"
+              accessibilityRole="header"
+              style={[
+                styles.tripName,
+                { fontSize: layout.type(28), marginTop: layout.space(1) },
+              ]}
+            >
+              {invitedTrip.tripName || i18n.t("unnamedBudget")}
+            </Text>
+            <Pressable
+              testID="join-trip-other-invite"
+              accessibilityRole="button"
+              disabled={isBusy}
+              style={({ pressed }) => [
+                styles.otherInvite,
+                { marginTop: layout.space(2) },
+                pressed && GlobalStyles.pressed,
+              ]}
+              onPress={() => {
+                setInvitedTrip(null);
+                setInvite("");
+                setError(null);
+              }}
+            >
+              <Text
+                style={[styles.otherInviteText, { fontSize: layout.type(15) }]}
+              >
+                {i18n.t("joinOtherInvite")}
+              </Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Text style={[styles.label, { fontSize: layout.type(15) }]}>
+              {i18n.t("joinInviteLabel")}
+            </Text>
+            <TextInput
+              testID="join-trip-invite"
+              accessibilityLabel={i18n.t("joinInviteLabel")}
+              style={[
+                styles.input,
+                { fontSize: layout.type(18), marginTop: layout.space(1) },
+              ]}
+              value={invite}
+              onChangeText={(text) => {
+                setInvite(text);
+                setError(null);
+              }}
+              multiline
+              autoFocus={!linkedTripId}
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect={false}
+              smartInsertDelete={false}
+              editable={!isBusy}
+            />
+          </>
+        )}
+      </ScrollView>
+      <FormFooter
+        label={i18n.t(invitedTrip ? "joinBudget" : "joinFindBudget")}
+        icon={invitedTrip ? "people-outline" : "search-outline"}
+        onPress={() =>
+          void (invitedTrip ? joinTrip(invitedTrip) : findTrip(invite))
+        }
+        isBusy={isBusy}
+        disabled={!invitedTrip && !invite.trim()}
+        error={error}
+        actionTestID={invitedTrip ? "join-trip-confirm" : "join-trip-find"}
+        errorTestID="join-trip-error"
+        busyTestID="join-trip-busy"
+      />
+    </ModalForm>
   );
 };
 
 export default JoinTrip;
-JoinTrip.propTypes = {
-  navigation: PropTypes.object,
-  route: PropTypes.object,
-};
-const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    margin: "5%",
-    padding: "2%",
-    backgroundColor: GlobalStyles.colors.gray500,
-    borderRadius: dynamicScale(10, false, 0.5),
-    borderWidth: 1,
-    elevation: 3,
-    borderColor: GlobalStyles.colors.gray600,
-    shadowColor: GlobalStyles.colors.gray600,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 10,
 
-    alignContent: "center",
-    alignItems: "center",
-    ...Platform.select({
-      ios: {},
-      android: {
-        // marginTop: "10%",
-        flex: 1,
-      },
-    }),
-  },
-  titleContainer: {
-    minHeight: "12%",
-    flexDirection: "row",
-    padding: "2%",
-    marginBottom: "2%",
-    alignItems: "center",
-    justifyContent: "space-between",
-    alignSelf: "center",
-    ...Platform.select({
-      ios: {
-        marginLeft: "-7.5%",
-      },
-      android: {
-        padding: "3%",
-      },
-    }),
-  },
-  titleText: {
-    fontSize: dynamicScale(30, false, 0.5),
-    fontWeight: "bold",
-  },
-  buttonContainer: {
+JoinTrip.propTypes = {
+  navigation: PropTypes.object.isRequired,
+  route: PropTypes.object.isRequired,
+};
+
+const styles = StyleSheet.create({
+  body: {
     flex: 1,
-    padding: "5%",
-    marginTop: "5%",
-    width: "100%",
   },
-  linkInputContainer: {
-    flex: 1,
-    minHeight: "50%",
-    padding: dynamicScale(24, false, 0.5),
-    margin: dynamicScale(16, false, 0.5),
-    marginBottom: dynamicScale(32, false, 0.5),
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.gray500,
+  label: {
+    color: GlobalStyles.colors.gray700,
+  },
+  input: {
+    minHeight: 48,
+    maxHeight: 220,
+    paddingVertical: 12,
+    color: GlobalStyles.colors.textColor,
+    borderBottomWidth: 1,
+    borderBottomColor: GlobalStyles.colors.primary700,
+  },
+  tripName: {
+    color: GlobalStyles.colors.textColor,
+    fontWeight: "700",
+  },
+  otherInvite: {
+    minHeight: 44,
+    justifyContent: "center",
+    alignSelf: "flex-start",
+  },
+  otherInviteText: {
+    color: GlobalStyles.colors.primary700,
+    fontWeight: "600",
   },
 });

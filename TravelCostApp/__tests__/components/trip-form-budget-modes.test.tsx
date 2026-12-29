@@ -51,6 +51,10 @@ jest.mock("../../store/secure-storage", () => ({
   secureStoreSetItem: jest.fn(async () => {}),
 }));
 
+jest.mock("../../hooks/useConfirmDiscard", () => ({
+  useConfirmDiscard: () => (leave: () => void) => leave(),
+}));
+
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 
 import TripForm from "../../components/ManageTrip/TripForm";
@@ -90,9 +94,7 @@ describe("TripForm budget form modes", () => {
       }
     );
 
-    expect(screen.getByTestId("trip-form-title").props.children).toBe(
-      i18n.t("tripFormTitlePromote")
-    );
+    expect(screen.getByText(i18n.t("tripFormTitlePromote"))).toBeTruthy();
     expect(screen.queryByTestId("trip-form-optional-section")).toBeNull();
   });
 
@@ -105,9 +107,7 @@ describe("TripForm budget form modes", () => {
       }
     );
 
-    expect(screen.getByTestId("trip-form-title").props.children).toBe(
-      i18n.t("tripFormTitleAddAnother")
-    );
+    expect(screen.getByText(i18n.t("tripFormTitleAddAnother"))).toBeTruthy();
     expect(screen.getByTestId("trip-form-subtitle").props.children).toBe(
       i18n.t("tripFormSubtitleAddAnother")
     );
@@ -150,9 +150,7 @@ describe("TripForm budget form modes", () => {
     expect(
       await screen.findByTestId("trip-form-optional-section")
     ).toBeTruthy();
-    expect(screen.getByTestId("trip-form-title").props.children).toBe(
-      i18n.t("tripFormTitleEdit")
-    );
+    expect(screen.getByText(i18n.t("tripFormTitleEdit"))).toBeTruthy();
   });
 
   it("keeps typed budget name when fetchTrip completes after user input", async () => {
@@ -185,7 +183,7 @@ describe("TripForm budget form modes", () => {
       }
     );
 
-    const nameInput = await screen.findByDisplayValue("");
+    const nameInput = await screen.findByTestId("trip-form-name");
     fireEvent.changeText(nameInput, "Home budget");
     expect(screen.getByDisplayValue("Home budget")).toBeTruthy();
 
@@ -243,12 +241,11 @@ describe("TripForm budget form modes", () => {
       }
     );
 
-    expect(await screen.findByTestId("trip-form-title")).toBeTruthy();
-    expect(screen.getByTestId("trip-form-title").props.children).toBe(
-      i18n.t("tripFormTitlePromote")
-    );
+    expect(
+      await screen.findByText(i18n.t("tripFormTitlePromote"))
+    ).toBeTruthy();
 
-    const nameInput = screen.getByDisplayValue("");
+    const nameInput = screen.getByTestId("trip-form-name");
     fireEvent.changeText(nameInput, "Home budget");
     fireEvent.press(screen.getByText(i18n.t("saveChanges")));
 

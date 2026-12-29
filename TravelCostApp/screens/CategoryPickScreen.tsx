@@ -18,6 +18,7 @@ import React, {
   useEffect,
 } from "react";
 import ActionRow from "../components/UI/ActionRow";
+import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import { GlobalStyles } from "../constants/styles";
 
 import { i18n } from "../i18n/i18n";
@@ -42,7 +43,7 @@ import Sortable, {
 
 import PropTypes from "prop-types";
 import { NetworkContext } from "../store/network-context";
-import { Category } from "../util/category";
+import { Category, getCategoryLabel } from "../util/category";
 import { getExpenseCat, setExpenseCat } from "../store/mmkv";
 import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
 import { dynamicScale } from "../util/scalingUtil";
@@ -63,12 +64,15 @@ import {
 import {
   categoryPickColumnCount,
   categoryPickSelectionResult,
+  fillLastCategoryRow,
   isCategoryTileSelected,
+  isFillerTile,
   SKIP_CATEGORY_VALUE,
   shouldShowCategoryPickSpinner,
 } from "../util/category-pick";
 import {
   categoryPickLayoutTokens,
+  categoryTileFontSize,
   type CategoryPickLayoutTokens,
 } from "../styles/category-pick-layout-tokens";
 
@@ -141,17 +145,16 @@ function CategoryTileContent({
       <Ionicons
         name={item.icon as React.ComponentProps<typeof Ionicons>["name"]}
         size={dynamicScale(42, false, 0.5)}
-        color={item.color}
+        color={item.color ?? GlobalStyles.colors.textColor}
       />
       <Text
         style={[
           styles.itemText,
           {
-            fontSize: tokens.labelFontSize,
+            fontSize: categoryTileFontSize(label, tokens),
             marginTop: tokens.tileLabelMarginTop,
           },
         ]}
-        // a single word shrinks to fit instead of breaking mid-word
         numberOfLines={/\s/.test(label.trim()) ? 2 : 1}
         adjustsFontSizeToFit
       >
@@ -167,8 +170,8 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
   const insets = useSafeAreaInsets();
   const layout = useMemo(() => layoutFor({ width, height }), [width, height]);
   const tokens = useMemo(
-    () => categoryPickLayoutTokens(layout, fontScale),
-    [layout, fontScale]
+    () => categoryPickLayoutTokens(layout, fontScale, width),
+    [layout, fontScale, width]
   );
   const numColumns = categoryPickColumnCount(layout);
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
@@ -276,16 +279,15 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     hasCachedList,
   });
 
-  async function openManageCategories() {
-    if (!isOnline) {
-      if (await isConnectionFastEnoughAsBool()) {
-        navigation.navigate("ManageCategory");
-        return;
-      }
+  async function openWhenOnline(
+    screen: "ManageCategory" | "CategoryEditor",
+    params?: { pickAfterSave: boolean; expenseId?: string }
+  ) {
+    if (!isOnline && !(await isConnectionFastEnoughAsBool())) {
       Alert.alert(i18n.t("alertOffline"), i18n.t("alertNeedOnlineCategory"));
       return;
     }
-    navigation.navigate("ManageCategory");
+    navigation.navigate(...(params ? [screen, params] : [screen]));
   }
 
   const applySelectionResult = useCallback(
@@ -324,7 +326,11 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     if (isReordering) return;
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (item.cat === NEW_CATEGORY_CAT) {
-      await openManageCategories();
+      // Someone who makes a category here wants it on this Expense.
+      await openWhenOnline("CategoryEditor", {
+        pickAfterSave: true,
+        expenseId,
+      });
       return;
     }
 
@@ -444,6 +450,12 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     [categoryList, isReordering]
   );
 
+  function tileLabel(item: Category) {
+    return item.cat === NEW_CATEGORY_CAT
+      ? i18n.t("catNewString")
+      : getCategoryLabel(item);
+  }
+
   function tileAccessibilityProps(item: Category, label: string) {
     if (!isReordering || item.cat === NEW_CATEGORY_CAT) {
       return {
@@ -472,9 +484,11 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
 
   function renderCatItem(itemData: { item: Category }) {
     const item = itemData.item;
-    if (!item.catString) item.catString = item.name;
+    if (isFillerTile(item)) {
+      return <View style={{ flex: 1, margin: tokens.tileMargin }} />;
+    }
 
-    const label = item.catString ?? item.cat ?? "";
+    const label = tileLabel(item);
     const selected = isCategoryTileSelected(item.cat, selectedCategory);
 
     return (
@@ -514,8 +528,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
 
   const renderSortableItem = useCallback<SortableGridRenderItem<Category>>(
     ({ item }) => {
-      if (!item.catString) item.catString = item.name;
-      const label = item.catString ?? item.cat ?? "";
+      const label = tileLabel(item);
       const isFixed = item.cat === NEW_CATEGORY_CAT;
       const selected = isCategoryTileSelected(item.cat, selectedCategory);
 
@@ -560,108 +573,74 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     [isReordering, onAccessibilityMove, reduceMotion, selectedCategory, tokens]
   );
 
-  const gap = tokens.tileMargin;
+  // Same grid as the list below, so nothing jumps when reordering starts.
+  const gap = tokens.tileMargin * 2;
+  const reorderPadding = tokens.listPaddingHorizontal + tokens.tileMargin;
 
   return (
     <View style={styles.container}>
-      <View
-        style={[
-          styles.header,
-          {
-            paddingTop: Math.max(insets.top, tokens.headerSafeAreaFloor),
-            paddingHorizontal: tokens.headerPaddingHorizontal,
-            paddingBottom: tokens.headerPaddingBottom,
-            gap: tokens.headerGap,
-          },
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={i18n.t("close")}
-          testID="category-pick-close"
-          hitSlop={8}
-          android_ripple={{ color: GlobalStyles.colors.gray600, borderless: true }}
-          style={({ pressed }) => [
-            styles.headerButton,
-            pressed && GlobalStyles.pressed,
-          ]}
-          onPress={() => {
-            if (isReordering) {
-              if (orderBeforeReorder) {
-                setCategoryList(orderBeforeReorder);
-              }
-              setIsReordering(false);
-              setOrderBeforeReorder(null);
-              return;
+      <ModalScreenHeader
+        title={i18n.t(isReordering ? "reorderCategories" : "pickCategoryTitle")}
+        leading="close"
+        leadingTestID="category-pick-close"
+        onLeadingPress={() => {
+          if (isReordering) {
+            if (orderBeforeReorder) {
+              setCategoryList(orderBeforeReorder);
             }
-            navigation.goBack();
-          }}
-        >
-          <Ionicons
-            name="close-outline"
-            size={dynamicScale(28, false, 0.5)}
-            color={GlobalStyles.colors.textColor}
-          />
-        </Pressable>
-
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { fontSize: tokens.titleFontSize }]}
-          numberOfLines={1}
-        >
-          {i18n.t("pickCategoryTitle")}
-        </Text>
-
-        {isReordering ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={i18n.t("done")}
-            testID="category-pick-reorder-done"
-            hitSlop={8}
-            disabled={isSavingOrder}
-            android_ripple={{
-              color: GlobalStyles.colors.gray600,
-              borderless: true,
-            }}
-            style={({ pressed }) => [
-              styles.headerButton,
-              styles.editButton,
-              { paddingHorizontal: tokens.editButtonPaddingHorizontal },
-              pressed && GlobalStyles.pressed,
-            ]}
-            onPress={() => void finishReorder()}
-          >
-            <Text
-              style={[styles.editButtonText, { fontSize: tokens.editFontSize }]}
-              numberOfLines={1}
+            setIsReordering(false);
+            setOrderBeforeReorder(null);
+            return;
+          }
+          navigation.goBack();
+        }}
+        trailing={
+          isReordering ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={i18n.t("done")}
+              testID="category-pick-reorder-done"
+              hitSlop={8}
+              disabled={isSavingOrder}
+              style={({ pressed }) => [
+                styles.headerButton,
+                styles.editButton,
+                { paddingHorizontal: tokens.editButtonPaddingHorizontal },
+                pressed && GlobalStyles.pressed,
+              ]}
+              onPress={() => void finishReorder()}
             >
-              {i18n.t("done")}
-            </Text>
-          </Pressable>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={i18n.t("editCategories")}
-            testID="category-pick-edit"
-            hitSlop={8}
-            android_ripple={{
-              color: GlobalStyles.colors.gray600,
-              borderless: true,
-            }}
-            style={({ pressed }) => [
-              styles.headerButton,
-              pressed && GlobalStyles.pressed,
-            ]}
-            onPress={() => void openManageCategories()}
-          >
-            <Ionicons
-              name="create-outline"
-              size={dynamicScale(26, false, 0.5)}
-              color={GlobalStyles.colors.primary400}
-            />
-          </Pressable>
-        )}
-      </View>
+              <Text
+                style={[
+                  styles.editButtonText,
+                  { fontSize: tokens.editFontSize },
+                ]}
+                numberOfLines={1}
+              >
+                {i18n.t("done")}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={i18n.t("editCategories")}
+              testID="category-pick-edit"
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.headerButton,
+                pressed && GlobalStyles.pressed,
+              ]}
+              onPress={() => void openWhenOnline("ManageCategory")}
+            >
+              <Ionicons
+                name="create-outline"
+                size={dynamicScale(26, false, 0.5)}
+                color={GlobalStyles.colors.primary400}
+              />
+            </Pressable>
+          )
+        }
+      />
 
       {showSpinner ? (
         <View style={styles.spinnerContainer} testID="category-pick-spinner">
@@ -675,7 +654,8 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           ref={scrollableRef}
           style={styles.listStyle}
           contentContainerStyle={{
-            paddingHorizontal: tokens.listPaddingHorizontal,
+            paddingHorizontal: reorderPadding,
+            paddingTop: tokens.tileMargin,
             paddingBottom: tokens.listPaddingBottom,
           }}
         >
@@ -703,7 +683,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           testID="category-pick-list"
           key={`category-pick-cols-${numColumns}`}
           numColumns={numColumns}
-          data={categoryList}
+          data={fillLastCategoryRow(categoryList, numColumns)}
           keyExtractor={(item, index) =>
             `${item.cat ?? item.name ?? "cat"}-${index}`
           }
@@ -769,10 +749,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: GlobalStyles.colors.backgroundColor,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
   headerButton: {
     minWidth: MIN_TOUCH_TARGET,
     minHeight: MIN_TOUCH_TARGET,
@@ -785,12 +761,6 @@ const styles = StyleSheet.create({
   editButtonText: {
     color: GlobalStyles.colors.primary400,
     fontWeight: "400",
-  },
-  title: {
-    flex: 1,
-    textAlign: "center",
-    color: GlobalStyles.colors.textColor,
-    fontWeight: "600",
   },
   listStyle: {
     flex: 1,
@@ -816,7 +786,6 @@ const styles = StyleSheet.create({
     right: dynamicScale(4, false, 0.5),
   },
   sortableItemContainer: {
-    height: dynamicScale(120, false, 0.5),
     minHeight: MIN_TOUCH_TARGET,
   },
   selectedTile: {

@@ -32,24 +32,14 @@ export function useTripListLeave(trips: string[]) {
 
   const canLeave = (userCtx.tripHistory?.length ?? trips?.length ?? 0) > 1;
 
-  const forceCloseRow = useCallback(
-    (index: number) => {
-      row[index]?.close();
-    },
-    [row]
-  );
-
   const closeRow = useCallback(
     (index: number) => {
       if (prevOpenedRow.current && prevOpenedRow.current !== row[index]) {
         prevOpenedRow.current.close();
       }
       prevOpenedRow.current = row[index];
-      setTimeout(() => {
-        forceCloseRow(index);
-      }, 1500);
     },
-    [forceCloseRow, row]
+    [row]
   );
 
   const openBalancesDeps = useCallback(

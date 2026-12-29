@@ -92,6 +92,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { DateTime } from "luxon";
 import DatePickerModal from "../UI/DatePickerModal";
+import { pickerModalProps } from "../UI/picker-modal";
 import DatePickerContainer from "../UI/DatePickerContainer";
 import ActionRow from "../UI/ActionRow";
 import ActionRowStack from "../UI/ActionRowStack";
@@ -1700,22 +1701,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                           nextModal(item.value);
                         }}
                         listMode="MODAL"
-                        modalProps={{
-                          animationType: "slide",
-                          presentationStyle: "pageSheet",
-                        }}
-                        searchable={false}
-                        modalTitle={i18n.t("whoPaid")}
-                        modalContentContainerStyle={{
-                          backgroundColor:
-                            GlobalStyles.colors.backgroundColor,
-                          marginTop: "2%",
-                          elevation: 2,
-                          shadowColor: GlobalStyles.colors.textColor,
-                          shadowOffset: { width: 1, height: 1 },
-                          shadowOpacity: 0.35,
-                          shadowRadius: 4,
-                        }}
+                        {...pickerModalProps({ title: i18n.t("whoPaid") })}
                         placeholder={userCtx.userName}
                         style={
                           !inputs.whoPaid.isValid
@@ -1761,15 +1747,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   }}
                   listMode="MODAL"
-                  modalProps={{
-                    animationType: "slide",
-                    presentationStyle: "pageSheet",
-                  }}
-                  searchable={false}
-                  modalTitle={i18n.t("howShared")}
-                  modalContentContainerStyle={{
-                    backgroundColor: GlobalStyles.colors.backgroundColor,
-                  }}
+                  {...pickerModalProps({ title: i18n.t("howShared") })}
                   placeholder={i18n.t("placeholderSharedExpense")}
                   containerStyle={[
                     styles.dropdownContainer,
@@ -1812,30 +1790,13 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 }}
                 listMode="MODAL"
                 multiple={true}
-                CloseIconComponent={() => (
-                  <Text
-                    style={{
-                      color: GlobalStyles.colors.textColor,
-                      fontSize: layout.type(24),
-                      fontWeight: "bold",
-                      padding: layout.space(1),
-                    }}
-                  >
-                    {i18n.t("confirm2")}
-                  </Text>
-                )}
                 min={1}
                 max={99}
                 labelProps={{ style: { padding: layout.space(1) } }}
-                modalProps={{
-                  animationType: "slide",
-                  presentationStyle: "pageSheet",
-                }}
-                searchable={false}
-                modalTitle={i18n.t("whoShared")}
-                modalContentContainerStyle={{
-                  backgroundColor: GlobalStyles.colors.backgroundColor,
-                }}
+                {...pickerModalProps({
+                  title: i18n.t("whoShared"),
+                  doneLabel: i18n.t("confirm2"),
+                })}
                 placeholder={i18n.t("placeholderSharedBetween")}
                 containerStyle={[
                   styles.dropdownContainer,

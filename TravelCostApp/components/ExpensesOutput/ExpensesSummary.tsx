@@ -11,7 +11,6 @@ import { i18n } from "../../i18n/i18n";
 import PropTypes from "prop-types";
 import { Pressable } from "react-native";
 import Toast from "react-native-toast-message";
-import { MAX_JS_NUMBER } from "../../confAppConstants";
 import * as Haptics from "expo-haptics";
 import { UserContext } from "../../store/user-context";
 import { SettingsContext } from "../../store/settings-context";
@@ -28,7 +27,7 @@ import {
   getBudgetColor,
   resolvePeriodStartDate,
 } from "../../util/budget";
-import { hasTotalBudget, periodProgressApplies } from "../../util/budget-free";
+import { getPeriodBudget, periodProgressApplies } from "../../util/budget-free";
 import BudgetOverviewModal from "./BudgetOverviewModal";
 
 const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
@@ -71,36 +70,25 @@ const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
     return <></>;
   }
 
-  let budgetNumber = Number(tripCtx.dailyBudget ?? 0);
+  const budgetNumber = getPeriodBudget(tripCtx, periodName);
   let infinityString = "";
   let periodExpenses: ExpenseData[] = [];
   const expenseSumNum = Number(expensesSum);
-  let totalBudget = Number(tripCtx.totalBudget ?? 0);
-  if (Number.isNaN(totalBudget)) totalBudget = 0;
-  if (Number.isNaN(budgetNumber)) budgetNumber = 0;
 
-  let budgetMult = 1;
   switch (periodName) {
     case "day":
       periodExpenses = expCtx.getRecentExpenses(RangeString.day) || [];
       break;
     case "week":
-      budgetMult = 7;
-      budgetNumber = budgetNumber * budgetMult;
       periodExpenses = expCtx.getRecentExpenses(RangeString.week) || [];
       break;
     case "month":
-      budgetMult = 30;
-      budgetNumber = budgetNumber * budgetMult;
       periodExpenses = expCtx.getRecentExpenses(RangeString.month) || [];
       break;
     case "year":
-      budgetMult = 365;
-      budgetNumber = budgetNumber * budgetMult;
       periodExpenses = expCtx.getRecentExpenses(RangeString.year) || [];
       break;
     case "total":
-      budgetNumber = totalBudget ?? MAX_JS_NUMBER;
       periodExpenses = expCtx.expenses || [];
       break;
     default:
@@ -114,9 +102,7 @@ const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
     );
   });
 
-  if (!budgetNumber || budgetNumber == MAX_JS_NUMBER) infinityString = "∞";
-  if (budgetNumber > (totalBudget ?? MAX_JS_NUMBER)) budgetNumber = totalBudget;
-  const noTotalBudget = !hasTotalBudget(tripCtx);
+  if (!budgetNumber) infinityString = "∞";
   let budgetProgress =
     budgetNumber > 0 ? (expenseSumNum / budgetNumber) * 1 : 0;
 
@@ -148,34 +134,22 @@ const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
       : 0;
 
   const dailyBudget = Number(tripCtx.dailyBudget) || 0;
-  const budgetColor =
-    !showProgress || noTotalBudget
-      ? GlobalStyles.colors.primary500
-      : getBudgetColor(
-          expenseSumNum,
-          budgetNumber,
-          averageDailySpending,
-          dailyBudget,
-          settings.trafficLightBudgetColors,
-        );
+  const budgetColor = showProgress
+    ? getBudgetColor(
+        expenseSumNum,
+        budgetNumber,
+        averageDailySpending,
+        dailyBudget,
+        settings.trafficLightBudgetColors,
+      )
+    : GlobalStyles.colors.primary500;
 
-  let unfilledColor = GlobalStyles.colors.gray600;
-  if (!noTotalBudget && showProgress) {
-    if (budgetColor === GlobalStyles.colors.error300) {
-      unfilledColor = GlobalStyles.colors.errorGrayed;
-    } else if (budgetColor === GlobalStyles.colors.accent500) {
-      unfilledColor = GlobalStyles.colors.gray600;
-    } else {
-      unfilledColor = GlobalStyles.colors.gray600;
-    }
-  } else {
-    unfilledColor = GlobalStyles.colors.primary500;
-  }
+  const unfilledColor =
+    budgetColor === GlobalStyles.colors.error300
+      ? GlobalStyles.colors.errorGrayed
+      : GlobalStyles.colors.gray600;
 
   if (budgetProgress > 1) budgetProgress -= 1;
-  if (noTotalBudget || !showProgress) {
-    budgetProgress = 0;
-  }
   if (showProgress && Number.isNaN(budgetProgress)) {
     return <></>;
   }
@@ -215,7 +189,6 @@ const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
         }
         travellerSplitExpenseSums={travellerSplitExpenseSums}
         currency={tripCurrency}
-        noTotalBudget={noTotalBudget}
         periodName={periodName}
         trafficLightActive={settings.trafficLightBudgetColors}
         currentBudgetColor={budgetColor}
@@ -270,7 +243,7 @@ export default ExpensesSummary;
 ExpensesSummary.propTypes = {
   expenses: PropTypes.array.isRequired,
   periodName: PropTypes.string.isRequired,
-  style: PropTypes.object,
+  style: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
 };
 
 const styles = StyleSheet.create({

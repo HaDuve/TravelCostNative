@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   StyleSheet,
@@ -11,10 +12,8 @@ import PropTypes from "prop-types";
 
 import AppModal from "../UI/AppModal";
 import ActionRow from "../UI/ActionRow";
-import ModalFrame from "../layout/ModalFrame";
 import { GlobalStyles } from "../../constants/styles";
 import { i18n } from "../../i18n/i18n";
-import { useLayoutProfile } from "../../store/layout-context";
 import {
   fetchSplitHistoryPage,
   SPLIT_HISTORY_PAGE_SIZE,
@@ -26,7 +25,7 @@ import {
   describeBalanceChanges,
   type HistorySentence,
 } from "../../util/split-history-sentences";
-import { MODAL_MAX_WIDTH } from "../../util/modal-frame-layout";
+import { modalCardSize } from "../../styles/modal-tokens";
 import type {
   BalanceChange,
   SplitHistoryRange,
@@ -34,8 +33,7 @@ import type {
   SplitHistoryKind,
 } from "../../util/split-history";
 
-const MODAL_SCREEN_MARGIN = 16;
-/** Modal chrome above the list: padding (2 x 12) + header (44) + gap (12) + safe slack. */
+/** Modal chrome around the list: padding (2 x 16) + header (44) + gap (8) + safe slack. */
 const MODAL_CHROME_HEIGHT = 112;
 
 const KIND_COPY_KEYS: Record<SplitHistoryKind, string> = {
@@ -208,15 +206,10 @@ type Props = {
  * page), loaded by the "Load more" row or by reaching the end of the list.
  */
 const SplitHistoryModal = ({ isVisible, onClose, tripid }: Props) => {
-  const layout = useLayoutProfile();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  // Explicit pixel width: AppModal wraps content in a shrink-wrapped Pressable,
-  // so a percentage width has nothing to resolve against and text overflows.
-  const modalMaxHeight = screenHeight * 0.85;
-  const listMaxHeight = Math.max(modalMaxHeight - MODAL_CHROME_HEIGHT, 160);
-  const contentWidth = Math.min(
-    screenWidth - MODAL_SCREEN_MARGIN * 2,
-    MODAL_MAX_WIDTH,
+  const viewport = useWindowDimensions();
+  const listMaxHeight = Math.max(
+    modalCardSize(viewport, "list").maxHeight - MODAL_CHROME_HEIGHT,
+    160,
   );
   const [entries, setEntries] = useState<SplitHistoryEntry[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -280,81 +273,62 @@ const SplitHistoryModal = ({ isVisible, onClose, tripid }: Props) => {
     <AppModal
       isVisible={isVisible}
       onClose={onClose}
+      title={i18n.t("splitHistoryTitle")}
+      size="list"
       testID="split-history-modal"
+      closeTestID="split-history-close"
       contentTestID="split-history-content"
-      contentStyle={[
-        styles.content,
-        {
-          width: contentWidth,
-          maxWidth: contentWidth,
-          marginHorizontal: 0,
-          // Pixel height: a percentage has nothing to resolve against here.
-          maxHeight: modalMaxHeight,
-        },
-      ]}
     >
-      <ModalFrame layout={layout}>
-        <View style={styles.header}>
-          <Text style={styles.title}>{i18n.t("splitHistoryTitle")}</Text>
-          <Pressable
-            testID="split-history-close"
-            accessibilityRole="button"
-            accessibilityLabel={i18n.t("close")}
-            hitSlop={8}
-            onPress={onClose}
-            style={({ pressed }) => [
-              styles.closeButton,
-              pressed && styles.closeButtonPressed,
-            ]}
-          >
-            <Text style={styles.closeText} numberOfLines={1}>
-              {i18n.t("close")}
-            </Text>
-          </Pressable>
-        </View>
-        <FlatList
-          testID="split-history-list"
-          data={entries}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <HistoryRow entry={item} />}
-          initialNumToRender={8}
-          maxToRenderPerBatch={8}
-          windowSize={7}
-          onEndReachedThreshold={0.5}
-          onEndReached={onEndReached}
-          style={[styles.list, { maxHeight: listMaxHeight }]}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator
-          nestedScrollEnabled
-          ListEmptyComponent={
-            showEmpty ? (
-              <View testID="split-history-empty" style={styles.empty}>
-                <Text style={styles.emptyText}>
-                  {i18n.t("splitHistoryEmpty")}
-                </Text>
-              </View>
-            ) : null
-          }
-          ListFooterComponent={
-            <View>
-              {failed && (
-                <Text style={styles.error}>
-                  {i18n.t("splitHistoryLoadError")}
-                </Text>
-              )}
-              {showLoadMore && (
-                <ActionRow
-                  testID="split-history-load-more"
-                  tier="secondary"
-                  label={i18n.t("splitHistoryLoadMore")}
-                  onPress={() => loadPage(!loaded)}
-                  showChevron={false}
-                />
-              )}
+      <FlatList
+        testID="split-history-list"
+        data={entries}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <HistoryRow entry={item} />}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        onEndReachedThreshold={0.5}
+        onEndReached={onEndReached}
+        style={[styles.list, { maxHeight: listMaxHeight }]}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator
+        nestedScrollEnabled
+        ListEmptyComponent={
+          showEmpty ? (
+            <View testID="split-history-empty" style={styles.empty}>
+              <Text style={styles.emptyText}>
+                {i18n.t("splitHistoryEmpty")}
+              </Text>
             </View>
-          }
-        />
-      </ModalFrame>
+          ) : null
+        }
+        ListFooterComponent={
+          <View>
+            {loading && (
+              <ActivityIndicator
+                testID="split-history-loading"
+                color={GlobalStyles.colors.primary700}
+                style={styles.loading}
+              />
+            )}
+            {failed && (
+              <Text style={styles.error}>
+                {i18n.t("splitHistoryLoadError")}
+              </Text>
+            )}
+            {showLoadMore && (
+              <ActionRow
+                testID="split-history-load-more"
+                tier="secondary"
+                label={i18n.t(failed ? "retry" : "splitHistoryLoadMore")}
+                icon={failed ? "refresh-outline" : "chevron-down-outline"}
+                onPress={() => loadPage(!loaded)}
+                showChevron={false}
+              />
+            )}
+          </View>
+        }
+      />
     </AppModal>
   );
 };
@@ -368,38 +342,6 @@ SplitHistoryModal.propTypes = {
 export default SplitHistoryModal;
 
 const styles = StyleSheet.create({
-  content: {
-    padding: dynamicScale(12, false, 0.5),
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: dynamicScale(12, true),
-  },
-  title: {
-    flex: 1,
-    flexShrink: 1,
-    paddingLeft: dynamicScale(8, false, 0.5),
-    paddingRight: dynamicScale(8, false, 0.5),
-    fontWeight: "300",
-    fontSize: dynamicScale(22, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-  },
-  closeButton: {
-    flexShrink: 0,
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    borderRadius: dynamicScale(12, false, 0.5),
-    backgroundColor: GlobalStyles.colors.gray300,
-  },
-  closeButtonPressed: { opacity: 0.6 },
-  closeText: {
-    fontSize: dynamicScale(15, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.textColor,
-  },
   list: { flexGrow: 0, flexShrink: 1 },
   listContent: { paddingBottom: dynamicScale(4, true) },
   row: {
@@ -452,22 +394,18 @@ const styles = StyleSheet.create({
     fontSize: dynamicScale(15, false, 0.5),
     color: GlobalStyles.colors.textColor,
   },
+  loading: { marginVertical: dynamicScale(16, true) },
   empty: {
-    paddingHorizontal: dynamicScale(12, false, 0.5),
-    paddingTop: dynamicScale(8, true),
-    paddingBottom: dynamicScale(24, true),
-    alignItems: "center",
+    paddingBottom: dynamicScale(8, true),
   },
   emptyText: {
     fontSize: dynamicScale(16, false, 0.5),
-    fontStyle: "italic",
     lineHeight: dynamicScale(24, false, 0.5),
-    textAlign: "center",
     color: GlobalStyles.colors.textColor,
   },
   error: {
-    textAlign: "center",
+    fontSize: dynamicScale(16, false, 0.5),
     color: GlobalStyles.colors.error500,
-    marginVertical: dynamicScale(8, true),
+    marginBottom: dynamicScale(12, true),
   },
 });

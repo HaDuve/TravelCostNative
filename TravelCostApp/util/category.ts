@@ -17,6 +17,8 @@ export interface Category {
   keywords?: string[];
 }
 
+export const UNKNOWN_CATEGORY_ICON = "help-outline";
+
 export function getCatSymbol(cat: string) {
   switch (cat) {
     case "food":
@@ -39,29 +41,88 @@ export function getCatSymbol(cat: string) {
       return "basket-outline";
     case "traveller":
       return "happy-outline";
-    case "undefined":
-      return "help-outline";
-    default: {
-      // if not, return "help-outline"
-      return "help-outline";
-    }
+    default:
+      return UNKNOWN_CATEGORY_ICON;
   }
+}
+
+function storedCategories(): Category[] {
+  const list = getMMKVObject(MMKV_KEYS.CATEGORY_LIST);
+  return Array.isArray(list) ? list : [];
+}
+
+/** The active trip's categories, or the defaults before it has its own. */
+export function getTripCategories(): Category[] {
+  const stored = storedCategories();
+  const list = stored.length > 0 ? stored : DEFAULTCATEGORIES;
+  return list.filter((category) => category.cat !== "newCat");
+}
+
+/**
+ * The category an Expense points to. Expenses store the key (`cat`), which
+ * survives a rename; older ones may hold the name instead.
+ */
+export function findCategory(
+  cat: string,
+  list: Category[] | null | undefined = storedCategories()
+): Category | undefined {
+  if (!cat || !list) return undefined;
+  return (
+    list.find((category) => category.cat === cat) ??
+    list.find((category) => category.catString === cat)
+  );
 }
 
 export function getCatSymbolMMKV(cat: string) {
-  const catList = getMMKVObject(MMKV_KEYS.CATEGORY_LIST);
-  if (catList) {
-    const catObj: Category = catList.find(
-      (catObj: Category) => catObj.catString === cat || catObj.icon === cat
-    );
-    if (catObj) {
-      return catObj.icon;
-    }
-  }
-  return getCatSymbol(cat);
+  const list = storedCategories();
+  const category =
+    findCategory(cat, list) ?? list.find((category) => category.icon === cat);
+  return category?.icon ?? getCatSymbol(cat);
 }
 
+const DEFAULT_LABEL_KEYS: Record<string, string> = {
+  food: "catFoodString",
+  "international-travel": "catIntTravString",
+  "national-travel": "catNatTravString",
+  accomodation: "catAccoString",
+  other: "catOtherString",
+};
+
+/** Names the defaults shipped with earlier; saved trip lists still hold them. */
+const RETIRED_DEFAULT_LABELS: Record<string, string[]> = {
+  "international-travel": ["International Travel", "Internationale Reisen"],
+  "national-travel": ["National Travel", "Nationale Reisen"],
+  accomodation: ["Accomodation"],
+};
+
+function isDefaultLabel(cat: string, label: string): boolean {
+  const key = DEFAULT_LABEL_KEYS[cat];
+  if (!key) return false;
+  return (
+    Object.values(i18n.translations).some(
+      (translation) => translation?.[key] === label
+    ) || (RETIRED_DEFAULT_LABELS[cat] ?? []).includes(label)
+  );
+}
+
+/**
+ * What the User calls a category: the name they gave it, or the default name in
+ * the app language. A saved list holds default names in the language it was
+ * saved in, so an unchanged default is translated again here.
+ */
+export function getCategoryLabel(category: Category): string {
+  const ownName = category.catString ?? category.name;
+  if (ownName && !isDefaultLabel(category.cat, ownName)) return ownName;
+  return getDefaultCatLabel(category.cat);
+}
+
+/** Name of an Expense's category, including renames on this trip. */
 export function getCatLocalized(cat: string) {
+  const category = storedCategories().find((stored) => stored.cat === cat);
+  return category ? getCategoryLabel(category) : getDefaultCatLabel(cat);
+}
+
+function getDefaultCatLabel(cat: string) {
   switch (cat) {
     case "food":
       return i18n.t("catFoodString");
@@ -76,7 +137,7 @@ export function getCatLocalized(cat: string) {
     case "other":
       return i18n.t("catOtherString");
     case "undefined":
-      return "Undefined";
+      return i18n.t("noCategory");
     default: {
       return cat;
     }

@@ -868,7 +868,9 @@ function ExpensesList({
               scrollToTopHandler();
             }}
           >
-            <Text style={styles.scrollToTopText}>⬆️ Scroll To Top</Text>
+            <Text style={styles.scrollToTopText}>
+              ⬆️ {i18n.t("scrollToTop")}
+            </Text>
           </Pressable>
         </Animated.View>
       )}

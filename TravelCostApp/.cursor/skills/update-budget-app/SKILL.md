@@ -258,6 +258,12 @@ Other tiers: `update:alpha`, `update:staging`, `update:dev`.
 
 **When:** Native rebuild or `version:bump` already run in Step 2d.
 
+**Limit: one iOS build per calendar day** (Perth time, UTC+8), any profile, whoever started it, also failed and cancelled ones. Check first, and wait until tomorrow if one was created today:
+
+```bash
+eas build:list --platform ios --limit 5
+```
+
 ```bash
 pnpm run build:production:all
 # Step 2e: commit + push changelog.txt, app.config.js, app.json (repo root)
@@ -300,6 +306,7 @@ pnpm run update:dev -- "message"
 - [ ] Target tier confirmed (default: production OTA when user named none)
 - [ ] Flow matches change classification (OTA vs native)
 - [ ] For native store submit/build: user confirmed production if not already explicit
+- [ ] For any iOS build: `eas build:list --platform ios --limit 5` shows none created today (Perth time)
 ```
 
 ## Step 6 — Post-release verify
@@ -329,6 +336,7 @@ eas build:list --limit 3
 | `version:bump:eas` when app version must change | `version:bump` + native build |
 | `version:bump:eas` when last OTA on target branch was under 24h ago | Edit `changelog.txt` in place (consolidate), then `update:{tier}` |
 | Publishing without checking changelog vs git diff | Step 2 first |
+| A second iOS build on the same day, also after a failed or cancelled one | Wait until tomorrow (Flow B limit) |
 | Leaving changelog.txt uncommitted after a release | Step 2e commit + push before publish (after for `:bump` post-publish) |
 
 ## Additional resources

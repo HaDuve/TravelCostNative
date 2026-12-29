@@ -12,5 +12,6 @@ def sub(p, *pairs):
 sub("index.js",('import "./polyfills";\n','import "./polyfills";\nimport "./demo";\n'))
 sub("App.tsx",("ref={navigationRef}","ref={((globalThis as any).__nav = navigationRef)}"))
 sub("store/user-context.tsx",('useState("day");','useState("month");\n  (globalThis as any).__setPeriod = setPeriodName;'))
+sub("screens/FinderScreen.tsx",("  const onChangeSearch = (query) => {","  (globalThis as any).__setQuery = (q) => onChangeSearch(q);\n  const onChangeSearch = (query) => {"))
 sub("app.config.js",('orientation: "default",','orientation: process.env.DEMO_ORIENTATION ?? "landscape",'),('supportsTablet: true,','supportsTablet: true,\n      requireFullScreen: true,'),('updates: {','updates: {\n      enabled: false,'),('com.budgetfornomads.app','com.budgetfornomads.app.demo'),('name: "Budget",','name: "BudgetDemo",'))
 PY

@@ -32,7 +32,7 @@ axios.defaults.adapter = async (config) => {
   await new Promise((r) => setTimeout(r, 40));
   return { data: answer(url, (config.method ?? "get").toUpperCase(), b), status: 200, statusText: "OK", headers: {}, config, request: {} };
 };
-// Pictures are steered from the Mac: http://127.0.0.1:8099/cmd returns {id, nav: [screen, params], period}
+// Pictures are steered from the Mac: http://127.0.0.1:8099/cmd returns {id, nav: [screen, params], period, query}
 let done = null;
 setInterval(async () => {
   try {
@@ -41,6 +41,7 @@ setInterval(async () => {
     done = c.id;
     if (c.period) globalThis.__setPeriod?.(c.period);
     if (c.back) globalThis.__nav.canGoBack() && globalThis.__nav.goBack();
+    if (c.query != null) globalThis.__setQuery?.(c.query);
     if (c.nav) globalThis.__nav.navigate(...c.nav);
   } catch {}
 }, 700);

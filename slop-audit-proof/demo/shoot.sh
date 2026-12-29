@@ -14,6 +14,7 @@ go() { n=$((n+1)); echo "{\"id\":$n,$2}" > "$C/cmd.new"; mv "$C/cmd.new" "$C/cmd
 shot list
 go overview '"nav":["Home",{"screen":"Overview"}]' 7
 go finder '"nav":["Home",{"screen":"Finder"}]'
+go findersearch "\"query\":\"$([ "$L" = de ] && echo zug || echo train)\""
 go financial '"nav":["Home",{"screen":"Financial"}]'
 go profile '"nav":["Home",{"screen":"Profile"}]'
 go settings '"nav":["Settings"]'

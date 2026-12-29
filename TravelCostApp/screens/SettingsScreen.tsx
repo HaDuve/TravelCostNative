@@ -37,10 +37,12 @@ import DevContent from "../components/Settings/DevContent";
 import SettingsUpdateInfoFooter from "../components/Settings/SettingsUpdateInfoFooter";
 import CurrencyExchangeInfo from "../components/UI/CurrencyExchangeInfo";
 import { dynamicScale } from "../util/scalingUtil";
+import { useLayoutProfile } from "../store/layout-context";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 
 const SettingsScreen = ({ navigation }) => {
+  const { isDesktop } = useLayoutProfile();
   const authCtx = useContext(AuthContext);
   const userCtx = useContext(UserContext);
   const tripCtx = useContext(TripContext);
@@ -174,7 +176,9 @@ const SettingsScreen = ({ navigation }) => {
           ></IconButton>
         </TouchableOpacity>
 
-        <View style={styles.titleContainer}>
+        <View
+          style={[styles.titleContainer, isDesktop && styles.titleCentered]}
+        >
           <Text style={styles.titleText}>{i18n.t("settingsTitle")}</Text>
         </View>
       </BlurView>
@@ -253,6 +257,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginLeft: "30%",
     paddingVertical: "3%",
+  },
+  titleCentered: {
+    marginLeft: 0,
+    justifyContent: "center",
   },
   backButton: { marginBottom: "-14%" },
   titleText: {

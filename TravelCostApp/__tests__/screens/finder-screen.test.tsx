@@ -277,6 +277,11 @@ describe("Finder screen", () => {
         expect(screen.getByTestId("finder-results-list")).toBeTruthy();
       });
       expect(screen.queryByTestId("finder-show-results")).toBeNull();
+      // With flex set, iOS gives the card no height and cuts off its title.
+      const filters = screen.UNSAFE_getAllByType(ScrollView)[0];
+      expect(
+        StyleSheet.flatten(filters.props.contentContainerStyle).flex
+      ).toBeUndefined();
 
       fireEvent.press(screen.getByText("Night train"));
       expect(mockNavigate).toHaveBeenCalledWith("ManageExpense", {

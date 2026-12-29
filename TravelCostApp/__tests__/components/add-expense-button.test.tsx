@@ -327,4 +327,45 @@ describe("AddExpenseButton", () => {
       StyleSheet.flatten(fab.props.style) as Record<string, unknown>
     );
   });
+
+  it("spells out both actions in the sidebar, where a long press would be hidden", () => {
+    const template = makeExpense({
+      id: "e-template",
+      description: "Coffee shop",
+      editedTimestamp: 2,
+    });
+    const navigation = { navigate: jest.fn() };
+    const screen = renderWithAppProviders(
+      <AddExpenseButton navigation={navigation} variant="sidebar" />,
+      {
+        wrapNavigation: false,
+        trip: {
+          tripid: "t1",
+          travellers: [{ uid: "u1", userName: "Alice" }],
+        } as any,
+        expenses: {
+          expenses: [template],
+          getRecentExpenses: () => [template],
+        },
+      }
+    );
+
+    expect(screen.queryByTestId("add-expense-fab")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("add-expense-sidebar"));
+    expect(navigation.navigate).toHaveBeenCalledWith("CategoryPick");
+
+    fireEvent.press(screen.getByTestId("add-expense-templates"));
+    expect(screen.getByTestId("expense-template-picker-modal")).toBeTruthy();
+  });
+
+  it("leaves templates out of the sidebar while there are none", () => {
+    const screen = renderWithAppProviders(
+      <AddExpenseButton navigation={{ navigate: jest.fn() }} variant="sidebar" />,
+      { wrapNavigation: false, expenses: { expenses: [] } }
+    );
+
+    expect(screen.getByTestId("add-expense-sidebar")).toBeTruthy();
+    expect(screen.queryByTestId("add-expense-templates")).toBeNull();
+  });
 });

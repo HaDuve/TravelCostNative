@@ -31,7 +31,8 @@ const CategoryProgressBar = ({
   const userCtx = useContext(UserContext);
   const budgetProgress = (catCost / totalCost) * 1;
   const { isPortrait } = useContext(OrientationContext);
-  const fillsCard = useLayoutProfile().breakpoint !== "narrow";
+  const { breakpoint, isDesktop } = useLayoutProfile();
+  const fillsCard = breakpoint !== "narrow";
   const [catSymbol, setCatSymbol] = useState(null);
   useEffect(() => {
     async function setCatSymbolAsync() {
@@ -60,9 +61,23 @@ const CategoryProgressBar = ({
     console.error("NaN budgetProgress passed to CategoryProgressBar");
     return <></>;
   }
+  // null: as wide as the card
+  const barWidth = fillsCard
+    ? null
+    : isPortrait
+      ? dynamicScale(292, false, 0.96)
+      : dynamicScale(300, false, 0.3);
   return (
     <Animated.View entering={ZoomIn} style={styles.container}>
-      <View style={styles.titleRow}>
+      <View
+        testID="category-title-row"
+        style={[
+          styles.titleRow,
+          isDesktop && styles.titleRowWide,
+          // Without a width the row shrinks and the amount sticks to the name
+          barWidth != null && { width: barWidth },
+        ]}
+      >
         {iconJSXOverride ?? (
           <Ionicons
             name={catSymbol}
@@ -74,12 +89,20 @@ const CategoryProgressBar = ({
           style={[
             styles.sum,
             { color: budgetColor, marginLeft: dynamicScale(8) },
+            isDesktop && styles.nameDesktop,
           ]}
+          numberOfLines={isDesktop ? 1 : undefined}
         >
           {getCatLocalized(cat)}
         </Text>
-        <View style={{ flex: 1 }}></View>
-        <Text style={[styles.sum, { color: GlobalStyles.colors.error300 }]}>
+        {!isDesktop && <View style={{ flex: 1 }}></View>}
+        <Text
+          style={[
+            styles.sum,
+            { color: GlobalStyles.colors.error300 },
+            isDesktop && styles.sumDesktop,
+          ]}
+        >
           {catCostString}
         </Text>
       </View>
@@ -90,13 +113,7 @@ const CategoryProgressBar = ({
         borderRadius={dynamicScale(8)}
         progress={budgetProgress}
         height={constantScale(14, 0.5)}
-        width={
-          fillsCard
-            ? null
-            : isPortrait
-              ? dynamicScale(292, false, 0.96)
-              : dynamicScale(300, false, 0.3)
-        }
+        width={barWidth}
         style={fillsCard && { alignSelf: "stretch" }}
       />
     </Animated.View>
@@ -131,6 +148,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     marginBottom: dynamicScale(4, true),
+  },
+  titleRowWide: {
+    alignSelf: "stretch",
+  },
+  // a column of a desktop window can be as narrow as a phone
+  sumDesktop: {
+    fontSize: 20,
+  },
+  nameDesktop: {
+    flex: 1,
+    fontSize: 20,
+    marginRight: 8,
   },
   period: {
     fontSize: dynamicScale(12, false, 0.5),

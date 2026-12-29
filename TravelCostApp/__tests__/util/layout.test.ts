@@ -102,3 +102,35 @@ describe("usesLandscapeStatisticsRow", () => {
     expect(usesLandscapeStatisticsRow(tabletLandscape, false)).toBe(false);
   });
 });
+
+describe("desktop layout", () => {
+  it("starts at a 13 inch iPad in landscape and leaves smaller iPads alone", () => {
+    expect(layoutFor({ width: 1376, height: 1032 }, false).isDesktop).toBe(true);
+    expect(layoutFor({ width: 1366, height: 1024 }, false).isDesktop).toBe(true);
+    expect(layoutFor({ width: 1032, height: 1376 }, false).isDesktop).toBe(false);
+    expect(layoutFor({ width: 1210, height: 834 }, false).isDesktop).toBe(false);
+    expect(layoutFor({ width: 390, height: 844 }, false).isDesktop).toBe(false);
+  });
+
+  it("starts in smaller windows on a Mac", () => {
+    expect(layoutFor({ width: 1024, height: 768 }, true).isDesktop).toBe(true);
+    expect(layoutFor({ width: 999, height: 768 }, true).isDesktop).toBe(false);
+  });
+
+  it("adds the second column only when the Expense list keeps enough room", () => {
+    expect(layoutFor({ width: 1024, height: 768 }, true).hasSideColumn).toBe(false);
+    expect(layoutFor({ width: 1180, height: 768 }, true).hasSideColumn).toBe(true);
+    expect(layoutFor({ width: 1200, height: 834 }, false).hasSideColumn).toBe(false);
+  });
+
+  it("uses compact spacing and type instead of the enlarged tablet sizes", () => {
+    const desktop = layoutFor({ width: 1512, height: 945 }, true);
+    const tablet = layoutFor({ width: 1194, height: 834 }, false);
+
+    expect(desktop.breakpoint).toBe("wide");
+    expect(desktop.space(3)).toBe(16);
+    expect(desktop.type(16)).toBe(18);
+    expect(tablet.space(3)).toBe(20);
+    expect(tablet.type(16)).toBe(19);
+  });
+});

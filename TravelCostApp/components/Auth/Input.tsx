@@ -19,6 +19,7 @@ function Input({
   autoComplete,
   importantForAutofill,
   testID,
+  onSubmitEditing = undefined,
 }) {
   const clearInput = value && value.length > 0 && (
     <TouchableOpacity
@@ -56,6 +57,7 @@ function Input({
           autoComplete={autoComplete}
           importantForAutofill={importantForAutofill}
           testID={testID}
+          onSubmitEditing={onSubmitEditing}
           cursorColor={GlobalStyles.colors.textColor}
           selectionColor={GlobalStyles.colors.primary700}
           placeholderTextColor={GlobalStyles.colors.textColor}
@@ -83,6 +85,7 @@ Input.propTypes = {
   autoComplete: PropTypes.string,
   importantForAutofill: PropTypes.string,
   testID: PropTypes.string,
+  onSubmitEditing: PropTypes.func,
 };
 
 const styles = StyleSheet.create({

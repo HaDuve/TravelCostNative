@@ -44,6 +44,7 @@ import { setAttributesAsync } from "../components/Premium/PremiumConstants";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../store/mmkv";
 import { NetworkContext } from "../store/network-context";
 import { dynamicScale } from "../util/scalingUtil";
+import { useLayoutProfile } from "../store/layout-context";
 import GetLocalPriceButton from "../components/Settings/GetLocalPriceButton";
 import ActionRow from "../components/UI/ActionRow";
 import { ActionRowGrid } from "../components/UI/ActionRowStack";
@@ -122,6 +123,7 @@ const ProfileScreen = ({ navigation }) => {
   const tripCtx = useContext(TripContext);
   const authCtx = useContext(AuthContext);
   const uid = authCtx.uid;
+  const layout = useLayoutProfile();
   const netCtx = useContext(NetworkContext);
   const isConnected = netCtx.isConnected && netCtx.strongConnection;
 
@@ -268,10 +270,13 @@ const ProfileScreen = ({ navigation }) => {
           },
           {
             key: "local-price",
+            ...(layout.isDesktop && { column: "left" as const }),
             render: () => <GetLocalPriceButton navigation={navigation} />,
           },
           {
             key: "feedback",
+            // the local price row can be hidden and would leave this column empty
+            ...(layout.isDesktop && { column: "right" as const }),
             render: () => (
               <ActionRow
                 testID="profile-feedback"
@@ -349,6 +354,11 @@ const ProfileScreen = ({ navigation }) => {
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: scrollTopInset },
+          layout.isDesktop && {
+            width: "100%",
+            maxWidth: layout.contentMaxWidth,
+            alignSelf: "center",
+          },
         ]}
         ListFooterComponent={listFooter}
       />

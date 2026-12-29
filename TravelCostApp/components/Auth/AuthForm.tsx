@@ -12,6 +12,7 @@ import {
   secureStoreSetItem,
 } from "../../store/secure-storage";
 import { dynamicScale } from "../../util/scalingUtil";
+import { isRunningOnMac } from "../../util/device";
 
 function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
   const [enteredEmail, setEnteredEmail] = useState("");
@@ -197,6 +198,7 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
           textContentType={isLogin ? "password" : "newPassword"}
           autoComplete={isLogin ? "password" : "new-password"}
           importantForAutofill="yes"
+          onSubmitEditing={isRunningOnMac ? submitHandler : undefined}
           testID="auth-password-input"
         />
 

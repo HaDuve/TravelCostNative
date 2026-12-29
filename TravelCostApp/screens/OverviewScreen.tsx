@@ -12,6 +12,7 @@ import { GlobalStyles } from "../constants/styles";
 import { shadowRegressionStyles } from "../styles/shadow-regression-styles";
 import TripPeriodChrome from "../components/layout/TripPeriodChrome";
 import ContentFrame from "../components/layout/ContentFrame";
+import PaneFrame from "../components/layout/PaneFrame";
 import { MemoizedExpensesOverview } from "../components/ExpensesOutput/ExpensesOverview";
 import ToggleButton from "../assets/SVG/toggleButton";
 
@@ -34,6 +35,7 @@ import { showBanner } from "../components/UI/ToastComponent";
 import { constantScale, dynamicScale } from "../util/scalingUtil";
 import { OrientationContext } from "../store/orientation-context";
 import { useLayoutProfile } from "../store/layout-context";
+import { DESKTOP_CONTENT_MAX_WIDTH } from "../util/layout";
 import { OnboardingFlags } from "../types/onboarding";
 import { refreshWithToast } from "../util/refreshWithToast";
 import { getOfflineQueue } from "../util/offline-queue";
@@ -161,12 +163,23 @@ const OverviewScreen = ({ navigation }) => {
   const { isTablet } = useContext(OrientationContext);
   const layout = useLayoutProfile();
   const compactFab = layout.breakpoint === "wide";
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing || isFetching}
+      onRefresh={onRefresh}
+      tintColor={GlobalStyles.colors.textColor}
+      colors={[GlobalStyles.colors.textColor]}
+      style={{
+        backgroundColor: "transparent",
+      }}
+    />
+  );
 
   return (
     <View style={[styles.container, isTablet && styles.tabletPaddingTop]}>
       <ContentFrame
         layout={layout}
-        style={styles.contentFrame}
+        style={[styles.contentFrame, layout.isDesktop && styles.desktopFrame]}
         testID="overview-content-frame"
       >
         <TripPeriodChrome
@@ -203,38 +216,46 @@ const OverviewScreen = ({ navigation }) => {
           summaryStyle={styles.customSummaryStyle}
         />
 
-        <View style={{ flex: 1 }}>
-          <MemoizedExpensesOverview
-            navigation={navigation}
-            expenses={recentExpenses}
-            periodName={PeriodValue}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing || isFetching}
-                onRefresh={onRefresh}
-                tintColor={GlobalStyles.colors.textColor}
-                colors={[GlobalStyles.colors.textColor]}
-                style={{
-                  backgroundColor: "transparent",
-                }}
-              />
-            }
-          />
-        </View>
+        {layout.isDesktop ? (
+          <View testID="overview-desktop-columns" style={styles.columns}>
+            {(["graph", "breakdown"] as const).map((view) => (
+              <PaneFrame key={view} style={styles.column}>
+                <MemoizedExpensesOverview
+                  navigation={navigation}
+                  expenses={recentExpenses}
+                  periodName={PeriodValue}
+                  refreshControl={refreshControl}
+                  view={view}
+                />
+              </PaneFrame>
+            ))}
+          </View>
+        ) : (
+          <View style={{ flex: 1 }}>
+            <MemoizedExpensesOverview
+              navigation={navigation}
+              expenses={recentExpenses}
+              periodName={PeriodValue}
+              refreshControl={refreshControl}
+            />
+          </View>
+        )}
       </ContentFrame>
 
-      {/* FAB Toggle Button */}
-      <Pressable
-        testID="overview-graph-toggle"
-        onPress={toggleContent}
-        style={({ pressed }) => [
-          styles.fabToggleButton,
-          compactFab && styles.fabToggleButtonCompact,
-          pressed && GlobalStyles.pressedWithShadow,
-        ]}
-      >
-        <ToggleButton toggled={userCtx.isShowingGraph} compact={compactFab} />
-      </Pressable>
+      {/* FAB Toggle Button; desktop shows both views at once */}
+      {!layout.isDesktop && (
+        <Pressable
+          testID="overview-graph-toggle"
+          onPress={toggleContent}
+          style={({ pressed }) => [
+            styles.fabToggleButton,
+            compactFab && styles.fabToggleButtonCompact,
+            pressed && GlobalStyles.pressedWithShadow,
+          ]}
+        >
+          <ToggleButton toggled={userCtx.isShowingGraph} compact={compactFab} />
+        </Pressable>
+      )}
     </View>
   );
 };
@@ -255,6 +276,18 @@ const styles = StyleSheet.create({
   contentFrame: {
     flex: 1,
     paddingHorizontal: 0,
+  },
+  desktopFrame: {
+    maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+    paddingHorizontal: 24,
+  },
+  columns: {
+    flex: 1,
+    flexDirection: "row",
+    gap: 24,
+  },
+  column: {
+    flex: 1,
   },
   customSummaryStyle: {
     marginTop: dynamicScale(2, true),

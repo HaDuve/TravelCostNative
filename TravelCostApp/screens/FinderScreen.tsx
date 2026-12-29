@@ -18,6 +18,7 @@ import { useNavigation } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Toast } from "react-native-toast-message/lib/src/Toast";
 import FinderFilterRow from "../components/Finder/FinderFilterRow";
+import FinderResultsList from "../components/Finder/FinderResultsList";
 import Autocomplete from "../components/UI/Autocomplete";
 import { finderFilterRowStyles } from "../styles/finder-filter-row-styles";
 import ActionRow from "../components/UI/ActionRow";
@@ -30,6 +31,7 @@ import {
 } from "../store/async-storage";
 import { ExpensesContext } from "../store/expenses-context";
 import { TripContext } from "../store/trip-context";
+import { useLayoutProfile } from "../store/layout-context";
 import { travellerUserNames } from "../util/normalize-travellers";
 import { getCategoryLabel, getTripCategories } from "../util/category";
 import safeLogError from "../util/error";
@@ -43,6 +45,7 @@ const FinderScreen = () => {
   const navigation = useNavigation();
   const expCtx = useContext(ExpensesContext);
   const tripCtx = useContext(TripContext);
+  const { isDesktop, hasSideColumn: showsResults } = useLayoutProfile();
 
   const [checkedQuery, setCheckedQuery] = React.useState(false);
   const [checkedDate, setCheckedDate] = React.useState(false);
@@ -284,10 +287,14 @@ const FinderScreen = () => {
   return (
     <>
       {datepickerJSX}
-      <View style={styles.container}>
+      <View style={[styles.container, isDesktop && styles.desktopContainer]}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.cardContainer}
+          style={isDesktop && styles.desktopFilters}
+          contentContainerStyle={[
+            styles.cardContainer,
+            isDesktop ? styles.desktopCard : styles.fillingCard,
+          ]}
         >
           <Text style={styles.titleText}>{i18n.t("finderTitle")}</Text>
           <View>
@@ -357,27 +364,32 @@ const FinderScreen = () => {
           <View style={styles.buttonContainer}>
             {foundResults && (
               <Text testID="finder-results-sum" style={styles.queryText}>
+                {showsResults &&
+                  `${numberOfResults} ${i18n.t("showXResults2")} · `}
                 {i18n.t("resultsSum")}:{" "}
                 {formatExpenseWithCurrency(sumOfResults, tripCtx.tripCurrency)}
               </Text>
             )}
-            <ActionRow
-              testID="finder-show-results"
-              style={styles.findButton}
-              tier="primary"
-              icon="search-outline"
-              showChevron={false}
-              label={
-                foundResults
-                  ? `${i18n.t("showXResults1")} ${numberOfResults} ${i18n.t(
-                      "showXResults2"
-                    )}`
-                  : i18n.t("noResults")
-              }
-              onPress={findPressedHandler}
-            />
+            {!showsResults && (
+              <ActionRow
+                testID="finder-show-results"
+                style={styles.findButton}
+                tier="primary"
+                icon="search-outline"
+                showChevron={false}
+                label={
+                  foundResults
+                    ? `${i18n.t("showXResults1")} ${numberOfResults} ${i18n.t(
+                        "showXResults2"
+                      )}`
+                    : i18n.t("noResults")
+                }
+                onPress={findPressedHandler}
+              />
+            )}
           </View>
         </ScrollView>
+        {showsResults && <FinderResultsList expenses={filteredExpenses} />}
       </View>
       {/* <BlurPremium /> */}
     </>
@@ -392,7 +404,6 @@ const styles = StyleSheet.create({
     backgroundColor: GlobalStyles.colors.backgroundColor,
   },
   cardContainer: {
-    flex: 1,
     margin: dynamicScale(20),
     backgroundColor: GlobalStyles.colors.backgroundColorLight,
     borderRadius: dynamicScale(20, false, 0.5),
@@ -409,6 +420,23 @@ const styles = StyleSheet.create({
         overflow: "visible",
       },
     }),
+  },
+  desktopContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 24,
+    padding: 24,
+  },
+  desktopFilters: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 380,
+  },
+  fillingCard: {
+    flex: 1,
+  },
+  desktopCard: {
+    margin: 0,
   },
   headerContainer: {
     flexDirection: "row",

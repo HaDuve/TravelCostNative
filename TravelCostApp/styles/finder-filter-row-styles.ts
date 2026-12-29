@@ -33,6 +33,10 @@ export const finderFilterRowStyles = StyleSheet.create({
     borderRadius: dynamicScale(8, false, 0.3),
     overflow: "visible",
   },
+  filterContentColumnDesktop: {
+    width: undefined,
+    flex: 1,
+  },
   clearColumn: {
     width: FINDER_FILTER_CLEAR_SLOT_WIDTH,
     alignItems: "center",

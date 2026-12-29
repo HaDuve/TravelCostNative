@@ -55,13 +55,20 @@ jest.mock("../../util/currencyExchange", () => ({
 jest.mock("../../components/ExpensesOutput/ExpensesOverview", () => {
   const React = require("react");
   return {
-    MemoizedExpensesOverview: () => null,
+    MemoizedExpensesOverview: ({ view }: { view?: string }) => {
+      const { View } = require("react-native");
+      return <View testID={`mock-overview-${view}`} />;
+    },
   };
 });
 jest.mock("../../components/ExpensesOutput/ExpensesOutput", () => ({
   MemoizedExpensesOutput: () => null,
 }));
-jest.mock("../../components/ManageExpense/AddExpenseButton", () => () => null);
+jest.mock("../../components/ManageExpense/AddExpenseButton", () => () => {
+  const React = require("react");
+  const { View } = require("react-native");
+  return <View testID="mock-add-expense-button" />;
+});
 jest.mock("../../components/UI/MiniSyncIndicator", () => () => null);
 jest.mock("../../components/ExpensesOutput/RecentExpensesUtil", () => ({
   fetchAndSetExpenses: jest.fn(async () => {}),
@@ -83,7 +90,11 @@ const monthExpenses = [
   makeExpense({ id: "e1", calcAmount: 75, amount: 75 }),
 ];
 
-function renderRecentExpensesWithLayout(width: number, height: number) {
+function renderRecentExpensesWithLayout(
+  width: number,
+  height: number,
+  expenses = monthExpenses
+) {
   jest.spyOn(Dimensions, "get").mockReturnValue({
     width,
     height,
@@ -100,8 +111,8 @@ function renderRecentExpensesWithLayout(width: number, height: number) {
     {
       wrapNavigation: false,
       expenses: {
-        expenses: monthExpenses,
-        getRecentExpenses: () => monthExpenses,
+        expenses,
+        getRecentExpenses: () => expenses,
       },
       user: {
         periodName: "month",
@@ -146,5 +157,27 @@ describe("RecentExpenses tablet layout adapter", () => {
 
     expect(frame.maxWidth).toBe(960);
     expect(frame.alignSelf).toBe("center");
+  });
+
+  it("shows the category breakdown next to the list on desktop windows", () => {
+    const screen = renderRecentExpensesWithLayout(1512, 945);
+
+    expect(screen.getByTestId("recent-expenses-side-column")).toBeTruthy();
+    expect(screen.getByTestId("mock-overview-breakdown")).toBeTruthy();
+    // the sidebar has the button there
+    expect(screen.queryByTestId("mock-add-expense-button")).toBeNull();
+  });
+
+  it("drops the breakdown on desktop when the period has no expenses", () => {
+    const screen = renderRecentExpensesWithLayout(1512, 945, []);
+
+    expect(screen.queryByTestId("recent-expenses-side-column")).toBeNull();
+  });
+
+  it("keeps one column and the add button on an 11 inch iPad", () => {
+    const screen = renderRecentExpensesWithLayout(1194, 834);
+
+    expect(screen.queryByTestId("recent-expenses-side-column")).toBeNull();
+    expect(screen.getByTestId("mock-add-expense-button")).toBeTruthy();
   });
 });

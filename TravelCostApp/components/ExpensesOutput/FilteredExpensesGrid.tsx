@@ -18,7 +18,8 @@ export default function FilteredExpensesGrid({
 }: FilteredExpensesGridProps) {
   const layout = useLayoutProfile();
   const navigation = useNavigation();
-  const isWide = layout.breakpoint !== "narrow";
+  // a desktop window shows this list in a sheet, too narrow for two columns
+  const isWide = layout.breakpoint !== "narrow" && !layout.isDesktop;
 
   const navigateToExpense = useCallback(
     (expenseId: string) => {

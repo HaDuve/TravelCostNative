@@ -44,9 +44,12 @@ export default function ResponsiveGrid({
   style,
   testID,
 }: ResponsiveGridProps) {
+  // percentage widths plus the gap are wider than the row and wrap
+  const columnBasis = (share: number) =>
+    layout.isDesktop ? 0 : (`${(share / totalWidth) * 100}%` as const);
   const isMultiColumn =
     multiColumnWhen === "landscape"
-      ? layout.orientation === "landscape"
+      ? layout.orientation === "landscape" && !layout.isDesktop // forms sit in a sheet there
       : layout.breakpoint !== "narrow";
   const [leftColumn, rightColumn] = assignColumns(items);
   const totalWidth = columnWidths[0] + columnWidths[1];
@@ -68,7 +71,7 @@ export default function ResponsiveGrid({
     >
       <View
         testID="responsive-grid-column"
-        style={{ flexGrow: columnWidths[0], flexBasis: `${(columnWidths[0] / totalWidth) * 100}%` }}
+        style={{ flexGrow: columnWidths[0], flexBasis: columnBasis(columnWidths[0]) }}
       >
         {leftColumn.map((item) => (
           <React.Fragment key={item.key}>{item.render()}</React.Fragment>
@@ -76,7 +79,7 @@ export default function ResponsiveGrid({
       </View>
       <View
         testID="responsive-grid-column"
-        style={{ flexGrow: columnWidths[1], flexBasis: `${(columnWidths[1] / totalWidth) * 100}%` }}
+        style={{ flexGrow: columnWidths[1], flexBasis: columnBasis(columnWidths[1]) }}
       >
         {rightColumn.map((item) => (
           <React.Fragment key={item.key}>{item.render()}</React.Fragment>

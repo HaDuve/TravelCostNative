@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Checkbox } from "react-native-paper";
 import IconButton from "../UI/IconButton";
 import { GlobalStyles } from "../../constants/styles";
+import { useLayoutProfile } from "../../store/layout-context";
 import { finderFilterRowStyles } from "../../styles/finder-filter-row-styles";
 import { dynamicScale } from "../../util/scalingUtil";
 
@@ -25,6 +26,8 @@ const FinderFilterRow = ({
   onClear,
   children,
 }: FinderFilterRowProps) => {
+  const { isDesktop } = useLayoutProfile();
+
   return (
     <View
       testID={testID}
@@ -38,7 +41,10 @@ const FinderFilterRow = ({
       </View>
       <View
         testID={`${testID}-content`}
-        style={finderFilterRowStyles.filterContentColumn}
+        style={[
+          finderFilterRowStyles.filterContentColumn,
+          isDesktop && finderFilterRowStyles.filterContentColumnDesktop,
+        ]}
       >
         {children}
       </View>

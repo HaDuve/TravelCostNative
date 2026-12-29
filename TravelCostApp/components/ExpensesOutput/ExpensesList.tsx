@@ -1,5 +1,11 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { Alert, Platform, TouchableOpacity, StyleSheet } from "react-native";
+import {
+  Alert,
+  Dimensions,
+  Platform,
+  StyleSheet,
+  TouchableOpacity,
+} from "react-native";
 
 import { MemoizedExpenseItem } from "./ExpenseItem";
 import React, {
@@ -75,7 +81,11 @@ import {
 import { TripAsObject } from "../../screens/TripSummaryScreen";
 import { Pressable } from "react-native";
 import safeLogError from "../../util/error";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
+import {
+  constantScale,
+  dynamicScale,
+  usesDesktopSizes,
+} from "../../util/scalingUtil";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { confirmDeleteExpense } from "../../util/confirm-delete-expense";
@@ -797,6 +807,11 @@ function ExpensesList({
     metrics,
   ]);
 
+  // Runs on below the add button; the footer keeps the last row reachable.
+  const listHeight = usesDesktopSizes()
+    ? Dimensions.get("window").height
+    : dynamicScale(550, true);
+
   return (
     <Animated.View
       entering={FadeIn.delay(isFiltered ? 0 : EXPENSES_LOAD_TIMEOUT).duration(
@@ -805,7 +820,7 @@ function ExpensesList({
       style={{
         paddingLeft: 0,
         backgroundColor: GlobalStyles.colors.backgroundColor,
-        height: dynamicScale(550, true),
+        ...(layout.isDesktop ? { flex: 1 } : { height: listHeight }),
       }}
     >
       <Animated.FlatList
@@ -828,7 +843,9 @@ function ExpensesList({
           expenses?.length
         )}
         ListFooterComponent={
-          <View style={{ height: dynamicScale(300, true) }}></View>
+          <View
+            style={{ height: layout.isDesktop ? 48 : dynamicScale(300, true) }}
+          ></View>
         }
         ListHeaderComponent={listHeaderJSX}
         keyExtractor={(entry: ExpenseListEntry) => entry.key}
@@ -851,7 +868,9 @@ function ExpensesList({
               scrollToTopHandler();
             }}
           >
-            <Text style={styles.scrollToTopText}>⬆️ Scroll To Top</Text>
+            <Text style={styles.scrollToTopText}>
+              ⬆️ {i18n.t("scrollToTop")}
+            </Text>
           </Pressable>
         </Animated.View>
       )}

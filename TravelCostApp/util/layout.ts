@@ -1,3 +1,5 @@
+import { isRunningOnMac } from "./device";
+
 export type LayoutBreakpoint = "narrow" | "medium" | "wide";
 export type LayoutOrientation = "portrait" | "landscape";
 export type LayoutSpaceToken = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -11,11 +13,24 @@ export type LayoutViewport = {
 export const CONTENT_MAX_WIDTH = 960;
 export const CONTROL_MAX_WIDTH = 480;
 
+/** Desktop layout: sidebar and two columns. Reached by a 13" iPad in landscape. */
+export const DESKTOP_MIN_WIDTH = 1280;
+/** A Mac window is worth the sidebar earlier, since it can be resized at will. */
+export const MAC_DESKTOP_MIN_WIDTH = 1000;
+/** Below this the second column would squeeze the Expense list. */
+export const DESKTOP_TWO_COLUMN_MIN_WIDTH = 1180;
+export const DESKTOP_CONTENT_MAX_WIDTH = 1440;
+export const SIDEBAR_WIDTH = 248;
+
 export type ControlWidthMode = "fill" | "hug";
 
 export type LayoutProfile = {
   breakpoint: LayoutBreakpoint;
   orientation: LayoutOrientation;
+  /** Sidebar instead of the tab bar. Always false on phones. */
+  isDesktop: boolean;
+  /** Room for a second column next to the Expense list. */
+  hasSideColumn: boolean;
   contentMaxWidth: number;
   controlMaxWidth: number;
   space: (token: LayoutSpaceToken) => number;
@@ -42,6 +57,9 @@ const WIDE_SPACE_TOKENS: Record<LayoutSpaceToken, number> = {
   7: 56,
 };
 
+/** macOS shows an iPad app at 77%, so 17pt here reads like the Mac's own 13pt. */
+export const DESKTOP_TYPE_SCALE = 1.1;
+
 const TYPE_SCALE_BY_BREAKPOINT: Record<LayoutBreakpoint, number> = {
   narrow: 1,
   medium: 1.05,
@@ -56,6 +74,10 @@ function breakpointFor(width: number): LayoutBreakpoint {
     return "medium";
   }
   return "narrow";
+}
+
+export function isDesktopWidth(width: number, isMac = isRunningOnMac) {
+  return width >= (isMac ? MAC_DESKTOP_MIN_WIDTH : DESKTOP_MIN_WIDTH);
 }
 
 function orientationFor(viewport: LayoutViewport): LayoutOrientation {
@@ -101,16 +123,28 @@ export function controlWidthStyle(
   };
 }
 
-export function layoutFor(viewport: LayoutViewport): LayoutProfile {
+export function layoutFor(
+  viewport: LayoutViewport,
+  isMac = isRunningOnMac
+): LayoutProfile {
   const breakpoint = breakpointFor(viewport.width);
+  const isDesktop = isDesktopWidth(viewport.width, isMac);
 
   return {
     breakpoint,
     orientation: orientationFor(viewport),
+    isDesktop,
+    hasSideColumn: isDesktop && viewport.width >= DESKTOP_TWO_COLUMN_MIN_WIDTH,
     contentMaxWidth: CONTENT_MAX_WIDTH,
     controlMaxWidth: CONTROL_MAX_WIDTH,
-    space: (token) => spaceForBreakpoint(breakpoint, token),
-    type: (size) => typeForBreakpoint(breakpoint, size),
+    space: (token) =>
+      isDesktop
+        ? NARROW_MEDIUM_SPACE_TOKENS[token]
+        : spaceForBreakpoint(breakpoint, token),
+    type: (size) =>
+      isDesktop
+        ? Math.round(size * DESKTOP_TYPE_SCALE)
+        : typeForBreakpoint(breakpoint, size),
   };
 }
 

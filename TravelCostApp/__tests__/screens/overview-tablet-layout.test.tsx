@@ -165,4 +165,14 @@ describe("Overview tablet layout", () => {
 
     expect(fabStyle.marginLeft).toBeDefined();
   });
+
+  it("shows graph and breakdown side by side on desktop windows", () => {
+    const screen = renderOverviewWithLayout(1512, 945, {
+      expenses: graphExpensesContext,
+    });
+
+    expect(screen.getByTestId("overview-desktop-columns").children).toHaveLength(2);
+    expect(screen.getAllByTestId("mock-webview-chart")).toHaveLength(2);
+    expect(screen.queryByTestId("overview-graph-toggle")).toBeNull();
+  });
 });

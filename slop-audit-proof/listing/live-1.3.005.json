@@ -1,0 +1,187 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.3.005",
+    "copyright": "2023 Hannes Duve",
+    "release": {
+      "automaticRelease": false
+    },
+    "info": {
+      "de-DE": {
+        "description": "Du reist alleine oder mit Freunden und möchtest auf dein Budget achten? Nimm Budget for Nomads mit auf deine Reise und behalte blitzschnell den Überblick über alle Ausgaben und Schulden. \n\nMit Budget for Nomads kannst du jede Minute deiner Reise genießen, ohne deine Zeit mit Kostenberechnungen verschwenden zu müssen. Mit Budget for Nomads macht Low Budget Reisen Spaß! \n\nWie dir Budget for Nomads bei deiner Reise hilft?\nFüge Ausgaben mit nur einem Klick hinzu\nTrage Kosten in Echtzeit online oder offline ein, egal wo du dich auf der Welt befindest\nLasse deine Währung automatisch umrechnen\nBehalte eine klare Übersicht deiner Ausgaben anhand von Kategorien, interaktiven Tabellen und Grafiken\nLass dir anzeigen, ob du dein Budget eingehalten hast und noch Geld übrig hast\nFüge mehrere Reisen oder Länder hinzu, um dein Budget langfristig zu organisieren\nLade Freunde und Familie ein, deine Reise und Ausgaben zu teilen\nTragt gemeinsam eure Kosten auf unterschiedlichen Endgeräten ein\nSchau nach, wer wem wie viel schuldet\n\nBudget for Nomads- Premium:\nErstelle deine eigenen Kategorien für Ausgaben\nVereinfache komplizierte Schuldenbegleichungen: Egal wie viel ihr euch gegenseitig schuldet, ihr könnt Ausgaben nach genauen Werten aufteilen \nHabt ihr eure Schulden schon beglichen? Per Knopfdruck können alle Schulden zurückgesetzt werden\nBehalte noch mehr Überblick deiner Ausgaben mit erweiterten Diagrammen: Schau, welcher Mitreisende wie viel ausgegeben hat, in welchen Bereichen und in welchen Ländern das Geld ausgegeben wurde\nFinde auf Anhieb spezifische Ausgaben mit Filterfunktionen nach Stichwort und Datum\n\nBudget for Nomads macht die Kostenverfolgung während deiner Reise zum Kinderspiel. Du kannst Ausgaben mit nur einem Klick hinzufügen. \n\nEgal welche Übersicht du lieber magst: Du kannst deine Ausgaben nach Kategorie, Reisenden, Land, Währung oder allgemeiner Auflistung anzeigen lassen. Anhand von übersichtlichen Diagrammen behältst du den Überblick über dein Budget auf täglicher, wöchentlicher, monatlicher und sogar jährlicher Basis. \n\nErstelle eine neue Reise, um für dein nächstes Abenteuer gerüstet zu sein! Lade Freunde oder Familie ein, um gemeinsam Ausgaben auf einer Reise eintragen zu können. Egal welcher Mitreisende wem wie viel zurückzahlen muss, ihr könnt alles festhalten. Umständliches rechnen entfällt und selbst verwirrende Gruppenzahlungen werden vereinfacht.\n\nProbiere die App noch heute kostenlos aus und schau, wie einfach es ist, dein Geld auf Reisen zu verwalten. Erkunde die Welt ohne finanziellen Stress und beginne jetzt deine Reise mit Budget for Nomads! \n\nBudget for Nomads - Premium:\nAm Ende der 1-wöchigen Testphase wird dein iTunes-Konto mit einem Betrag von 2$ belastet. Das Abonnement verlängert sich automatisch, wenn es nicht innerhalb von 24 Stunden vor Ablauf der aktuellen Periode gekündigt wird. Du kannst jederzeit über deinen iTunes-Account kündigen. Jeder ungenutzte Teil einer kostenlosen Testversion verfällt, wenn du ein Abonnement erwirbst. Weitere Informationen findest du in unseren AGBs und Datenschutzrichtlinien.\n\nEs gilt die Standard-EULA https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
+        "keywords": [
+          "Budget",
+          "Tracker",
+          "Ausgaben",
+          "Verwaltung",
+          "Währung",
+          "rechner",
+          "Reiseplaner",
+          "Gruppen",
+          "ChatGPT",
+          "Reisen",
+          "Urlaub",
+          "Trip"
+        ],
+        "releaseNotes": "Schön, dass du Budget for Nomads nutzt.\n\n- Verbesserte Performance und Fehlerbehebungen",
+        "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
+        "supportUrl": "https://foodfornomads.com/budgetfornomads/",
+        "title": "Budget for Nomads",
+        "subtitle": "Reisekosten mit Freunden",
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/",
+        "screenshots": {
+          "APP_IPHONE_55": [
+            "store/apple/screenshot/de-DE/APP_IPHONE_55/iPhone SE - 1.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_55/Instagram story - 18.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_55/Instagram story - 17.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_55/Instagram story - 16.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_55/Instagram story - 14.png"
+          ],
+          "APP_IPHONE_65": [
+            "store/apple/screenshot/de-DE/APP_IPHONE_65/Frame 296.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_65/Frame 295.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_65/Frame 298.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_65/Frame 297.png",
+            "store/apple/screenshot/de-DE/APP_IPHONE_65/Frame 299.png"
+          ]
+        }
+      },
+      "fr-FR": {
+        "description": "Tu voyages seul ou avec des amis et tu veux faire attention à ton budget ? Emporte Budget for Nomads avec toi en voyage et garde une vue d'ensemble de toutes tes dépenses et dettes en un clin d'œil. \n\nAvec Budget for Nomads, tu peux profiter de chaque minute de ton voyage sans devoir perdre ton temps à calculer les coûts. Avec Budget for Nomads, voyager à petit budget devient un plaisir ! \n\nComment Budget for Nomads peut-il t'aider à voyager ?\nAjoute des dépenses en un seul clic\nInscris tes dépenses en temps réel, en ligne ou hors ligne, où que tu sois dans le monde.\nConvertis automatiquement ta devise\nGarde une vue d'ensemble claire de tes dépenses grâce à des catégories, des tableaux interactifs et des graphiques.\nVérifie si tu as respecté ton budget et s'il te reste de l'argent.\nAjoute plusieurs voyages ou pays pour organiser ton budget à long terme.\nInvite tes amis et ta famille à partager ton voyage et tes dépenses.\nInscris ensemble tes dépenses sur différents appareils.\nVérifie qui doit combien à qui\n\nBudget for Nomads- Premium :\nCrée tes propres catégories de dépenses\nSimplifie les règlements de dettes compliqués : Peu importe combien vous vous devez mutuellement, vous pouvez répartir les dépenses selon des valeurs précises. \nVous avez déjà réglé vos dettes ? Une simple pression sur un bouton permet de réinitialiser toutes les dettes\nAyez une vision encore plus claire de vos dépenses grâce à des graphiques avancés : Regarde quel compagnon de voyage a dépensé combien, dans quels domaines et dans quels pays l'argent a été dépensé.\nTrouve immédiatement des dépenses spécifiques grâce aux fonctions de filtrage par mot-clé et par date.\n\nBudget for Nomads fait du suivi des dépenses pendant ton voyage un jeu d'enfant. Tu peux ajouter des dépenses en un seul clic. \n\nQuelle que soit la vue d'ensemble que tu préfères, tu peux afficher tes dépenses par catégorie, voyageur, pays, devise ou liste générale. Des graphiques clairs te permettent de garder une vue d'ensemble de ton budget sur une base quotidienne, hebdomadaire, mensuelle et même annuelle. \n\nCrée un nouveau voyage afin d'être prêt pour ta prochaine aventure ! Invite des amis ou de la famille pour pouvoir inscrire ensemble les dépenses d'un voyage. Peu importe quel compagnon de voyage doit rembourser qui et combien, vous pouvez tout noter. Plus besoin de faire des calculs compliqués et même les paiements de groupe confus sont simplifiés.\n\nEssaye l'application gratuitement dès aujourd'hui et vois comme il est facile de gérer ton argent en voyage. Explore le monde sans stress financier et commence ton voyage dès maintenant avec Budget for Nomads ! \n\nBudget for Nomads - Premium :\nÀ la fin de la période d'essai d'une semaine, ton compte iTunes sera débité d'un montant de 2$. L'abonnement est automatiquement renouvelé s'il n'est pas annulé dans les 24 heures avant la fin de la période en cours. Tu peux résilier à tout moment via ton compte iTunes. Toute partie non utilisée d'une version d'essai gratuite expire lorsque tu achètes un abonnement. Pour plus d'informations, consulte nos Conditions générales et notre Politique de confidentialité.\n\nLe EULA standard s'applique https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
+        "keywords": [
+          "Budget",
+          "Voyage",
+          "Dépenses",
+          "Tracker",
+          "Coût",
+          "Argent",
+          "Split",
+          "Nomade",
+          "Sac à dos",
+          "Gestion",
+          "Calculatrice",
+          "Économies"
+        ],
+        "releaseNotes": "Ravi de vous voir utiliser Budget for Nomads.\n\n- Améliorations des performances et corrections de bugs",
+        "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
+        "supportUrl": "https://foodfornomads.com/budgetfornomads/",
+        "title": "Budget for Nomads",
+        "subtitle": "Répartition des frais voyage",
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/"
+      },
+      "en-US": {
+        "description": "Travelling alone or with friends and want to watch your budget? Take Budget for Nomads with you on your trip and keep track of all your expenses and debts in a flash. \n\nWith Budget for Nomads, you can enjoy every minute of your trip without wasting time calculating costs. Budget for Nomads makes low budget travel fun! \n\nHow does Budget for Nomads help you with your travel?\nAdd expenses with just one click\nEnter expenses in real time online or offline, no matter where you are in the world\nConvert your currency automatically\nKeep a clear overview of your expenses with categories, interactive tables and graphs\nSee if you've stayed within your budget and have money left over\nAdd multiple trips or countries to organise your budget for the long term\nInvite friends and family to share your travel and expenses\nRecord your expenses together on different devices\nSee who owes how much to whom\n\nBudget for Nomads Premium:\nCreate your own categories for expenses\nSimplify complicated debt settlements: No matter how much you owe each other, you can split expenses by exact values \nHave you paid off your debts yet? Reset all debts at the touch of a button\nKeep even more track of your expenses with advanced charts: See which fellow traveller spent how much, in which areas and in which countries the money was spent\nFind specific expenses instantly with filter functions by keyword and date\n\nBudget for Nomads makes tracking expenses during your trip a breeze. You can add expenses with just one click. \n\nWhichever overview you prefer, you can view your expenses by category, traveller, country, currency or general listing. Clear charts help you keep track of your budget on a daily, weekly, monthly and even yearly basis. \n\nCreate a new trip to get ready for your next adventure! Invite friends or family to enter expenses on a trip together. No matter which fellow traveller has to repay whom and how much, you can record everything. No more fiddly maths and even confusing group payments are simplified.\n\nTry the app for free today and see how easy it is to manage your money while travelling. Explore the world without financial stress and start your trip now with Budget for Nomads! \n\nBudget for Nomads - Premium:\nAt the end of the 1-week trial period, your iTunes account will be charged $2. The subscription will automatically renew if not cancelled within 24 hours before the end of the current period. You may cancel at any time through your iTunes account. Any unused portion of a free trial expires when you purchase a subscription. For more information, see our terms and conditions and privacy policy.\n\nThe standard EULA https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ applies.",
+        "keywords": [
+          "Budget",
+          "tracker",
+          "Expense",
+          "manager",
+          "Currency",
+          "converter",
+          "Trip",
+          "finance",
+          "Group",
+          "Deals",
+          "ChatGPT",
+          "Travel",
+          "digital"
+        ],
+        "releaseNotes": "Glad to see you’re using Budget for Nomads.\n\n- Improved performance and bug fixes",
+        "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
+        "supportUrl": "https://foodfornomads.com/budgetfornomads/",
+        "title": "Budget for Nomads",
+        "subtitle": "Track & Split Travel Expenses",
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/",
+        "screenshots": {
+          "APP_IPHONE_55": [
+            "store/apple/screenshot/en-US/APP_IPHONE_55/iPhone SE - 2.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_55/Instagram story - 12.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_55/Instagram story - 11.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_55/Instagram story - 10.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_55/Instagram story - 8.png"
+          ],
+          "APP_IPAD_PRO_129": [
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_129/Instagram story - 19.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_129/Instagram story - 21.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_129/Instagram story - 22.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_129/iPhone SE - 3.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_129/Instagram story - 20.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_129/Instagram story - 23.png"
+          ],
+          "APP_IPHONE_65": [
+            "store/apple/screenshot/en-US/APP_IPHONE_65/Frame 290.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_65/Frame 289.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_65/Frame 292.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_65/Frame 291.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_65/Frame 293.png"
+          ],
+          "APP_IPAD_PRO_3GEN_129": [
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/Instagram story - 19.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/Instagram story - 21.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/Instagram story - 22.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/iPhone SE - 3.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/Instagram story - 20.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/Instagram story - 23.png"
+          ]
+        }
+      },
+      "ru": {
+        "description": "Путешествуете в одиночку или с друзьями и хотите следить за своим бюджетом? Возьмите Budget for Nomads с собой в путешествие и отслеживайте все свои расходы и долги в мгновение ока. \n\nС Budget for Nomads вы сможете наслаждаться каждой минутой своего путешествия, не тратя время на подсчет расходов. Budget for Nomads делает бюджетные путешествия веселыми! \n\nКак Budget for Nomads поможет вам в путешествии?\nДобавляйте расходы одним щелчком мыши\nВносите расходы в режиме реального времени онлайн или офлайн, независимо от того, в какой точке мира вы находитесь\nАвтоматически конвертируйте валюту\nВедите четкий обзор своих расходов с помощью категорий, интерактивных таблиц и графиков\nУзнайте, уложились ли вы в бюджет и остались ли у вас деньги.\nДобавляйте несколько поездок или стран, чтобы организовать свой бюджет на долгосрочную перспективу.\nПриглашайте друзей и родственников, чтобы поделиться своими путешествиями и расходами.\nЗаписывайте свои расходы вместе на разных устройствах\nУзнайте, кто и сколько кому должен.\n\nБюджет для кочевников Premium:\nСоздавайте собственные категории для расходов\nУпростите сложные расчеты по долгам: Независимо от того, сколько вы должны друг другу, вы можете разделить расходы по точным значениям \nВы уже погасили свои долги? Сбросьте все долги одним нажатием кнопки.\nСледите за своими расходами с помощью расширенных графиков: Узнайте, кто из попутчиков сколько потратил, в каких областях и в каких странах были потрачены деньги.\nМгновенно находите конкретные расходы с помощью функций фильтрации по ключевым словам и дате\n\nBudget for Nomads позволяет легко отслеживать расходы во время путешествия. Вы можете добавлять расходы одним щелчком мыши. \n\nКакой бы обзор вы ни предпочли, вы можете просматривать свои расходы по категориям, путешественникам, странам, валютам или общему списку. Наглядные графики помогут вам отслеживать свой бюджет на ежедневной, еженедельной, ежемесячной и даже ежегодной основе. \n\nСоздайте новую поездку, чтобы подготовиться к следующему приключению! Пригласите друзей или членов семьи, чтобы вместе ввести расходы на поездку. Неважно, кто из попутчиков кому и сколько должен вернуть, вы сможете все записать. Больше никаких сложных математических вычислений, и даже запутанные групповые платежи упрощаются.\n\nПопробуйте приложение бесплатно сегодня и убедитесь, как легко управлять своими деньгами во время путешествия. Исследуйте мир без финансового стресса и начните свое путешествие прямо сейчас с Budget for Nomads! \n\nБюджет для кочевников - Премиум:\nПо окончании 1-недельного пробного периода с вашего счета iTunes будет снято $2. Подписка будет автоматически продлена, если не будет отменена в течение 24 часов до окончания текущего периода. Вы можете отменить подписку в любое время через свою учетную запись iTunes. Любая неиспользованная часть бесплатной пробной версии истекает, когда вы приобретаете подписку. Для получения дополнительной информации см. наши положения и условия и политику конфиденциальности.\n\nСтандартное ЛСКП применяется на сайте https://www.apple.com/legal/internet-services/itunes/dev/stdeula/.",
+        "keywords": [
+          "бюджет",
+          "путешествие",
+          "расходы",
+          "трекер",
+          "затраты",
+          "деньги",
+          "сплит",
+          "кочевник",
+          "рюкзак",
+          "финансы"
+        ],
+        "releaseNotes": "Рады, что вы используете Budget for Nomads.\n\n- Улучшена производительность и исправлены ошибки",
+        "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
+        "supportUrl": "https://foodfornomads.com/budgetfornomads/",
+        "title": "Budget for Nomads",
+        "subtitle": "Путешествие с друзьями",
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/"
+      }
+    },
+    "categories": [
+      "TRAVEL",
+      "FINANCE"
+    ],
+    "advisory": {
+      "ageRatingOverride": "NONE",
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gambling": false,
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "kidsAgeBand": null,
+      "koreaAgeRatingOverride": "NONE",
+      "lootBox": false,
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "unrestrictedWebAccess": false,
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "advertising": false,
+      "ageAssurance": false,
+      "ageRatingOverrideV2": "NONE",
+      "developerAgeRatingInfoUrl": null,
+      "gunsOrOtherWeapons": "NONE",
+      "healthOrWellnessTopics": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "userGeneratedContent": false
+    },
+    "review": {
+      "_note": "removed here; contact name, email, phone and demo login are set in App Store Connect"
+    }
+  }
+}

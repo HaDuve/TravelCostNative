@@ -4,7 +4,7 @@ set -e
 U=$1; K=$2; L=$3; mkdir -p "$4"; O=$(cd "$4" && pwd); . "$(dirname "$0")/common.sh"
 send "\"period\":\"$([ $K = phone ] && echo day || echo month)\""; sleep 5
 xcrun simctl io "$U" recordVideo --codec h264 --force "$C/raw.mov" & R=$!; sleep 4
-send "\"play\":$(node "$H/film.js" $K $L)"; sleep 29
+send "\"play\":$(node "$H/film.js" $K $L)"; sleep 32
 kill -INT $R; wait $R || true
 VF=$([ $K = phone ] && echo "scale=886:-2:flags=lanczos,crop=886:1920" || echo "scale=1600:1200:flags=lanczos")
 # simctl writes no frames while nothing moves, so the last screen is held for 6 s below

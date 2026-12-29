@@ -2,6 +2,8 @@
 # record.sh <udid> <phone|ipad> <en|de> <outdir>: raw store video, scaled to the store size, uncut
 set -e
 U=$1; K=$2; L=$3; mkdir -p "$4"; O=$(cd "$4" && pwd); . "$(dirname "$0")/common.sh"
+# warm-up: right after a simulator restart the charts take many seconds to load the first time
+send '"nav":["Home",{"screen":"Overview"}]'; sleep 8; send '"nav":["Home",{"screen":"RecentExpenses"}]'; sleep 2
 send "\"period\":\"$([ $K = phone ] && echo day || echo month)\""; sleep 5
 xcrun simctl io "$U" recordVideo --codec h264 --force "$C/raw.mov" & R=$!; sleep 4
 send "\"play\":$(node "$H/film.js" $K $L)"; sleep 32

@@ -60,6 +60,12 @@ describe("legacy scaling on desktop windows", () => {
     expect(inWindow(1376, 1032, TABLET, size20)).toBe(mac);
   });
 
+  it("keeps them when a 13 inch iPad starts in portrait and is rotated later", () => {
+    expect(inWindow(1032, 1376, TABLET, size20)).toBe(
+      inWindow(1376, 1032, TABLET, size20)
+    );
+  });
+
   it("keeps growing with the screen on smaller iPads", () => {
     const small = inWindow(744, 1133, TABLET, size20);
     const large = inWindow(834, 1194, TABLET, size20);

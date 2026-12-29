@@ -26,13 +26,22 @@ const moderateScale = (size: number, factor = 0.5) =>
 
 /**
  * The helpers below grow with the window: at 1512x945 a 20pt gap became 50pt.
- * On a desktop window they return fixed sizes instead, so resizing a Mac window
- * adds room for content and never blows up the spacing. A Mac keeps them in
- * small windows too, because most styles are computed only once at launch.
+ * They return fixed sizes instead on every device that can show the desktop
+ * layout, whatever its window or orientation is right now: most styles are
+ * computed only once at launch, and must still fit after a resize or rotation.
  */
 const DESKTOP_SIZE_SCALE = 1.15;
-const usesDesktopSizes = (width: number) =>
-  isRunningOnMac || width >= DESKTOP_MIN_WIDTH;
+/** The short side of a 13" iPad; an 11" iPad has 834pt. */
+const LARGE_SCREEN_MIN_SIDE = 1000;
+const usesDesktopSizes = () => {
+  const { width } = Dimensions.get("window");
+  if (isRunningOnMac || width >= DESKTOP_MIN_WIDTH) return true;
+  const screen = Dimensions.get("screen");
+  return (
+    Math.max(screen.width, screen.height) >= DESKTOP_MIN_WIDTH &&
+    Math.min(screen.width, screen.height) >= LARGE_SCREEN_MIN_SIDE
+  );
+};
 const desktopSize = (size: number, moderateFactor: number) =>
   size *
   (moderateFactor != null ? DESKTOP_TYPE_SCALE : DESKTOP_SIZE_SCALE);
@@ -53,7 +62,7 @@ const dynamicScale = (
 ) => {
   let returnSize = 0;
   const { width, height } = Dimensions.get("window");
-  if (usesDesktopSizes(width)) return desktopSize(size, moderateFactor);
+  if (usesDesktopSizes()) return desktopSize(size, moderateFactor);
   const isPortrait = width < height;
   const dynamicBaseWidth = isPortrait
     ? guidelineBaseWidth
@@ -84,7 +93,7 @@ const dynamicScale = (
 
 const constantScale = (size: number, moderateFactor: number = null) => {
   const { width, height } = Dimensions.get("window");
-  if (usesDesktopSizes(width)) return desktopSize(size, moderateFactor);
+  if (usesDesktopSizes()) return desktopSize(size, moderateFactor);
   const smallerDim = Math.min(width, height);
   const baseDim = guidelineBaseWidth;
   const isATablet = isTablet();
@@ -117,4 +126,5 @@ export {
   dynamicScale,
   constantScale,
   isTablet,
+  usesDesktopSizes,
 };

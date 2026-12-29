@@ -1,0 +1,14 @@
+{
+ "ru": {
+  "releaseNotes": "В списке расходов теперь видны точные даты и сумма за каждый период.\nНа iPad на экране помещается больше расходов, а их названия показываются полностью.\nДаты отображаются на языке приложения.\nТакже исправлены ошибки."
+ },
+ "de-DE": {
+  "releaseNotes": "Die Ausgabenliste zeigt jetzt das genaue Datum und die Summe für jeden Zeitraum.\nAuf dem iPad passen mehr Ausgaben auf den Bildschirm, und ihre Namen sind vollständig zu sehen.\nDatumsangaben erscheinen in der Sprache der App.\nDazu einige Fehlerbehebungen."
+ },
+ "en-US": {
+  "releaseNotes": "The expense list now shows exact dates and what you spent in each period.\nOn iPad, more expenses fit on the screen and their names show in full.\nDates follow your app language.\nPlus bug fixes."
+ },
+ "fr-FR": {
+  "releaseNotes": "La liste des dépenses indique maintenant les dates exactes et le total de chaque période.\nSur iPad, plus de dépenses tiennent à l'écran et leurs noms s'affichent en entier.\nLes dates suivent la langue de l'app.\nEt quelques corrections de bugs."
+ }
+}

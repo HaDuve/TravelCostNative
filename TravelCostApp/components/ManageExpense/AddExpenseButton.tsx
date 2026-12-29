@@ -1,4 +1,4 @@
-import React, { Alert, Pressable, StyleSheet } from "react-native";
+import React, { Alert, Pressable, StyleSheet, View } from "react-native";
 import { GlobalStyles } from "../../constants/styles";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import * as Haptics from "expo-haptics";
@@ -23,10 +23,22 @@ import { buildTemplateExpenseData } from "../../util/expense-template";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import ExpenseTemplatePickerModal from "./ExpenseTemplatePickerModal";
+import ActionRow from "../UI/ActionRow";
+import SidebarItem from "../layout/SidebarItem";
+import { i18n } from "../../i18n/i18n";
 
 const PageLength = 20;
 
-const AddExpenseButton = ({ navigation }) => {
+/** "sidebar" spells out both actions; "fab" hides templates behind a long press. */
+type AddExpenseButtonProps = {
+  navigation: { navigate: (screen: string, params?: object) => void };
+  variant?: "fab" | "sidebar";
+};
+
+const AddExpenseButton = ({
+  navigation,
+  variant = "fab",
+}: AddExpenseButtonProps) => {
   const { settings } = useContext(SettingsContext);
   const tripCtx = useContext(TripContext);
   const authCtx = useContext(AuthContext);
@@ -189,16 +201,47 @@ const AddExpenseButton = ({ navigation }) => {
     setLastExpensesNumber(newNumber);
   }, [lastExpenses.length, lastExpensesNumber]);
 
+  const templatePicker = (
+    <ExpenseTemplatePickerModal
+      isVisible={templatePickerVisible}
+      onClose={closeTemplatePicker}
+      templates={topTemplateExpenses}
+      topDuplicateCount={topDuplicates.length}
+      onSelectTemplate={handleSelectTemplate}
+      onLoadMore={handleLoadMoreTemplates}
+    />
+  );
+
+  if (variant === "sidebar") {
+    return (
+      <View style={styles.sidebarActions}>
+        {templatePicker}
+        <ActionRow
+          testID="add-expense-sidebar"
+          tier="primary"
+          label={i18n.t("addExp")}
+          icon="add-outline"
+          showChevron={false}
+          onPress={pressHandler}
+          style={styles.sidebarAction}
+        />
+        {lastExpenses.length > 0 && (
+          <SidebarItem
+            testID="add-expense-templates"
+            label={i18n.t("templateExpenses")}
+            onPress={openTemplatePicker}
+            renderIcon={(color) => (
+              <Ionicons name="copy-outline" size={20} color={color} />
+            )}
+          />
+        )}
+      </View>
+    );
+  }
+
   return (
     <>
-      <ExpenseTemplatePickerModal
-        isVisible={templatePickerVisible}
-        onClose={closeTemplatePicker}
-        templates={topTemplateExpenses}
-        topDuplicateCount={topDuplicates.length}
-        onSelectTemplate={handleSelectTemplate}
-        onLoadMore={handleLoadMoreTemplates}
-      />
+      {templatePicker}
       <Animated.View
         style={[
           styles.margin,
@@ -235,9 +278,18 @@ export default AddExpenseButton;
 
 AddExpenseButton.propTypes = {
   navigation: PropTypes.object.isRequired,
+  variant: PropTypes.oneOf(["fab", "sidebar"]),
 };
 
 const styles = StyleSheet.create({
+  sidebarActions: {
+    gap: 4,
+  },
+  sidebarAction: {
+    marginBottom: 0,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+  },
   margin: {
     alignSelf: "center",
     justifyContent: "center",

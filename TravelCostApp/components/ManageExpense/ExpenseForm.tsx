@@ -96,6 +96,7 @@ import { pickerModalProps } from "../UI/picker-modal";
 import DatePickerContainer from "../UI/DatePickerContainer";
 import ActionRow from "../UI/ActionRow";
 import ActionRowStack from "../UI/ActionRowStack";
+import { isRunningOnMac } from "../../util/device";
 import {
   DuplicateOption,
   ExpenseData,
@@ -1404,6 +1405,8 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 keyboardType: "decimal-pad",
                 onChangeText: inputChangedHandler.bind(this, "amount"),
                 value: inputs.amount.value,
+                // Return saves on a Mac; on a touch keyboard it only closes it
+                ...(isRunningOnMac && { onSubmitEditing: debouncedSubmit }),
               }}
               invalid={!inputs.amount.isValid}
               autoFocus={!isEditing ?? false}

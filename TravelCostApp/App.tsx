@@ -21,7 +21,10 @@ import {
   useNavigationContainerRef,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import {
+  BottomTabBar,
+  createBottomTabNavigator,
+} from "@react-navigation/bottom-tabs";
 import * as SplashScreen from "expo-splash-screen";
 
 import { NetworkProvider } from "react-native-offline";
@@ -115,7 +118,8 @@ import { ExpenseData } from "./util/expense";
 import safeLogError from "./util/error";
 import { constantScale, dynamicScale } from "./util/scalingUtil";
 import OrientationContextProvider from "./store/orientation-context";
-import LayoutContextProvider from "./store/layout-context";
+import LayoutContextProvider, { useLayoutProfile } from "./store/layout-context";
+import DesktopSidebar from "./components/layout/DesktopSidebar";
 import {
   initializeVexo,
   identifyUser,
@@ -447,6 +451,7 @@ function Home() {
 
   // SafeAreaWrapper paints bottom inset via BottomInset — don't pad tab bar again.
   const homeTabBarHeight = dynamicScale(48, false, 0.5);
+  const { isDesktop } = useLayoutProfile();
 
   return (
     <BottomTabs.Navigator
@@ -454,7 +459,11 @@ function Home() {
       backBehavior={"history"}
       detachInactiveScreens={true}
       safeAreaInsets={{ bottom: 0 }}
+      tabBar={(props) =>
+        isDesktop ? <DesktopSidebar {...props} /> : <BottomTabBar {...props} />
+      }
       screenOptions={{
+        tabBarPosition: isDesktop ? "left" : "bottom",
         headerShown: false,
         lazy: true,
         tabBarStyle: {

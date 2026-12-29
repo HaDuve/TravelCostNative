@@ -10,6 +10,8 @@ import ErrorOverlay from "../components/UI/ErrorOverlay";
 import MiniSyncIndicator from "../components/UI/MiniSyncIndicator";
 import TripPeriodChrome from "../components/layout/TripPeriodChrome";
 import ContentFrame from "../components/layout/ContentFrame";
+import PaneFrame from "../components/layout/PaneFrame";
+import { MemoizedExpensesOverview } from "../components/ExpensesOutput/ExpensesOverview";
 import { AuthContext } from "../store/auth-context";
 import {
   ExpenseContextType,
@@ -47,6 +49,7 @@ import { memo } from "react";
 import { getMMKVObject, MMKV_KEYS } from "../store/mmkv";
 import { constantScale, dynamicScale } from "../util/scalingUtil";
 import { OrientationContext } from "../store/orientation-context";
+import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
 import { useLayoutProfile } from "../store/layout-context";
 import { refreshWithToast } from "../util/refreshWithToast";
 import {
@@ -65,6 +68,7 @@ function RecentExpenses({ navigation }) {
   const tripid = tripCtx.tripid;
   const { isTablet } = useContext(OrientationContext);
   const layout = useLayoutProfile();
+  const emptyText = useEmptyPeriodText();
   const netCtx = useContext(NetworkContext);
   const isOnline = netCtx.isConnected && netCtx.strongConnection;
   const { settings } = useContext(SettingsContext);
@@ -333,6 +337,7 @@ function RecentExpenses({ navigation }) {
     [expensesCtx.expenses?.length, PeriodValue, today],
   );
   const recentExpenses = getRecentExpenses;
+  const showSideColumn = layout.hasSideColumn && recentExpenses?.length > 0;
 
   const getExpensesSum = useCallback(
     () =>
@@ -351,7 +356,7 @@ function RecentExpenses({ navigation }) {
   const ExpensesOutputJSX = (
     <MemoizedExpensesOutput
       expenses={recentExpenses}
-      fallbackText={i18n.t("fallbackTextExpenses")}
+      fallbackText={emptyText}
       emptyCtaLabel={tripLedgerEmpty ? i18n.t("addExp") : undefined}
       onEmptyCtaPress={tripLedgerEmpty ? handleEmptyCtaPress : undefined}
       awaitingTripFetch={awaitingTripFetch}
@@ -384,11 +389,15 @@ function RecentExpenses({ navigation }) {
   return (
     <View
       testID="recent-expenses-screen"
-      style={[styles.container, isTablet && styles.tabletPaddingTop]}
+      style={[
+        styles.container,
+        isTablet && styles.tabletPaddingTop,
+        showSideColumn && styles.twoColumns,
+      ]}
     >
       <ContentFrame
         layout={layout}
-        style={styles.contentFrame}
+        style={[styles.contentFrame, showSideColumn && styles.listColumn]}
         testID="recent-expenses-content-frame"
       >
         <TripPeriodChrome
@@ -427,7 +436,17 @@ function RecentExpenses({ navigation }) {
         {ExpensesOutputJSX}
       </ContentFrame>
 
-      <AddExpenseButton navigation={navigation} />
+      {showSideColumn && (
+        <PaneFrame testID="recent-expenses-side-column" style={styles.sideColumn}>
+          <MemoizedExpensesOverview
+            navigation={navigation}
+            expenses={recentExpenses}
+            periodName={PeriodValue}
+            view="breakdown"
+          />
+        </PaneFrame>
+      )}
+      {!layout.isDesktop && <AddExpenseButton navigation={navigation} />}
     </View>
   );
 }
@@ -459,5 +478,17 @@ const styles = StyleSheet.create({
   contentFrame: {
     flex: 1,
     paddingHorizontal: 0,
+  },
+  twoColumns: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 24,
+    paddingHorizontal: 24,
+  },
+  listColumn: {
+    alignSelf: "stretch",
+  },
+  sideColumn: {
+    width: 400,
   },
 });

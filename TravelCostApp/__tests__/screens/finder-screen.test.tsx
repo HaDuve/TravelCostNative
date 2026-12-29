@@ -1,12 +1,14 @@
 import * as React from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { Dimensions, ScrollView, StyleSheet } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
+
+const mockNavigate = jest.fn();
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
   return {
     ...actual,
-    useNavigation: () => ({ navigate: jest.fn() }),
+    useNavigation: () => ({ navigate: mockNavigate }),
     useFocusEffect: (callback: () => void) => callback(),
   };
 });
@@ -55,6 +57,8 @@ import {
   FINDER_FILTER_CONTENT_WIDTH,
   finderFilterRowStyles,
 } from "../../styles/finder-filter-row-styles";
+import LayoutContextProvider from "../../store/layout-context";
+import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
 function flattenStyle(screen: { getByTestId: (id: string) => any }, testID: string) {
@@ -245,5 +249,39 @@ describe("Finder screen", () => {
     expect(searchClear.width).toBe(dateClear.width);
     expect(searchClear.width).toBe(FINDER_FILTER_CLEAR_SLOT_WIDTH);
     expect(searchClear.width).toBe(finderFilterRowStyles.clearColumn.width);
+  });
+
+  describe("on desktop windows", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+      mockNavigate.mockClear();
+    });
+
+    it("lists the results next to the filters instead of behind a button", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 1512, height: 945, scale: 2, fontScale: 1 });
+      const screen = renderWithAppProviders(
+        <LayoutContextProvider>
+          <FinderScreen />
+        </LayoutContextProvider>,
+        {
+          wrapNavigation: false,
+          expenses: {
+            expenses: [makeExpense({ id: "e1", description: "Night train" })],
+          },
+        }
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId("finder-results-list")).toBeTruthy();
+      });
+      expect(screen.queryByTestId("finder-show-results")).toBeNull();
+
+      fireEvent.press(screen.getByText("Night train"));
+      expect(mockNavigate).toHaveBeenCalledWith("ManageExpense", {
+        expenseId: "e1",
+      });
+    });
   });
 });

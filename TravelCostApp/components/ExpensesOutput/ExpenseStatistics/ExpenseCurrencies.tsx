@@ -7,7 +7,6 @@ import { CatColors, GlobalStyles } from "../../../constants/styles";
 import CategoryChart from "../../ExpensesOverview/CategoryChart";
 import Animated, { Layout } from "react-native-reanimated";
 
-import { i18n } from "../../../i18n/i18n";
 
 import { getCatLocalized } from "../../../util/category";
 import PropTypes from "prop-types";
@@ -19,6 +18,7 @@ import { processTitleStringFilteredPiecharts } from "../../../util/string";
 import { TripContext } from "../../../store/trip-context";
 import { dynamicScale } from "../../../util/scalingUtil";
 import { OrientationContext } from "../../../store/orientation-context";
+import { useEmptyPeriodText } from "../../../hooks/useEmptyPeriodText";
 import { useLayoutProfile } from "../../../store/layout-context";
 import { usesLandscapeStatisticsRow } from "../../../util/layout";
 import { statisticsCardTokens } from "../../../styles/statistics-card-tokens";
@@ -37,6 +37,7 @@ const ExpenseCurrencies = ({
   const { tripCurrency } = useContext(TripContext);
   const { isPortrait } = useContext(OrientationContext);
   const layout = useLayoutProfile();
+  const emptyText = useEmptyPeriodText();
   const useRowFormat =
     usesLandscapeStatisticsRow(layout, isPortrait) && !forcePortraitFormat;
   const totalSum = useMemo(
@@ -116,7 +117,7 @@ const ExpenseCurrencies = ({
   if (!expenses)
     return (
       <View style={styles.container}>
-        <Text>{i18n.t("fallbackTextExpenses")}</Text>
+        <Text>{emptyText}</Text>
       </View>
     );
 
@@ -141,7 +142,7 @@ const ExpenseCurrencies = ({
         }
         ListEmptyComponent={
           <View style={styles.fallbackTextContainer}>
-            <Text>{i18n.t("fallbackTextExpenses")}</Text>
+            <Text>{emptyText}</Text>
           </View>
         }
       />

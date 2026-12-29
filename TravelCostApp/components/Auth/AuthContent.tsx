@@ -18,6 +18,7 @@ import { useNavigation } from "@react-navigation/native";
 import ActionRow from "../UI/ActionRow";
 import AuthForm from "./AuthForm";
 import { GlobalStyles } from "../../constants/styles";
+import { useLayoutProfile } from "../../store/layout-context";
 import PropTypes from "prop-types";
 import {
   dynamicScale,
@@ -27,6 +28,7 @@ import { VexoEvents } from "../../util/vexo-constants";
 
 function AuthContent({ isLogin, onAuthenticate, isConnected }) {
   const navigation = useNavigation();
+  const { isDesktop } = useLayoutProfile();
 
   const [credentialsInvalid, setCredentialsInvalid] = useState({
     name: false,
@@ -91,7 +93,7 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
       })}
     >
       <ScrollView style={styles.container}>
-        <View style={styles.authContent}>
+        <View style={[styles.authContent, isDesktop && styles.authContentDesktop]}>
           <AuthForm
             isLogin={isLogin}
             isConnected={isConnected}
@@ -153,6 +155,12 @@ const styles = StyleSheet.create({
         elevation: 10,
       },
     }),
+  },
+  authContentDesktop: {
+    width: 480,
+    alignSelf: "center",
+    marginTop: 80,
+    paddingHorizontal: 32,
   },
   buttons: {
     flexDirection: i18n.locale !== "en" ? "column" : "row",

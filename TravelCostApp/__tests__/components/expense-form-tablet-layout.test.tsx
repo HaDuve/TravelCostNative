@@ -1,6 +1,13 @@
 import * as React from "react";
-import { Dimensions, StyleSheet, TextInput } from "react-native";
-import { fireEvent, waitFor } from "@testing-library/react-native";
+import { Alert, Dimensions, StyleSheet, TextInput } from "react-native";
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
+
+let mockIsMac = false;
+jest.mock("../../util/device", () => ({
+  get isRunningOnMac() {
+    return mockIsMac;
+  },
+}));
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -225,5 +232,40 @@ describe("ExpenseForm tablet layout", () => {
 
     expect(frameStyle.maxWidth).toBe(480);
     expect(frameStyle.alignSelf).toBe("center");
+  });
+
+  it("keeps one column on desktop windows, where the form sits in a sheet", async () => {
+    const screen = renderExpenseFormAt(1512, 945);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("expense-form-grid")).toBeTruthy();
+    });
+
+    expect(screen.queryAllByTestId("responsive-grid-column")).toHaveLength(0);
+  });
+
+  it.each([
+    ["tries to save on Return on a Mac", true, 1],
+    ["only closes the keyboard on Return on an iPad", false, 0],
+  ])("%s", async (_name, isMac, attempts) => {
+    mockIsMac = isMac;
+    // without a payer the form refuses to save, which shows that it tried
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const screen = renderExpenseFormAt(1512, 945);
+
+    await waitFor(() => {
+      expect(screen.getByText(i18n.t("add"))).toBeTruthy();
+    });
+    jest.useFakeTimers();
+    fireEvent.changeText(screen.UNSAFE_getAllByType(TextInput)[0], "12");
+    await act(async () => {
+      fireEvent(screen.UNSAFE_getAllByType(TextInput)[0], "submitEditing");
+      jest.advanceTimersByTime(600);
+    });
+    await act(async () => {});
+
+    expect(alertSpy).toHaveBeenCalledTimes(attempts);
+    jest.useRealTimers();
+    mockIsMac = false;
   });
 });

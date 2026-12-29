@@ -31,7 +31,8 @@ const ExpensesOverview = ({
   navigation,
   expenses,
   periodName,
-  refreshControl,
+  refreshControl = undefined,
+  view = null as "graph" | "breakdown" | null,
 }) => {
   const tripCtx = useContext(TripContext);
   const pieChartTitles = [
@@ -44,7 +45,7 @@ const ExpensesOverview = ({
   const [periodRangeNumber] = useState(realPeriodNumber.current);
 
   const userCtx = useContext(UserContext);
-  const isGraphNotPie = userCtx.isShowingGraph;
+  const isGraphNotPie = view ? view === "graph" : userCtx.isShowingGraph;
   const [toggleGraphEnum, setToggleGraphEnum] = useState(0);
   const [longerPeriodNum] = useState(0);
   const [startingPoint] = useState(0);
@@ -186,6 +187,7 @@ const areEqual = (prevProps, nextProps) => {
   return (
     prevProps.expenses?.length === nextProps.expenses?.length &&
     prevProps.periodName === nextProps.periodName &&
+    prevProps.view === nextProps.view &&
     prevProps.dateTimeString === nextProps.dateTimeString
   );
 };
@@ -197,6 +199,8 @@ ExpensesOverview.propTypes = {
   periodName: PropTypes.string.isRequired,
   navigation: PropTypes.object.isRequired,
   refreshControl: PropTypes.element,
+  /** Pins one of the two views, for screens that show both. */
+  view: PropTypes.oneOf(["graph", "breakdown"]),
 };
 
 const styles = StyleSheet.create({

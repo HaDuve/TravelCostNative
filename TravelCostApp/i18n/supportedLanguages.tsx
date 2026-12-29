@@ -149,6 +149,7 @@ const en = {
   profileError: "Could not save profile - please try again later!",
   fallbackTextExpenses:
     "No expenses in this time period yet. Add one with the button below.",
+  noExpensesInPeriod: "No expenses in this time period yet.",
   fallbackTimeFrame: "Please choose a Time Frame in the Dropdown Bar.",
   invalidInput: "Invalid input values - please check your entered data!",
 
@@ -882,6 +883,7 @@ const de = {
 
   fallbackTextExpenses:
     "Noch keine Ausgaben in diesem Zeitraum. Neue Ausgaben mit der Schaltfläche unten hinzufügen!",
+  noExpensesInPeriod: "Noch keine Ausgaben in diesem Zeitraum.",
   fallbackTimeFrame: "Bitte wähle einen Zeitraum oben in der Dropdown-Leiste.",
   invalidInput: "Ungültige Eingabe - Bitte überprüfe die eingegebenen Daten!",
 
@@ -1648,6 +1650,7 @@ const fr = {
     "Impossible d'enregistrer le profil - veuillez réessayer ultérieurement !",
   fallbackTextExpenses:
     "Aucune dépense pour cette période. Ajoutez de nouvelles dépenses avec le bouton ci-dessous !",
+  noExpensesInPeriod: "Aucune dépense pour cette période.",
   fallbackTimeFrame: "Veuillez choisir une période dans la barre de sélection.",
   invalidInput:
     "Valeurs d'entrée invalides - veuillez vérifier les données entrées !",
@@ -2409,6 +2412,7 @@ const ru = {
   profileError: "Не удалось сохранить профиль - пожалуйста, попробуйте позже!",
   fallbackTextExpenses:
     "Нет расходов за указанный период. Добавьте новые расходы с помощью кнопки ниже!",
+  noExpensesInPeriod: "Нет расходов за указанный период.",
   fallbackTimeFrame: "Пожалуйста, выберите период времени в панели выбора.",
   invalidInput: "Неверные значения - пожалуйста, проверьте введенные данные!",
 

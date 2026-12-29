@@ -4,6 +4,9 @@
  */
 import { Dimensions, PixelRatio } from "react-native";
 
+import { isRunningOnMac } from "./device";
+import { DESKTOP_MIN_WIDTH, DESKTOP_TYPE_SCALE } from "./layout";
+
 // this Dimensions.get will only be called once at the start of the app
 const { width: Startup_Width, height: Startup_Height } =
   Dimensions.get("window");
@@ -21,6 +24,19 @@ const verticalScale = (size: number) =>
 const moderateScale = (size: number, factor = 0.5) =>
   size + (scale(size) - size) * factor;
 
+/**
+ * The helpers below grow with the window: at 1512x945 a 20pt gap became 50pt.
+ * On a desktop window they return fixed sizes instead, so resizing a Mac window
+ * adds room for content and never blows up the spacing. A Mac keeps them in
+ * small windows too, because most styles are computed only once at launch.
+ */
+const DESKTOP_SIZE_SCALE = 1.15;
+const usesDesktopSizes = (width: number) =>
+  isRunningOnMac || width >= DESKTOP_MIN_WIDTH;
+const desktopSize = (size: number, moderateFactor: number) =>
+  size *
+  (moderateFactor != null ? DESKTOP_TYPE_SCALE : DESKTOP_SIZE_SCALE);
+
 // dynamic function for calling updated values on every render
 /**
  * Calculates the dynamic scale of a given size based on the device's screen dimensions.
@@ -37,6 +53,7 @@ const dynamicScale = (
 ) => {
   let returnSize = 0;
   const { width, height } = Dimensions.get("window");
+  if (usesDesktopSizes(width)) return desktopSize(size, moderateFactor);
   const isPortrait = width < height;
   const dynamicBaseWidth = isPortrait
     ? guidelineBaseWidth
@@ -67,6 +84,7 @@ const dynamicScale = (
 
 const constantScale = (size: number, moderateFactor: number = null) => {
   const { width, height } = Dimensions.get("window");
+  if (usesDesktopSizes(width)) return desktopSize(size, moderateFactor);
   const smallerDim = Math.min(width, height);
   const baseDim = guidelineBaseWidth;
   const isATablet = isTablet();

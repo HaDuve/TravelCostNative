@@ -28,6 +28,7 @@ type ActionRowStackProps = {
 
 export type ActionRowGridItem = {
   key: string;
+  column?: "left" | "right";
   render: () => React.ReactNode;
 };
 

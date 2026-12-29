@@ -31,7 +31,8 @@ const CategoryProgressBar = ({
   const userCtx = useContext(UserContext);
   const budgetProgress = (catCost / totalCost) * 1;
   const { isPortrait } = useContext(OrientationContext);
-  const fillsCard = useLayoutProfile().breakpoint !== "narrow";
+  const { breakpoint, isDesktop } = useLayoutProfile();
+  const fillsCard = breakpoint !== "narrow";
   const [catSymbol, setCatSymbol] = useState(null);
   useEffect(() => {
     async function setCatSymbolAsync() {
@@ -62,7 +63,7 @@ const CategoryProgressBar = ({
   }
   return (
     <Animated.View entering={ZoomIn} style={styles.container}>
-      <View style={styles.titleRow}>
+      <View style={[styles.titleRow, isDesktop && styles.titleRowWide]}>
         {iconJSXOverride ?? (
           <Ionicons
             name={catSymbol}
@@ -74,12 +75,20 @@ const CategoryProgressBar = ({
           style={[
             styles.sum,
             { color: budgetColor, marginLeft: dynamicScale(8) },
+            isDesktop && styles.nameDesktop,
           ]}
+          numberOfLines={isDesktop ? 1 : undefined}
         >
           {getCatLocalized(cat)}
         </Text>
-        <View style={{ flex: 1 }}></View>
-        <Text style={[styles.sum, { color: GlobalStyles.colors.error300 }]}>
+        {!isDesktop && <View style={{ flex: 1 }}></View>}
+        <Text
+          style={[
+            styles.sum,
+            { color: GlobalStyles.colors.error300 },
+            isDesktop && styles.sumDesktop,
+          ]}
+        >
           {catCostString}
         </Text>
       </View>
@@ -131,6 +140,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     marginBottom: dynamicScale(4, true),
+  },
+  titleRowWide: {
+    alignSelf: "stretch",
+  },
+  // a column of a desktop window can be as narrow as a phone
+  sumDesktop: {
+    fontSize: 20,
+  },
+  nameDesktop: {
+    flex: 1,
+    fontSize: 20,
+    marginRight: 8,
   },
   period: {
     fontSize: dynamicScale(12, false, 0.5),

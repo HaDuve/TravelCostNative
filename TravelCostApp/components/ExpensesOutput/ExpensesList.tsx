@@ -805,7 +805,10 @@ function ExpensesList({
       style={{
         paddingLeft: 0,
         backgroundColor: GlobalStyles.colors.backgroundColor,
-        height: dynamicScale(550, true),
+        // the fixed height ends far above the bottom of a tall desktop window
+        ...(layout.isDesktop
+          ? { flex: 1 }
+          : { height: dynamicScale(550, true) }),
       }}
     >
       <Animated.FlatList
@@ -828,7 +831,9 @@ function ExpensesList({
           expenses?.length
         )}
         ListFooterComponent={
-          <View style={{ height: dynamicScale(300, true) }}></View>
+          <View
+            style={{ height: layout.isDesktop ? 48 : dynamicScale(300, true) }}
+          ></View>
         }
         ListHeaderComponent={listHeaderJSX}
         keyExtractor={(entry: ExpenseListEntry) => entry.key}

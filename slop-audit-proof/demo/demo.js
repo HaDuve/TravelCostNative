@@ -12,6 +12,7 @@ const { db, RATE } = require("./fixtures");
 const D = db();
 const s = (k, v) => localStorage.setItem("secure:" + k, v);
 s("firstStart", String(Date.now() - 9e9)); s("neverAskAgain", "true"); s("token", "tok"); s("tokenExpiry", String(Date.now() + 9e8)); s("refreshToken", "r"); s("uid", "u1"); s("currentTripId", "t1"); s("userName", "Lena"); s("lastCurrency", "THB"); s("lastCountry", "Thailand");
+localStorage.setItem("mmkv:categoryList", D.trips.t1.categories); // the app caches the trip's own categories only after the picker was opened once
 const answer = (url, method, b) => {
   if (url.includes("jsonplaceholder")) return { size: 400000 };
   if (url.includes("raw.githubusercontent")) return "";

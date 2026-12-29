@@ -61,9 +61,23 @@ const CategoryProgressBar = ({
     console.error("NaN budgetProgress passed to CategoryProgressBar");
     return <></>;
   }
+  // null: as wide as the card
+  const barWidth = fillsCard
+    ? null
+    : isPortrait
+      ? dynamicScale(292, false, 0.96)
+      : dynamicScale(300, false, 0.3);
   return (
     <Animated.View entering={ZoomIn} style={styles.container}>
-      <View style={[styles.titleRow, isDesktop && styles.titleRowWide]}>
+      <View
+        testID="category-title-row"
+        style={[
+          styles.titleRow,
+          isDesktop && styles.titleRowWide,
+          // Without a width the row shrinks and the amount sticks to the name
+          barWidth != null && { width: barWidth },
+        ]}
+      >
         {iconJSXOverride ?? (
           <Ionicons
             name={catSymbol}
@@ -99,13 +113,7 @@ const CategoryProgressBar = ({
         borderRadius={dynamicScale(8)}
         progress={budgetProgress}
         height={constantScale(14, 0.5)}
-        width={
-          fillsCard
-            ? null
-            : isPortrait
-              ? dynamicScale(292, false, 0.96)
-              : dynamicScale(300, false, 0.3)
-        }
+        width={barWidth}
         style={fillsCard && { alignSelf: "stretch" }}
       />
     </Animated.View>

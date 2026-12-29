@@ -293,7 +293,7 @@ const FinderScreen = () => {
           style={isDesktop && styles.desktopFilters}
           contentContainerStyle={[
             styles.cardContainer,
-            isDesktop && styles.desktopCard,
+            isDesktop ? styles.desktopCard : styles.fillingCard,
           ]}
         >
           <Text style={styles.titleText}>{i18n.t("finderTitle")}</Text>
@@ -404,7 +404,6 @@ const styles = StyleSheet.create({
     backgroundColor: GlobalStyles.colors.backgroundColor,
   },
   cardContainer: {
-    flex: 1,
     margin: dynamicScale(20),
     backgroundColor: GlobalStyles.colors.backgroundColorLight,
     borderRadius: dynamicScale(20, false, 0.5),
@@ -433,10 +432,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     flexBasis: 380,
   },
+  fillingCard: {
+    flex: 1,
+  },
   desktopCard: {
-    flexGrow: 0,
-    flexShrink: 0,
-    flexBasis: "auto",
     margin: 0,
   },
   headerContainer: {

@@ -119,6 +119,7 @@ import safeLogError from "./util/error";
 import { constantScale, dynamicScale } from "./util/scalingUtil";
 import OrientationContextProvider from "./store/orientation-context";
 import LayoutContextProvider, { useLayoutProfile } from "./store/layout-context";
+import BottomInset from "./components/layout/BottomInset";
 import DesktopSidebar from "./components/layout/DesktopSidebar";
 import {
   initializeVexo,
@@ -150,13 +151,6 @@ function UnmountOnBlur({ children }: { children: React.ReactNode }) {
 
 const prefix = Linking.createURL("/");
 
-// Paints the bottom safe-area only (to match the tab bar background)
-function BottomInset({ color }: { color: string }) {
-  const insets = useSafeAreaInsets();
-  if (!insets.bottom) return null;
-  return <View style={{ height: insets.bottom, backgroundColor: color }} />;
-}
-
 // SafeAreaWrapper component that handles safe area insets properly
 function SafeAreaWrapper({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -166,15 +160,13 @@ function SafeAreaWrapper({ children }: { children: React.ReactNode }) {
       style={{
         flex: 1,
         paddingTop: insets.top,
-        // Do not set paddingBottom here so we can paint it with a custom color
+        // No paddingBottom here: BottomInset paints that area in the color of what is above it
         paddingLeft: insets.left,
         paddingRight: insets.right,
         backgroundColor: GlobalStyles.colors.backgroundColor,
       }}
     >
       {children}
-      {/* Color only the bottom inset to match the BottomTabBar */}
-      <BottomInset color={GlobalStyles.colors.gray500} />
     </View>
   );
 }
@@ -449,7 +441,7 @@ function Home() {
   );
   const validSplitSummary = hasExp && hasExpensesWithSplit;
 
-  // SafeAreaWrapper paints bottom inset via BottomInset — don't pad tab bar again.
+  // BottomInset paints the bottom safe area — don't pad tab bar again.
   const homeTabBarHeight = dynamicScale(48, false, 0.5);
   const { isDesktop } = useLayoutProfile();
 
@@ -945,6 +937,7 @@ export default function App() {
 
                                 <ToastComponent />
                               </GestureHandlerRootView>
+                              <BottomInset />
                             </CriticalOtaProvider>
                           </OrientationContextProvider>
                         </LayoutContextProvider>

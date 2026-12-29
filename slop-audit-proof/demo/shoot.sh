@@ -1,27 +1,18 @@
 #!/bin/bash
-# shoot.sh <simulator udid> <en|de> <outdir>: one picture per screen
+# shoot.sh <udid> <phone|ipad> <en|de> <outdir>: one picture per screen
 set -e
-U=$1; L=$2; mkdir -p "$3"; O=$(cd "$3" && pwd); H=$(cd "$(dirname "$0")" && pwd); C=$(mktemp -d); ID=com.budgetfornomads.app.demo
-REGION=$([ "$L" = de ] && echo de_DE || echo en_US)
-echo null > "$C/cmd"; python3 -m http.server 8099 --bind 127.0.0.1 --directory "$C" >/dev/null 2>&1 & S=$!; trap 'kill $S' EXIT
-xcrun simctl bootstatus "$U" -b >/dev/null
-xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3
-xcrun simctl install "$U" "$H"/../../TravelCostApp/ios/build/Build/Products/Release-iphonesimulator/BudgetDemo.app
-xcrun simctl launch --terminate-running-process "$U" $ID -AppleLanguages "($L)" -AppleLocale $REGION
-sleep 14; n=0
-shot() { xcrun simctl io "$U" screenshot --type=png "$O/$1.png" 2>/dev/null; echo "$1"; }
-go() { n=$((n+1)); echo "{\"id\":$n,$2}" > "$C/cmd.new"; mv "$C/cmd.new" "$C/cmd"; sleep "${3:-5}"; shot "$1"; }
-shot list
-go overview '"nav":["Home",{"screen":"Overview"}]' 7
-go finder '"nav":["Home",{"screen":"Finder"}]'
-go findersearch "\"query\":\"$([ "$L" = de ] && echo zug || echo train)\""
-go financial '"nav":["Home",{"screen":"Financial"}]'
-go profile '"nav":["Home",{"screen":"Profile"}]'
-go settings '"nav":["Settings"]'
-go x1 '"back":true' 2
-go categorypick '"nav":["CategoryPick"]'
-go x2 '"back":true' 2
-go addexpense '"nav":["ManageExpense",{"pickedCat":"food"}]'
-go x3 '"back":true' 2
-go editexpense '"nav":["ManageExpense",{"expenseId":"e010"}]'
-rm -f "$O"/x?.png
+U=$1; K=$2; L=$3; mkdir -p "$4"; O=$(cd "$4" && pwd); . "$(dirname "$0")/common.sh"
+shot() { xcrun simctl io "$U" screenshot --type=png "$O/$1.png" 2>/dev/null; [ $K = ipad ] && magick "$O/$1.png" -rotate 270 "$O/$1.png"; echo "$1"; }
+go() { send "$2"; sleep "${3:-4}"; shot "$1"; }
+home() { echo "\"nav\":[\"Home\",{\"screen\":\"$1\"}]"; }
+TXT=$([ $L = de ] && echo Mango-Shake || echo "Mango shake"); Q=$([ $L = de ] && echo zug || echo train)
+go today '"period":"day"'; go week '"period":"week"'; go month '"period":"month"'
+go overview_month "$(home Overview)" 6
+go overview_today '"period":"day"' 5
+go pie_categories '"bars":false,"period":"month"' 5; go pie_nomads '"pie":1' 5; go pie_countries '"pie":2' 5; go pie_currencies '"pie":3' 5
+go finder "$(home Finder)"; go findersearch "\"query\":\"$Q\""
+go financial "$(home Financial)"; go profile "$(home Profile)"
+send '"period":"day"'; sleep 2; send "$(home RecentExpenses)"; sleep 3
+go cats '"nav":["CategoryPick"]'
+send '"nav":["ManageExpense",{"pickedCat":"coffee"}]'; sleep 3; send '"amount":"95"'; sleep 2; go add "\"text\":\"$TXT\"" 4
+go added '"submit":true' 5

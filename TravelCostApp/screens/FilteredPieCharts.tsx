@@ -16,6 +16,7 @@ import ModalFrame from "../components/layout/ModalFrame";
 import { buildAddExpenseHereAction } from "../components/UI/AddExpensesHereButton";
 import FilteredExpenses from "./FilteredExpenses";
 import BackButton from "../components/UI/BackButton";
+import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import { ExpenseData } from "../util/expense";
 import { getEarliestDate } from "../util/date";
 import { dynamicScale } from "../util/scalingUtil";
@@ -36,6 +37,8 @@ const FilteredPieCharts = ({ navigation, route }) => {
 
   const { isPortrait } = useContext(OrientationContext);
   const layout = useLayoutProfile();
+  const { isLargeScreen } = layout;
+  const isLandscapePhone = !isPortrait && !isLargeScreen;
   // contents and titleStrings have to match in legth and correspond!
   const titleStrings = [
     i18n.t("categories"),
@@ -132,19 +135,29 @@ const FilteredPieCharts = ({ navigation, route }) => {
       >
         <View
           style={[
-            !isPortrait && styles.landscapeTitleContainer,
+            isLandscapePhone && styles.landscapeTitleContainer,
           ]}
         >
-        <View style={styles.firstTitleContainer}>
-          <BackButton
-            style={{ marginTop: dynamicScale(-16, false, 0.5) }}
-          ></BackButton>
-          <View style={styles.firstTitleTextContainer}>
-            <Text numberOfLines={1} style={styles.firstTitleText}>
-              {dayString}
-            </Text>
+        {isLargeScreen ? (
+          <ModalScreenHeader
+            testID="filtered-pie-charts-header"
+            title={dayString}
+            titleLines={2}
+            leading="close"
+            onLeadingPress={() => navigation.goBack()}
+          />
+        ) : (
+          <View style={styles.firstTitleContainer}>
+            <BackButton
+              style={{ marginTop: dynamicScale(-16, false, 0.5) }}
+            ></BackButton>
+            <View style={styles.firstTitleTextContainer}>
+              <Text numberOfLines={1} style={styles.firstTitleText}>
+                {dayString}
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
 
         <View style={styles.titleContainer}>
           <View style={styles.chevronContainer}>
@@ -160,7 +173,7 @@ const FilteredPieCharts = ({ navigation, route }) => {
             <Text
               style={[
                 styles.titleText,
-                !isPortrait && styles.landScapetitleText,
+                isLandscapePhone && styles.landScapetitleText,
               ]}
             >
               {" "}
@@ -177,9 +190,21 @@ const FilteredPieCharts = ({ navigation, route }) => {
           </View>
         </View>
         </View>
-        <View style={styles.shadow}></View>
+        {!isLargeScreen && (
+          <View
+            testID="filtered-pie-charts-divider"
+            style={styles.shadow}
+          ></View>
+        )}
         {contents[toggleGraphEnum]}
-        <View style={styles.footerContainer}>
+        <View
+          style={[
+            styles.footerContainer,
+            isLargeScreen
+              ? { paddingTop: layout.space(3) }
+              : styles.footerContainerPhone,
+          ]}
+        >
           <ActionRowStack
             showChevron={false}
             actions={
@@ -273,6 +298,8 @@ const styles = StyleSheet.create({
   footerContainer: {
     paddingHorizontal: "5%",
     paddingBottom: dynamicScale(8, true),
+  },
+  footerContainerPhone: {
     backgroundColor: GlobalStyles.colors.backgroundColor,
   },
 });

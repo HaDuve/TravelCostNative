@@ -31,6 +31,8 @@ export type LayoutProfile = {
   isDesktop: boolean;
   /** Room for a second column next to the Expense list. */
   hasSideColumn: boolean;
+  /** iPad or Mac window. A phone on its side is as wide, but too low for roomy headers. */
+  isLargeScreen: boolean;
   contentMaxWidth: number;
   controlMaxWidth: number;
   space: (token: LayoutSpaceToken) => number;
@@ -74,6 +76,10 @@ function breakpointFor(width: number): LayoutBreakpoint {
     return "medium";
   }
   return "narrow";
+}
+
+function isLargeViewport({ width, height }: LayoutViewport, isMac: boolean) {
+  return breakpointFor(width) !== "narrow" && (isMac || height >= 600);
 }
 
 export function isDesktopWidth(width: number, isMac = isRunningOnMac) {
@@ -135,6 +141,7 @@ export function layoutFor(
     orientation: orientationFor(viewport),
     isDesktop,
     hasSideColumn: isDesktop && viewport.width >= DESKTOP_TWO_COLUMN_MIN_WIDTH,
+    isLargeScreen: isLargeViewport(viewport, isMac),
     contentMaxWidth: CONTENT_MAX_WIDTH,
     controlMaxWidth: CONTROL_MAX_WIDTH,
     space: (token) =>

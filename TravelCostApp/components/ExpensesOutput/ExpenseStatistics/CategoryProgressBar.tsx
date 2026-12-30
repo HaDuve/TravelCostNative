@@ -73,8 +73,8 @@ const CategoryProgressBar = ({
         testID="category-title-row"
         style={[
           styles.titleRow,
-          isDesktop && styles.titleRowWide,
           // Without a width the row shrinks and the amount sticks to the name
+          fillsCard && styles.titleRowWide,
           barWidth != null && { width: barWidth },
         ]}
       >

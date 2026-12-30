@@ -19,6 +19,8 @@ const TOUCH_TARGET = 48;
 
 export type ModalScreenHeaderProps = {
   title: string;
+  /** Lines before the title is cut off, for titles that end in an amount. */
+  titleLines?: number;
   /** X leaves the flow, the chevron goes back one step inside it. */
   leading: "close" | "back";
   onLeadingPress: () => void;
@@ -31,6 +33,7 @@ export type ModalScreenHeaderProps = {
 /** Header of a full-screen modal: way out on the left, title, one action. */
 const ModalScreenHeader = ({
   title,
+  titleLines = 1,
   leading,
   onLeadingPress,
   leadingTestID,
@@ -76,7 +79,7 @@ const ModalScreenHeader = ({
       <Text
         accessibilityRole="header"
         style={[styles.title, { fontSize: layout.type(18) }]}
-        numberOfLines={1}
+        numberOfLines={titleLines}
       >
         {title}
       </Text>
@@ -89,6 +92,7 @@ export default ModalScreenHeader;
 
 ModalScreenHeader.propTypes = {
   title: PropTypes.string.isRequired,
+  titleLines: PropTypes.number,
   leading: PropTypes.oneOf(["close", "back"]).isRequired,
   onLeadingPress: PropTypes.func.isRequired,
   leadingTestID: PropTypes.string,

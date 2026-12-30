@@ -35,8 +35,11 @@ describe("CategoryProgressBar", () => {
     ).toBe(barWidth);
   });
 
-  it("stretches both across the card on a desktop window", () => {
-    const screen = renderBar(1512, 945);
+  it.each([
+    ["a desktop window", 1512, 945],
+    ["an iPad", 834, 1194],
+  ])("stretches both across the card on %s", (_name, width, height) => {
+    const screen = renderBar(width, height);
     const style = StyleSheet.flatten(
       screen.getByTestId("category-title-row").props.style
     );

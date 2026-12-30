@@ -57,7 +57,9 @@ import {
   FINDER_FILTER_CONTENT_WIDTH,
   finderFilterRowStyles,
 } from "../../styles/finder-filter-row-styles";
+import { ExpensesContext } from "../../store/expenses-context";
 import LayoutContextProvider from "../../store/layout-context";
+import type { ExpenseData } from "../../util/expense";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
@@ -286,6 +288,67 @@ describe("Finder screen", () => {
       fireEvent.press(screen.getByText("Night train"));
       expect(mockNavigate).toHaveBeenCalledWith("ManageExpense", {
         expenseId: "e1",
+      });
+    });
+
+    it("shows an edited expense right away", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 1512, height: 945, scale: 2, fontScale: 1 });
+      let edit: (expenses: ExpenseData[]) => void;
+      const FinderWithStore = () => {
+        const base = React.useContext(ExpensesContext);
+        const [expenses, setExpenses] = React.useState([
+          makeExpense({ id: "e1", description: "Taxi" }),
+        ]);
+        edit = setExpenses;
+        return (
+          <ExpensesContext.Provider value={{ ...base, expenses }}>
+            <FinderScreen />
+          </ExpensesContext.Provider>
+        );
+      };
+      const screen = renderWithAppProviders(
+        <LayoutContextProvider>
+          <FinderWithStore />
+        </LayoutContextProvider>,
+        { wrapNavigation: false }
+      );
+      await waitFor(() => expect(screen.getByText("Taxi")).toBeTruthy());
+
+      act(() => edit([makeExpense({ id: "e1", description: "Night bus" })]));
+
+      expect(screen.getByText("Night bus")).toBeTruthy();
+      expect(screen.queryByText("Taxi")).toBeNull();
+    });
+
+    it("groups the results under date dividers, newest first", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 1512, height: 945, scale: 2, fontScale: 1 });
+      const on = (id: string, description: string, date: Date) =>
+        makeExpense({ id, description, date, startDate: date, endDate: date });
+      const taxi = on("e1", "Taxi", new Date(2026, 4, 11, 9, 30));
+      const train = on("e2", "Night train", new Date(2026, 4, 12, 21, 0));
+      const screen = renderWithAppProviders(
+        <LayoutContextProvider>
+          <FinderScreen />
+        </LayoutContextProvider>,
+        { wrapNavigation: false, expenses: { expenses: [taxi, train] } }
+      );
+
+      const rows = () =>
+        screen
+          .getAllByText(/^(Taxi|Night train|\w+day \d\d\.05)$/)
+          .map((row) => row.props.children);
+
+      await waitFor(() => {
+        expect(rows()).toEqual([
+          "Tuesday 12.05",
+          "Night train",
+          "Monday 11.05",
+          "Taxi",
+        ]);
       });
     });
   });

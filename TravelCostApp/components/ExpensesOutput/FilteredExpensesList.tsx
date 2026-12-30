@@ -1,16 +1,12 @@
-import React, { useCallback, useContext, useMemo } from "react";
+import React, { useCallback } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 
-import ExpenseListRow from "./ExpenseListRow";
-import ExpenseListSectionHeader from "./ExpenseListSectionHeader";
-import { isShadowExpense } from "./ExpenseListUtil";
-import { useExpenseListEntries } from "../../hooks/useExpenseListEntries";
+import ExpenseListEntryRow from "./ExpenseListEntryRow";
+import { useDatedExpenseListEntries } from "../../hooks/useExpenseListEntries";
 import { useLayoutProfile } from "../../store/layout-context";
-import { TripContext } from "../../store/trip-context";
 import { GlobalStyles } from "../../constants/styles";
-import { groupingPeriodFor } from "../../util/expense-list-sections";
 import type { ExpenseData } from "../../util/expense";
 
 type FilteredExpensesListProps = {
@@ -23,15 +19,7 @@ export default function FilteredExpensesList({
 }: FilteredExpensesListProps) {
   const layout = useLayoutProfile();
   const navigation = useNavigation();
-  const { tripCurrency } = useContext(TripContext);
-  const listed = useMemo(
-    () => expenses.filter((expense) => !isShadowExpense(expense)),
-    [expenses]
-  );
-  const entries = useExpenseListEntries(
-    listed,
-    groupingPeriodFor(listed, new Date())
-  );
+  const entries = useDatedExpenseListEntries(expenses);
 
   const navigateToExpense = useCallback(
     (expenseId: string) => {
@@ -41,24 +29,13 @@ export default function FilteredExpensesList({
     [navigation]
   );
 
-  const rows = entries.map((entry) =>
-    entry.kind === "header" ? (
-      <ExpenseListSectionHeader
-        key={entry.key}
-        label={entry.label}
-        total={entry.total}
-        currency={tripCurrency}
-      />
-    ) : (
-      <ExpenseListRow
-        key={entry.key}
-        {...entry.expense}
-        layoutVariant="ledger"
-        underDayHeader={entry.underDayHeader}
-        onPress={() => navigateToExpense(entry.expense.id)}
-      />
-    )
-  );
+  const rows = entries.map((entry) => (
+    <ExpenseListEntryRow
+      key={entry.key}
+      entry={entry}
+      onPressExpense={navigateToExpense}
+    />
+  ));
 
   if (!layout.isLargeScreen) {
     return (

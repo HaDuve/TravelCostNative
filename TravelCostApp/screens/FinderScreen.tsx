@@ -180,7 +180,7 @@ const FinderScreen = () => {
       });
     },
     [
-      expenses.length,
+      expenses,
       checkedDate,
       startDate,
       endDate,

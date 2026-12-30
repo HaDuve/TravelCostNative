@@ -76,7 +76,7 @@ function ExpenseItem(props): JSX.Element {
   let { date } = props;
   const navigation = useNavigation();
   const { tripCurrency } = useContext(TripContext);
-  const { periodName, catIconNames } = useContext(UserContext);
+  const { catIconNames } = useContext(UserContext);
   const rate = calcAmount / amount;
   // const { orientation, width, height } = useContext(OrientationContext);
   //   orientation,
@@ -289,12 +289,6 @@ function ExpenseItem(props): JSX.Element {
 
   if (typeof date === "string") date = new Date(date);
   const dateString = useRef("");
-  // if date is today, show "Today" instead of date
-  // if periodName is "today" dont show "today"
-  const todayString = useCallback(
-    () => (periodName === "day" ? "" : `${i18n.t("today")} `),
-    [periodName]
-  );
 
   const configureDateString = useCallback(() => {
     dateString.current = date ? date : "no date";
@@ -312,9 +306,9 @@ function ExpenseItem(props): JSX.Element {
     } else if (isToday(new Date(date)) && !rangeId) {
       // a Ranged expense day only carries the time the Ranged expense was
       // created at, so it keeps its short date below
-      dateString.current = `${todayString()}${hourAndMinuteString}`;
+      dateString.current = `${i18n.t("today")} ${hourAndMinuteString}`;
     } else dateString.current = toShortFormat(date);
-  }, [date, rangeId, startDate, endDate, todayString, underDayHeader]);
+  }, [date, rangeId, startDate, endDate, underDayHeader]);
   configureDateString();
 
   // if (!id) return <></>;

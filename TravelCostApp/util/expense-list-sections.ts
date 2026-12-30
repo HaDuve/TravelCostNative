@@ -299,17 +299,21 @@ export function groupingPeriodFor(
   expenses: ExpenseData[],
   now: Date,
 ): RangeString {
-  const days = expenses.map(({ date }) =>
-    toLocalDateTime(date).startOf("day").toMillis(),
-  );
-  if (days.length === 0) return RangeString.month;
+  let earliest = Infinity;
+  let latest = -Infinity;
+  for (const { date } of expenses) {
+    const millis = new Date(date.valueOf()).getTime();
+    if (millis < earliest) earliest = millis;
+    if (millis > latest) latest = millis;
+  }
+  if (latest < earliest) return RangeString.month;
 
-  const first = DateTime.fromMillis(Math.min(...days));
-  const last = DateTime.fromMillis(Math.max(...days));
-  const nowDay = DateTime.fromJSDate(now);
-  if (first.hasSame(nowDay, "day") && last.hasSame(nowDay, "day"))
+  const firstDay = DateTime.fromMillis(earliest).startOf("day");
+  const lastDay = DateTime.fromMillis(latest).startOf("day");
+  const today = DateTime.fromJSDate(now);
+  if (firstDay.hasSame(today, "day") && lastDay.hasSame(today, "day"))
     return RangeString.day;
-  return last.diff(first, "days").days < LONGEST_MONTH_DAYS
+  return lastDay.diff(firstDay, "days").days < LONGEST_MONTH_DAYS
     ? RangeString.month
     : RangeString.year;
 }

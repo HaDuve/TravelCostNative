@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import React from "react";
 import PropTypes from "prop-types";
 import { GlobalStyles } from "../../constants/styles";
 import { useLayoutProfile } from "../../store/layout-context";
+import NativeSwitch from "./NativeSwitch";
 
 type SettingsSwitchProps = {
   label: string;
@@ -48,14 +49,9 @@ const SettingsSwitch = ({
           </Text>
         ) : null}
       </View>
-      <Switch
+      <NativeSwitch
         accessible={false}
         importantForAccessibility="no"
-        trackColor={{
-          false: GlobalStyles.colors.gray600,
-          true: GlobalStyles.colors.primary500,
-        }}
-        ios_backgroundColor={GlobalStyles.colors.gray600}
         onValueChange={toggleState}
         value={state}
       />

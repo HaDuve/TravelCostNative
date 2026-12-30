@@ -3,6 +3,7 @@ import {
   ExpenseListEntry,
   expenseListItemLayouts,
   groupExpensesForList,
+  groupingPeriodFor,
 } from "../../util/expense-list-sections";
 import { makeExpense } from "../fixtures/expense";
 
@@ -318,5 +319,37 @@ describe("expenseListItemLayouts", () => {
       { length: 55, offset: 0 },
       { length: 55, offset: 55 },
     ]);
+  });
+});
+
+describe("groupingPeriodFor", () => {
+  const now = at(2026, 11, 27, 15, 0);
+  const periodOf = (...dates: Date[]) =>
+    groupingPeriodFor(
+      dates.map((date, index) => expenseOn(`e${index}`, date)),
+      now,
+    );
+
+  it("splits a list from today by time of day", () => {
+    expect(periodOf(at(2026, 11, 27, 9), at(2026, 11, 27, 14))).toBe(
+      RangeString.day,
+    );
+  });
+
+  it("splits another single day, a week over New Year and a full month by day", () => {
+    expect(periodOf(at(2026, 11, 26, 9))).toBe(RangeString.month);
+    expect(periodOf(at(2027, 1, 3), at(2026, 12, 28))).toBe(RangeString.month);
+    expect(periodOf(at(2026, 10, 1, 0, 1), at(2026, 10, 31, 23, 59))).toBe(
+      RangeString.month,
+    );
+  });
+
+  it("splits anything longer than a month by month", () => {
+    expect(periodOf(at(2026, 10, 1), at(2026, 11, 1))).toBe(RangeString.year);
+    expect(periodOf(at(2025, 3, 1), at(2026, 11, 1))).toBe(RangeString.year);
+  });
+
+  it("copes with an empty list", () => {
+    expect(periodOf()).toBe(RangeString.month);
   });
 });

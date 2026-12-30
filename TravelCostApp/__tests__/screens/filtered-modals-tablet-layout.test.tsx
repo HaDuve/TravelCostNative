@@ -28,10 +28,15 @@ import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { toExpenseNavigationDtos } from "../../util/expense-navigation-dto";
 
+function expenseOn(id: string, description: string, calcAmount: number, date: Date) {
+  return makeExpense({ id, description, calcAmount, date, startDate: date, endDate: date });
+}
+
+// not sorted: the lists must come out newest first
 const expenses = [
-  makeExpense({ id: "e1", description: "Coffee", calcAmount: 5 }),
-  makeExpense({ id: "e2", description: "Lunch", calcAmount: 12 }),
-  makeExpense({ id: "e3", description: "Dinner", calcAmount: 20 }),
+  expenseOn("e1", "Coffee", 5, new Date(2026, 4, 11, 9, 30)),
+  expenseOn("e2", "Lunch", 12, new Date(2026, 4, 12, 13, 0)),
+  expenseOn("e3", "Dinner", 20, new Date(2026, 4, 11, 19, 45)),
 ];
 
 function renderFilteredExpensesAt(width: number, height: number) {
@@ -93,13 +98,20 @@ describe("Filtered modal tablet layout", () => {
     expect(screen.getByText("Today").props.numberOfLines).toBe(2);
   });
 
-  it("keeps the order of the expenses on an iPad", () => {
-    const screen = renderFilteredExpensesAt(834, 1194);
+  it.each([
+    ["an iPad", 834, 1194],
+    ["a phone", 390, 844],
+  ])("groups the expenses under date dividers, newest first, on %s", (_name, width, height) => {
+    const screen = renderFilteredExpensesAt(width, height);
 
     expect(
-      screen.getAllByText(/^(Coffee|Lunch|Dinner)$/).map((row) => row.props.children)
-    ).toEqual(["Coffee", "Lunch", "Dinner"]);
-    expect(screen.queryAllByTestId("responsive-grid-column")).toHaveLength(0);
+      screen
+        .getAllByText(/^(Coffee|Lunch|Dinner|Monday 11\.05|Tuesday 12\.05)$/)
+        .map((row) => row.props.children)
+    ).toEqual(["Tuesday 12.05", "Lunch", "Monday 11.05", "Dinner", "Coffee"]);
+    // the day is in the divider, with what was spent on it
+    expect(screen.getByLabelText(/^Monday 11\.05, .*25/)).toBeTruthy();
+    expect(screen.getByText("19:45")).toBeTruthy();
   });
 
   it.each([

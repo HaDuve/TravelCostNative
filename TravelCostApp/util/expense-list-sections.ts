@@ -287,6 +287,33 @@ export function groupExpensesForList(
   return entries;
 }
 
+/** Days from the first to the last day of the longest month. */
+const LONGEST_MONTH_DAYS = 31;
+
+/**
+ * Period whose groups fit a list that carries only its Expenses, such as those
+ * of one category: by time of day when all are from today, by day up to a
+ * month, by month beyond that.
+ */
+export function groupingPeriodFor(
+  expenses: ExpenseData[],
+  now: Date,
+): RangeString {
+  const days = expenses.map(({ date }) =>
+    toLocalDateTime(date).startOf("day").toMillis(),
+  );
+  if (days.length === 0) return RangeString.month;
+
+  const first = DateTime.fromMillis(Math.min(...days));
+  const last = DateTime.fromMillis(Math.max(...days));
+  const nowDay = DateTime.fromJSDate(now);
+  if (first.hasSame(nowDay, "day") && last.hasSame(nowDay, "day"))
+    return RangeString.day;
+  return last.diff(first, "days").days < LONGEST_MONTH_DAYS
+    ? RangeString.month
+    : RangeString.year;
+}
+
 export type ExpenseListRowHeights = {
   expenseRowHeight: number;
   headerHeight: number;

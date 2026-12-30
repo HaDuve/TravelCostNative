@@ -14,6 +14,8 @@ export type { ExpenseListRowLayoutVariant };
 export type ExpenseListRowProps = ExpenseData & {
   onPress: () => void;
   layoutVariant?: ExpenseListRowLayoutVariant;
+  /** The header above the row already names the day. */
+  underDayHeader?: boolean;
 };
 
 /** Read-only ledger row for lists that must match {@link ExpenseItem} layout. */
@@ -39,6 +41,7 @@ function ExpenseListRow({
 ExpenseListRow.propTypes = {
   onPress: PropTypes.func.isRequired,
   layoutVariant: PropTypes.oneOf(["ledger", "templatePicker"]),
+  underDayHeader: PropTypes.bool,
 };
 
 export default ExpenseListRow;

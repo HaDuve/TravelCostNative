@@ -136,6 +136,7 @@ import {
 } from "../../store/mmkv";
 import ExpenseCountryFlag from "../ExpensesOutput/ExpenseCountryFlag";
 import { Platform } from "react-native";
+import FreeLimitNotice from "../Premium/FreeLimitNotice";
 import { isPremiumMember } from "../Premium/PremiumConstants";
 import { MAX_EXPENSES_PERTRIP_NONPREMIUM } from "../../confAppConstants";
 import { constantScale, dynamicScale } from "../../util/scalingUtil";
@@ -144,6 +145,7 @@ import ResponsiveGrid from "../layout/ResponsiveGrid";
 import { ControlFrame } from "../layout/ContentFrame";
 import { callDebounced } from "../Hooks/useDebounce";
 import { NavigationProp } from "@react-navigation/native";
+import { freeExpensesToWarnAbout, openPaywall } from "../../util/paywall";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 
@@ -1159,15 +1161,20 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     const expensesLength = expenses.length || 0;
     const newExpenseDateRange = daysBeween || 1;
     const tooManyExpenses =
-      expensesLength + newExpenseDateRange >= MAX_EXPENSES_PERTRIP_NONPREMIUM;
+      expensesLength + newExpenseDateRange > MAX_EXPENSES_PERTRIP_NONPREMIUM;
     return tooManyExpenses;
   };
+
+  const freeExpensesLeft =
+    isEditing || userCtx.isPremium
+      ? null
+      : freeExpensesToWarnAbout(expCtx.expenses?.length ?? 0);
 
   const advancedSubmitHandler = async () => {
     // setIsSubmitting(true);
     if (!isEditing) {
       if (await isLimitedByPremium()) {
-        navigation.navigate("Paywall");
+        openPaywall(navigation, "expense_limit");
         return;
       }
     }
@@ -2061,6 +2068,14 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 </ControlFrame>
               </View>
             )}
+          {freeExpensesLeft !== null ? (
+            <View style={styles.freeLimit}>
+              <FreeLimitNotice
+                source="expense_limit"
+                text={i18n.t("freeLimitExpenses", { count: freeExpensesLeft })}
+              />
+            </View>
+          ) : null}
           <View style={styles.buttonContainer}>
             <ActionRowStack
               showChevron={false}
@@ -2414,6 +2429,10 @@ const styles = StyleSheet.create({
     padding: dynamicScale(8),
     margin: dynamicScale(4),
     overflow: "visible",
+  },
+  freeLimit: {
+    paddingTop: dynamicScale(12, true),
+    marginHorizontal: "4%",
   },
   getLocalPriceContainer: {
     paddingTop: dynamicScale(12, true),

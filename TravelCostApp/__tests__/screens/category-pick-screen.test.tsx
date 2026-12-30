@@ -259,7 +259,36 @@ describe("CategoryPickScreen", () => {
 
     fireEvent.press(screen.getByLabelText(en.editCategories));
 
-    expect(navigation.navigate).toHaveBeenCalledWith("ManageCategory");
+    await waitFor(() =>
+      expect(navigation.navigate).toHaveBeenCalledWith("ManageCategory")
+    );
+  });
+
+  it("opens the Premium page right away for a new category without Premium, and goes on from there", async () => {
+    const { screen, navigation } = renderScreen(
+      { expenseId: "e1" },
+      { navigate: jest.fn(), goBack: jest.fn() },
+      {
+        user: {
+          isPremium: false,
+          checkPremium: jest.fn(async () => false),
+          loadCatListFromAsyncInCtx: jest.fn(async () => {}),
+        },
+      }
+    );
+
+    fireEvent.press(await screen.findByTestId("category-pick-tile-newCat"));
+
+    await waitFor(() =>
+      expect(navigation.navigate).toHaveBeenCalledWith("Paywall", {
+        source: "custom_categories",
+        next: {
+          screen: "CategoryEditor",
+          params: { pickAfterSave: true, expenseId: "e1" },
+        },
+      })
+    );
+    expect(navigation.navigate).toHaveBeenCalledTimes(1);
   });
 
   it("opens the editor from the New category tile and uses the result", async () => {
@@ -432,7 +461,7 @@ describe("CategoryPickScreen", () => {
       expect(screen.getByTestId("category-pick-reorder-done")).toBeTruthy();
       expect(screen.getByTestId("category-sortable-grid")).toBeTruthy();
     });
-    expect(navigation.navigate).not.toHaveBeenCalledWith("Paywall");
+    expect(navigation.navigate).not.toHaveBeenCalledWith("Paywall", expect.anything());
     expect(screen.queryByTestId("category-pick-skip")).toBeNull();
   });
 
@@ -478,7 +507,7 @@ describe("CategoryPickScreen", () => {
     fireEvent(screen.getByLabelText("Food"), "onLongPress");
 
     await waitFor(() => {
-      expect(navigation.navigate).toHaveBeenCalledWith("Paywall");
+      expect(navigation.navigate).toHaveBeenCalledWith("Paywall", expect.anything());
     });
     expect(screen.queryByTestId("category-pick-reorder-done")).toBeNull();
   });

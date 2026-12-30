@@ -26,6 +26,7 @@ export const MMKV_KEYS = {
   CURRENT_VERSION: "currentVersion",
   EXPO_PUSH_ASK: "expoPushAsk",
   EXPO_PUSH_TOKEN_STATUS: "expoPushTokenStatus",
+  FIRST_EXPENSES_OFFER: "firstExpensesOffer",
   VERSION_CHECK_TIMESTAMP: "versionCheckTimeStamp",
 
   // Cache related

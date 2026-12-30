@@ -12,6 +12,7 @@ import { i18n } from "../../i18n/i18n";
 import { NetworkContext } from "../../store/network-context";
 import { UserContext } from "../../store/user-context";
 import safeLogError from "../../util/error";
+import { openPaywall } from "../../util/paywall";
 import { VexoEvents } from "../../util/vexo-constants";
 import { trackEvent } from "../../util/vexo-tracking";
 import { ENTITLEMENT_ID } from "../Premium/PremiumConstants";
@@ -39,13 +40,13 @@ const PremiumGroup = () => {
     navigation.navigate("Customer");
   };
 
-  const openPaywall = () => {
+  const showPaywall = () => {
     if (!isConnected) {
       Alert.alert(i18n.t("noConnection"), i18n.t("checkConnectionError"));
       return;
     }
     trackEvent(VexoEvents.VIEW_PAYWALL_PRESSED);
-    navigation.navigate("Paywall");
+    openPaywall(navigation, "settings");
   };
 
   const restore = async () => {
@@ -92,7 +93,7 @@ const PremiumGroup = () => {
           label={i18n.t("becomePremium")}
           hint={i18n.t("settingsPremiumHint")}
           icon="diamond-outline"
-          onPress={openPaywall}
+          onPress={showPaywall}
         />
       )}
       {isPremium ? null : (

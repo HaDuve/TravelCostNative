@@ -8,6 +8,11 @@ import {
   View,
 } from "react-native";
 import React, { useEffect, useState } from "react";
+import {
+  type NavigationProp,
+  type ParamListBase,
+  useNavigation,
+} from "@react-navigation/native";
 import Purchases, { CustomerInfo } from "react-native-purchases";
 import { ActivityIndicator } from "react-native-paper";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import BackButton from "../components/UI/BackButton";
 import BackgroundGradient from "../components/UI/BackgroundGradient";
 import ActionRow from "../components/UI/ActionRow";
+import { openPaywall } from "../util/paywall";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 import { i18n } from "../i18n/i18n";
@@ -28,6 +34,7 @@ import { constantScale, dynamicScale } from "../util/scalingUtil";
 const HANNES_PHOTO = require("../assets/hannes-premium.jpg");
 
 const CustomerScreen = () => {
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -82,6 +89,14 @@ const CustomerScreen = () => {
         ) : !status.isPremium ? (
           <View style={styles.headerBlock}>
             <Text style={styles.title}>{i18n.t("premiumNomadInactive")}</Text>
+            <ActionRow
+              testID="premium-status-buy"
+              tier="gradient"
+              label={i18n.t("becomePremium")}
+              hint={i18n.t("settingsPremiumHint")}
+              icon="diamond-outline"
+              onPress={() => openPaywall(navigation, "premium_status")}
+            />
           </View>
         ) : (
           <>

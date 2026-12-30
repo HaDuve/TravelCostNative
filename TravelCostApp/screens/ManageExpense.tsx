@@ -32,6 +32,7 @@ import {
 } from "../util/expense";
 import type { ExpenseFormSubmitPayload } from "../util/expense-form-submit";
 import { NetworkContext } from "../store/network-context";
+import { countAddedExpense } from "../util/first-expenses-offer";
 import { Toast } from "react-native-toast-message/lib/src/Toast";
 import * as Haptics from "expo-haptics";
 import { clearExpenseDraft } from "../store/mmkv";
@@ -281,6 +282,7 @@ const ManageExpense = ({ route, navigation }: ManageExpenseProps) => {
           await createSingleData(expenseData);
         }
 
+        countAddedExpense();
         // Track expense created
         trackEvent(VexoEvents.EXPENSE_CREATED, {
           amount: expenseData.amount,

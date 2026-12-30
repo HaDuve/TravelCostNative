@@ -19,6 +19,7 @@ import { ActionRowTokens } from "../../styles/action-row-tokens";
 import { ModalTokens } from "../../styles/modal-tokens";
 import { getMMKVString, MMKV_KEYS, setMMKVString } from "../../store/mmkv";
 import { DEVELOPER_MODE } from "../../confAppConstants";
+import { openPaywall } from "../../util/paywall";
 import { isPremiumMember } from "../Premium/PremiumConstants";
 import { shouldShowOnboarding } from "../Rating/firstStartUtil";
 import { Pressable } from "react-native";
@@ -276,7 +277,7 @@ function isCalledToday() {
 }
 
 interface NavigationProp {
-  navigate: (screen: string) => void;
+  navigate: (screen: string, params?: object) => void;
 }
 
 export async function showBanner(
@@ -304,7 +305,7 @@ export async function showBanner(
     position: "top",
     topOffset: dynamicScale(10, true),
     onPress: () => {
-      navigation.navigate("Paywall");
+      openPaywall(navigation, "banner");
     },
     ...props,
   });

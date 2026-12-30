@@ -48,6 +48,7 @@ import { getExpenseCat, setExpenseCat } from "../store/mmkv";
 import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
 import { dynamicScale } from "../util/scalingUtil";
 import { layoutFor } from "../util/layout";
+import { openPaywall } from "../util/paywall";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 import safeLogError from "../util/error";
@@ -287,7 +288,15 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       Alert.alert(i18n.t("alertOffline"), i18n.t("alertNeedOnlineCategory"));
       return;
     }
+    if (!(await hasPremiumNow())) {
+      openPaywall(navigation, "custom_categories", { screen, params });
+      return;
+    }
     navigation.navigate(...(params ? [screen, params] : [screen]));
+  }
+
+  async function hasPremiumNow(): Promise<boolean> {
+    return userCtx.isPremium || (await userCtx.checkPremium?.()) || false;
   }
 
   const applySelectionResult = useCallback(
@@ -353,10 +362,8 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       return;
     }
 
-    const isPremium =
-      userCtx.isPremium || (await userCtx.checkPremium?.()) || false;
-    if (!isPremium) {
-      navigation.navigate("Paywall");
+    if (!(await hasPremiumNow())) {
+      openPaywall(navigation, "custom_categories");
       return;
     }
 

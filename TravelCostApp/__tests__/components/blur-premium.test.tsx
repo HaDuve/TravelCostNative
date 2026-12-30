@@ -102,7 +102,7 @@ describe("BlurPremium", () => {
       expect(checkPremium).toHaveBeenCalled();
     });
 
-    expect(screen.getByText(i18n.t("paywallTitle"))).toBeTruthy();
+    expect(screen.getByText(i18n.t("becomePremium"))).toBeTruthy();
     expect(screen.getByText(i18n.t("back"))).toBeTruthy();
     expect(
       screen.queryByText(i18n.t("paywallHintCustomCategories"))
@@ -131,7 +131,7 @@ describe("BlurPremium", () => {
       expect(checkPremium).toHaveBeenCalled();
     });
 
-    expect(screen.getByText(i18n.t("paywallTitle"))).toBeTruthy();
+    expect(screen.getByText(i18n.t("becomePremium"))).toBeTruthy();
     expect(
       screen.getByText("Create your own categories")
     ).toBeTruthy();

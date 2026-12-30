@@ -201,7 +201,7 @@ describe("SettingsScreen", () => {
       await press(screen, "settings-rate-refresh");
 
       expect(mockNavigate).toHaveBeenCalledTimes(2);
-      expect(mockNavigate).toHaveBeenCalledWith("Paywall");
+      expect(mockNavigate).toHaveBeenCalledWith("Paywall", expect.anything());
     });
 
     it("lets everyone fetch a rate when there is none at all", async () => {
@@ -226,7 +226,7 @@ describe("SettingsScreen", () => {
 
       await press(screen, "settings-premium-buy");
 
-      expect(mockNavigate).toHaveBeenCalledWith("Paywall");
+      expect(mockNavigate).toHaveBeenCalledWith("Paywall", expect.anything());
     });
 
     it("explains why the paywall can't open offline", async () => {

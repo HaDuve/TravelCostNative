@@ -2,6 +2,7 @@ import * as React from "react";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 
 import TripForm from "../../components/ManageTrip/TripForm";
+import { isPremiumMember } from "../../components/Premium/PremiumConstants";
 import { i18n } from "../../i18n/i18n";
 import { activateTrip } from "../../util/activate-trip";
 import {
@@ -10,6 +11,7 @@ import {
   updateTrip,
   updateTripHistory,
 } from "../../util/http";
+import { getTripData } from "../../util/trip";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
 jest.mock("../../hooks/useConfirmDiscard", () => ({
@@ -26,6 +28,10 @@ jest.mock("../../util/http", () => ({
   storeTrip: jest.fn(),
   updateTrip: jest.fn(),
   updateTripHistory: jest.fn(),
+}));
+jest.mock("../../util/trip", () => ({
+  ...jest.requireActual("../../util/trip"),
+  getTripData: jest.fn(),
 }));
 jest.mock("../../util/vexo-tracking", () => ({ trackEvent: jest.fn() }));
 jest.mock("../../components/Premium/PremiumConstants", () => ({
@@ -45,7 +51,7 @@ const lisbon = {
   dailyBudget: "45",
 };
 
-function renderForm(params: { tripId?: string }, trip = {}) {
+function renderForm(params: { tripId?: string; mode?: string }, trip = {}) {
   const navigation = {
     goBack: jest.fn(),
     navigate: jest.fn(),
@@ -132,6 +138,17 @@ describe("TripForm saving", () => {
         })
       )
     );
+  });
+
+  it("says that the free budgets are used up before the form is filled in", async () => {
+    jest.mocked(isPremiumMember).mockResolvedValueOnce(false);
+    jest.mocked(getTripData).mockResolvedValue(lisbon as never);
+    const { screen } = renderForm({ mode: "addAnother" });
+
+    expect(
+      await screen.findByText(i18n.t("freeLimitBudgets", { count: 2 }))
+    ).toBeTruthy();
+    expect(storeTrip).not.toHaveBeenCalled();
   });
 
   it("creates one budget on a double tap", async () => {

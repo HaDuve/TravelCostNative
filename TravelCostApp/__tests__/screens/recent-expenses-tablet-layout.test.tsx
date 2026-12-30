@@ -3,7 +3,7 @@ import { Dimensions, StyleSheet } from "react-native";
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
-  return { ...actual, useScrollToTop: jest.fn() };
+  return { ...actual, useScrollToTop: jest.fn(), useFocusEffect: jest.fn() };
 });
 
 jest.mock("expo-haptics", () => ({

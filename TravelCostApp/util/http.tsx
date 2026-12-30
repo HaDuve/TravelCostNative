@@ -36,8 +36,9 @@ import { withAuthToken } from "./authed-request";
 import { AuthFailureError, isAuthFailureError } from "./auth-failure";
 import {
   getLastFetchTimestamp,
-  setLastFetchTimestamp,
+  setLastFetchTimestamps,
 } from "./last-fetch-timestamp";
+import { isLedgerCheckDue, retryLedgerCheckSoon } from "./ledger-check";
 import {
   TRIP_METADATA_FIELD_KEYS,
   tripMetadataFromLeaves,
@@ -50,6 +51,10 @@ const BACKEND_URL =
 
 // Field name for server timestamp in expense data -- needs to be updated in database.rules.json firebase backend
 export const SERVER_TIMESTAMP_FIELD = "serverTimestamp";
+
+// The database fills in its own time, so devices with a wrong clock can't
+// write Expenses that others then skip.
+const SERVER_NOW = { ".sv": "timestamp" };
 
 /** AXIOS Instance */
 // const Axios = axios.create({
@@ -208,7 +213,7 @@ export async function storeExpense(
     // Add serverTimestamp to expense data
     const expenseDataWithTimestamp = {
       ...toExpenseOnline(expenseData),
-      [SERVER_TIMESTAMP_FIELD]: Date.now(),
+      [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
     };
 
     const response = await axios.post(
@@ -230,7 +235,7 @@ export async function storeExpenseWithId(
     // Add serverTimestamp to expense data
     const expenseDataWithTimestamp = {
       ...toExpenseOnline(expenseData),
-      [SERVER_TIMESTAMP_FIELD]: Date.now(),
+      [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
     };
 
     await axios.put(
@@ -283,6 +288,14 @@ const processExpenseResponse = (data: any): ExpenseData[] => {
   return expenses;
 };
 
+// serverTimestamp, with editedTimestamp for Expenses from before it existed.
+function newestTimestamp(expenses: ExpenseData[]): number {
+  return expenses.reduce(
+    (newest, e) => Math.max(newest, e.serverTimestamp || e.editedTimestamp || 0),
+    0
+  );
+}
+
 // Clean callback interface for sync loading
 export interface SyncLoadingCallback {
   onStart?: () => void;
@@ -318,9 +331,10 @@ async function fetchExpensesWithUIDsOnce(
   useDelta = true,
   loadingCallback?: SyncLoadingCallback
 ): Promise<ExpenseData[]> {
+  if (tripid && !uidlist) retryLedgerCheckSoon(tripid);
   if (!tripid || !uidlist || DEBUG_NO_DATA) return [];
   const expenses: ExpenseData[] = [];
-  let latestTimestamp = 0;
+  const newestByUid: Record<string, number> = {};
   let anyUidFailed = false;
   let firstError: unknown;
   let authFailure: AuthFailureError | undefined;
@@ -328,42 +342,24 @@ async function fetchExpensesWithUIDsOnce(
   // Notify sync start
   loadingCallback?.onStart?.();
 
-  // check devices sync status (only fetch new data)
-  const lastFetch = getLastFetchTimestamp(tripid);
-  const isFirstFetch = lastFetch === 0;
-  const shouldFilter = useDelta && !isFirstFetch;
-
   for (let i = 0; i < uidlist.length; i++) {
     const uid = uidlist[i];
+    // only what this device doesn't have yet; 0 downloads everything
+    const startAt = useDelta ? getLastFetchTimestamp(tripid, uid) : 0;
     try {
       const response = await withAuthToken(
         "fetchExpensesWithUIDs",
         (authToken) => {
-          const serverFilteredUrl = `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${lastFetch}&auth=${authToken}`;
+          const serverFilteredUrl = `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${startAt}&auth=${authToken}`;
           const allDataUrl = `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`;
-          return axios.get(shouldFilter ? serverFilteredUrl : allDataUrl, {
+          return axios.get(startAt > 0 ? serverFilteredUrl : allDataUrl, {
             timeout: AXIOS_TIMOUT_LONG,
           });
         }
       );
       const userExpenses = processExpenseResponse(response.data);
 
-      if (userExpenses.length > 0) {
-        // Hybrid approach: Use serverTimestamp (preferred) with editedTimestamp fallback for backward compatibility
-        // TODO: After 100% migration to serverTimestamp and running migration script, simplify to:
-        // .map((e) => e.serverTimestamp || 0)
-        const validTimestamps = userExpenses
-          .map((e) => e.serverTimestamp || e.editedTimestamp || 0)
-          .filter((ts) => ts > 0);
-
-        if (validTimestamps.length > 0) {
-          const userLatestTimestamp = Math.max(...validTimestamps);
-          if (latestTimestamp < userLatestTimestamp) {
-            latestTimestamp = userLatestTimestamp;
-          }
-        }
-      }
-
+      newestByUid[uid] = newestTimestamp(userExpenses);
       expenses.push(...userExpenses);
     } catch (error) {
       // withAuthToken already logged it.
@@ -377,18 +373,18 @@ async function fetchExpensesWithUIDsOnce(
     }
   }
 
+  if (authFailure || anyUidFailed) retryLedgerCheckSoon(tripid);
+
   // An auth failure is reported, never shown as an empty ledger, and moves nothing.
   if (authFailure) {
     loadingCallback?.onComplete?.();
     throw authFailure;
   }
 
-  // A failed full replace throws below and must not move lastFetch. Delta polls
-  // keep advancing, otherwise one permanently failing Traveller would pin
-  // lastFetch and every poll would re-download everything since then.
-  if (latestTimestamp > 0 && (useDelta || !anyUidFailed)) {
-    setLastFetchTimestamp(tripid, latestTimestamp);
-  }
+  // A failed full replace throws below and must not move anything. On a delta,
+  // a failing Traveller keeps their own timestamp and is caught up later,
+  // without holding back the others.
+  if (useDelta || !anyUidFailed) setLastFetchTimestamps(tripid, newestByUid);
 
   // Notify sync completion
   loadingCallback?.onComplete?.();
@@ -451,31 +447,17 @@ export async function fetchExpenses(
       return expenses;
     };
 
-    const lastFetch = getLastFetchTimestamp(tripid);
-    const isFirstFetch = lastFetch === 0;
-    const shouldFilter = useDelta && !isFirstFetch;
+    const startAt = useDelta ? getLastFetchTimestamp(tripid, uid) : 0;
 
     const response = await withAuthToken("fetchExpenses", (authToken) => {
-      const url = shouldFilter
-        ? `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${lastFetch}&auth=${authToken}`
+      const url = startAt > 0
+        ? `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${startAt}&auth=${authToken}`
         : `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`;
       return axios.get(url, { timeout: AXIOS_TIMOUT_LONG });
     });
     const expenses: ExpenseData[] = processExpenseResponse(response.data);
 
-    if (expenses.length > 0) {
-      // Hybrid approach: Use serverTimestamp (preferred) with editedTimestamp fallback for backward compatibility
-      // TODO: After 100% migration to serverTimestamp and running migration script, simplify to:
-      // .map((e) => e.serverTimestamp || 0)
-      const validTimestamps = expenses
-        .map((e) => e.serverTimestamp || e.editedTimestamp || 0)
-        .filter((ts) => ts > 0);
-
-      if (validTimestamps.length > 0) {
-        const latestTimestamp = Math.max(...validTimestamps);
-        setLastFetchTimestamp(tripid, latestTimestamp);
-      }
-    }
+    setLastFetchTimestamps(tripid, { [uid]: newestTimestamp(expenses) });
 
     // Notify sync completion
     loadingCallback?.onComplete?.();
@@ -507,7 +489,7 @@ export async function updateExpense(
     // Add serverTimestamp to expense data
     const expenseDataWithTimestamp = {
       ...toExpenseOnline(expenseData),
-      [SERVER_TIMESTAMP_FIELD]: Date.now(),
+      [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
     };
 
     return axios.put(
@@ -613,7 +595,7 @@ export async function deleteExpense(tripid: string, uid: string, id: string) {
   // Soft delete: mark as deleted instead of removing
   const deletionData = {
     isDeleted: true,
-    [SERVER_TIMESTAMP_FIELD]: Date.now(),
+    [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
   };
 
   return await withAuthToken("deleteExpense", (authToken) =>
@@ -630,7 +612,7 @@ export async function deleteExpense(tripid: string, uid: string, id: string) {
 export async function restoreExpense(tripid: string, uid: string, id: string) {
   const restoreData = {
     isDeleted: false,
-    [SERVER_TIMESTAMP_FIELD]: Date.now(),
+    [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
   };
 
   return await withAuthToken("restoreExpense", (authToken) =>
@@ -941,6 +923,8 @@ export type tripTravellers = {
     uid: string;
     userName: string;
     touched: boolean;
+    /** Server time of the last change; never cleared, so every device sees it. */
+    touchedAt?: number;
   };
 };
 
@@ -1177,7 +1161,8 @@ export async function touchTraveler(
 
     const response = await axios.patch(
       `${BACKEND_URL}/trips/${tripid}/travellers/${firebaseId}.json?auth=${authToken}`,
-      { touched: isTouched, timout: AXIOS_TIMOUT_LONG }
+      isTouched ? { touched: true, touchedAt: SERVER_NOW } : { touched: false },
+      { timeout: AXIOS_TIMOUT_LONG }
     );
     return response;
   } catch (error) {
@@ -1233,16 +1218,23 @@ export async function touchMyTraveler(tripid: string, uid: string) {
   }
 }
 
+/**
+ * Whether this device should download the trip's new Expenses. `touched` is
+ * shared by all devices of a User and cleared by the first one that downloads,
+ * so each device also compares `touchedAt` with the one it last acted on.
+ */
 export async function fetchTravelerIsTouched(tripid: string, uid: string) {
   try {
     const allTravelersRes = await fetchTripsTravellers(tripid);
-    let returnIsTouched = false;
+    let isTouched = false;
+    let touchedAt = 0;
     for (const key in allTravelersRes) {
-      const compareUid = allTravelersRes[key].uid;
-      if (compareUid !== uid) continue;
-      returnIsTouched = allTravelersRes[key].touched || !!returnIsTouched;
+      const traveller = allTravelersRes[key];
+      if (traveller.uid !== uid) continue;
+      isTouched = isTouched || !!traveller.touched;
+      touchedAt = Math.max(touchedAt, traveller.touchedAt ?? 0);
     }
-    return returnIsTouched ?? true;
+    return isLedgerCheckDue(tripid, touchedAt, isTouched);
   } catch (error) {
     safeLogError(error);
     return false;

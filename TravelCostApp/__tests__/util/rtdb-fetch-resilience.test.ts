@@ -71,15 +71,15 @@ describe("fetchExpensesWithUIDs", () => {
       http.fetchExpensesWithUIDs(TRIP, [ME, OTHER], false)
     ).rejects.toThrow();
     const { getLastFetchTimestamp } = require("../../util/last-fetch-timestamp");
-    expect(getLastFetchTimestamp(TRIP)).toBe(0);
+    expect(getLastFetchTimestamp(TRIP, ME)).toBe(0);
   });
 
-  it("a permanently failing Traveller does not pin lastFetch on delta polls", async () => {
+  it("a permanently failing Traveller does not hold back the others on delta polls", async () => {
     const { db } = setup();
     const http = require("../../util/http");
     await http.fetchExpensesWithUIDs(TRIP, [ME, OTHER], false);
     const { getLastFetchTimestamp } = require("../../util/last-fetch-timestamp");
-    const before = getLastFetchTimestamp(TRIP);
+    const before = getLastFetchTimestamp(TRIP, ME);
     const exp = db.root.trips[TRIP][ME].expenses;
     exp["-new"] = { ...Object.values(exp)[0], serverTimestamp: before + 1000, editedTimestamp: String(before + 1000) };
     const realGet = db.axiosImpl.get;
@@ -88,6 +88,7 @@ describe("fetchExpensesWithUIDs", () => {
       return realGet(url);
     };
     await http.fetchExpensesWithUIDs(TRIP, [ME, OTHER], true);
-    expect(getLastFetchTimestamp(TRIP)).toBe(before + 1000);
+    expect(getLastFetchTimestamp(TRIP, ME)).toBe(before + 1000);
+    expect(getLastFetchTimestamp(TRIP, OTHER)).toBe(before);
   });
 });

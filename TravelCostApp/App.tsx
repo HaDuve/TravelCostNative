@@ -127,7 +127,11 @@ import {
   VexoUserContext,
 } from "./util/vexo-tracking";
 import { VexoEvents } from "./util/vexo-constants";
-import { activateTrip, activateTripFromLastKnown } from "./util/activate-trip";
+import {
+  activateTrip,
+  activateTripFromLastKnown,
+  canStartFromSavedTrip,
+} from "./util/activate-trip";
 import { getActiveTripId } from "./util/active-trip-id";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "./store/mmkv";
 import { Traveller } from "./util/traveler";
@@ -826,6 +830,15 @@ function Root() {
           setOnlineSetupDone(true);
         } catch (error) {
           safeLogError(error);
+          const savedTrip = getMMKVObject(
+            MMKV_KEYS.CURRENT_TRIP,
+          ) as TripData | null;
+          if (canStartFromSavedTrip(error, savedTrip, storedTripId)) {
+            // delayedOnlineSetup keeps retrying the download
+            await setupOfflineMount(true, storedToken, storedUid, storedTripId);
+            setAppIsReady(true);
+            return;
+          }
           Toast.show({
             type: "error",
             text1: i18n.t("toastLoginError1"),

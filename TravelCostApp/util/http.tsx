@@ -331,7 +331,6 @@ async function fetchExpensesWithUIDsOnce(
   useDelta = true,
   loadingCallback?: SyncLoadingCallback
 ): Promise<ExpenseData[]> {
-  if (tripid && !uidlist) retryLedgerCheckSoon(tripid);
   if (!tripid || !uidlist || DEBUG_NO_DATA) return [];
   const expenses: ExpenseData[] = [];
   const newestByUid: Record<string, number> = {};
@@ -847,6 +846,7 @@ export async function fetchTrip(tripid: string): Promise<TripData> {
     }
     return trip;
   } catch (error) {
+    if (isAuthFailureError(error)) throw error;
     throw new Error("error while fetching trip");
   }
 }
@@ -950,30 +950,29 @@ export async function fetchTripsTravellers(
   }
 }
 
-export async function getTravellers(tripid: string): Promise<Traveller[]> {
-  try {
-    const response = await fetchTripsTravellers(tripid);
-    return normalizeTravellers(response);
-  } catch (error) {
-    safeLogError(error);
-    return [];
-  }
+/**
+ * Throws when the request fails: an empty roster would read as "nobody is on
+ * this trip", which empties the ledger and lets a leaving Traveller delete it.
+ */
+async function fetchRoster(tripid: string): Promise<tripTravellers | null> {
+  return await withAuthToken("fetchRoster", async (authToken) => {
+    const response = await axios.get(
+      `${BACKEND_URL}/trips/${tripid}/travellers.json?auth=${authToken}`,
+      { timeout: AXIOS_TIMOUT_LONG }
+    );
+    return response.data;
+  });
 }
 
-export async function getUIDs(tripid: string) {
-  try {
-    const response = await fetchTripsTravellers(tripid);
-    const travellerids: string[] = [];
-    for (const key in response) {
-      const uid = response[key].uid;
-      if (!travellerids.includes(uid) && uid && uid?.length > 0) {
-        travellerids.push(uid);
-      }
-    }
-    return travellerids;
-  } catch (error) {
-    safeLogError(error);
-  }
+export async function getTravellers(tripid: string): Promise<Traveller[]> {
+  return normalizeTravellers(await fetchRoster(tripid));
+}
+
+async function getUIDs(tripid: string): Promise<string[]> {
+  const uids = Object.values((await fetchRoster(tripid)) ?? {}).map(
+    (traveller) => traveller.uid
+  );
+  return [...new Set(uids)].filter((uid) => uid?.length > 0);
 }
 
 export async function getAllExpenses(
@@ -983,7 +982,7 @@ export async function getAllExpenses(
   loadingCallback?: SyncLoadingCallback
 ) {
   const uids = await getUIDs(tripid);
-  if (uids?.length < 1) uids.push(uid);
+  if (uids.length < 1) uids.push(uid);
   const expenses = await fetchExpensesWithUIDs(
     tripid,
     uids,

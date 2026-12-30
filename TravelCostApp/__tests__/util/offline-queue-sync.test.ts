@@ -26,7 +26,11 @@ jest.mock("../../util/http", () => ({
 import { MMKV_KEYS } from "../../store/mmkv";
 import { makeExpense } from "../fixtures/expense";
 import { sendOfflineQueue } from "../../util/offline-queue";
-import { restoreExpense, storeExpenseWithId } from "../../util/http";
+import {
+  restoreExpense,
+  storeExpenseWithId,
+  touchAllTravelers,
+} from "../../util/http";
 
 const mmkvStore: Record<string, unknown> = {};
 
@@ -82,6 +86,22 @@ describe("sendOfflineQueue", () => {
     );
     expect(updateExpenseId).not.toHaveBeenCalled();
     expect(mmkvStore[MMKV_KEYS.OFFLINE_QUEUE]).toEqual([]);
+  });
+
+  it("releases the mutex when telling the other devices fails", async () => {
+    mmkvStore[MMKV_KEYS.OFFLINE_QUEUE] = [
+      {
+        type: "restore",
+        expense: { tripid: "trip-1", uid: "traveller-1", id: "e1" },
+      },
+    ];
+    (touchAllTravelers as jest.Mock).mockRejectedValueOnce(new Error("timeout"));
+    const setMutex = jest.fn();
+
+    await sendOfflineQueue(false, setMutex);
+
+    expect(mmkvStore[MMKV_KEYS.OFFLINE_QUEUE]).toEqual([]);
+    expect(setMutex).toHaveBeenLastCalledWith(false);
   });
 
   it("remaps the local expense id when the server returns a different id", async () => {

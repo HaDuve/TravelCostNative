@@ -21,6 +21,8 @@ import BackButton from "../components/UI/BackButton";
 import BackgroundGradient from "../components/UI/BackgroundGradient";
 import ActionRow from "../components/UI/ActionRow";
 import { openPaywall } from "../util/paywall";
+import { PREMIUM_IDEAS } from "../util/premium-ideas";
+import SwitchToYearly from "../components/Premium/ideas/SwitchToYearly";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 import { i18n } from "../i18n/i18n";
@@ -165,6 +167,10 @@ const CustomerScreen = () => {
                 </View>
               ) : null}
             </View>
+
+            {PREMIUM_IDEAS.switchToYearly ? (
+              <SwitchToYearly customerInfo={customerInfo} />
+            ) : null}
 
             {status.managementURL ? (
               <ActionRow

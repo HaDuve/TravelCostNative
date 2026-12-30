@@ -1,4 +1,10 @@
-import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -37,12 +43,24 @@ import {
   type Plan,
   type PlanKind,
 } from "../../util/paywall";
+import {
+  IDEA_TEXT,
+  ideasState,
+  PREMIUM_IDEAS,
+  premiumEndedOn,
+  saveIdeasState,
+  useCustomerInfo,
+} from "../../util/premium-ideas";
 import { syncTrialReminder, trialEnd } from "../../util/trial-reminder";
 import { VexoEvents } from "../../util/vexo-constants";
 import { trackEvent } from "../../util/vexo-tracking";
+import FeedbackForm from "../FeedbackForm/FeedbackForm";
 import ActionRow from "../UI/ActionRow";
 import BackgroundGradient from "../UI/BackgroundGradient";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
+import CloseQuestion from "./ideas/CloseQuestion";
+import OwnNumbersCard from "./ideas/OwnNumbersCard";
+import WelcomeBackPitch from "./ideas/WelcomeBackPitch";
 import PaywallButton from "./PaywallButton";
 import PlanCard, { planPriceText } from "./PlanCard";
 import PremiumComparison from "./PremiumComparison";
@@ -83,11 +101,14 @@ function pitchFor(source: PaywallSource): { title: string; text: string } {
         title: i18n.t("paywallHeadRates"),
         text: i18n.t("paywallSubRates", { hours: CACHE_NUM_HOURS }),
       };
-    default:
+    default: {
+      const { goal } = ideasState();
+      if (PREMIUM_IDEAS.firstDayGoal && goal) return IDEA_TEXT.goals[goal];
       return {
         title: i18n.t("paywallHeadDefault"),
         text: i18n.t("paywallSubDefault"),
       };
+    }
   }
 }
 
@@ -107,6 +128,11 @@ const PaywallScreen = ({ navigation, route }) => {
   const [busy, setBusy] = useState<"buying" | "restoring" | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [welcome, setWelcome] = useState<Welcome | null>(null);
+  // Idea 4: the question that comes once on closing.
+  const [isAsking, setIsAsking] = useState(false);
+  const [isWriting, setIsWriting] = useState(false);
+  // Idea 7: set for someone whose Premium has ended.
+  const endedOn = premiumEndedOn(useCustomerInfo(PREMIUM_IDEAS.welcomeBack));
   // State is too late for a second tap in the same frame.
   const isBusyRef = useRef(false);
 
@@ -150,7 +176,7 @@ const PaywallScreen = ({ navigation, route }) => {
   /** Runs one purchase or restore at a time. */
   const runExclusively = async (
     kind: "buying" | "restoring",
-    action: () => Promise<void>
+    action: () => Promise<void>,
   ) => {
     if (isBusyRef.current) return;
     isBusyRef.current = true;
@@ -222,6 +248,16 @@ const PaywallScreen = ({ navigation, route }) => {
 
   const close = () => {
     if (isBusyRef.current) return;
+    if (
+      PREMIUM_IDEAS.closeQuestion &&
+      Array.isArray(plans) &&
+      !welcome &&
+      !ideasState().isCloseAsked
+    ) {
+      saveIdeasState({ isCloseAsked: true });
+      setIsAsking(true);
+      return;
+    }
     if (!welcome) trackEvent(VexoEvents.PAYWALL_BACK_PRESSED, { source });
     navigation.goBack();
   };
@@ -297,14 +333,20 @@ const PaywallScreen = ({ navigation, route }) => {
 
   const linksJSX = (
     <View style={[styles.links, { columnGap: layout.space(3) }]}>
-      {link(i18n.t("restorePurchases"), "paywall-restore", () =>
-        void restore()
+      {link(
+        i18n.t("restorePurchases"),
+        "paywall-restore",
+        () => void restore(),
       )}
-      {link(i18n.t("paywallToS"), "paywall-tos", () =>
-        void Linking.openURL(TERMS_OF_USE_URL)
+      {link(
+        i18n.t("paywallToS"),
+        "paywall-tos",
+        () => void Linking.openURL(TERMS_OF_USE_URL),
       )}
-      {link(i18n.t("paywallPP"), "paywall-privacy", () =>
-        void Linking.openURL(PRIVACY_POLICY_URL)
+      {link(
+        i18n.t("paywallPP"),
+        "paywall-privacy",
+        () => void Linking.openURL(PRIVACY_POLICY_URL),
       )}
     </View>
   );
@@ -334,19 +376,35 @@ const PaywallScreen = ({ navigation, route }) => {
       >
         {welcome ? (
           <PremiumWelcome {...welcome} />
+        ) : isAsking && Array.isArray(plans) ? (
+          <CloseQuestion
+            plans={plans}
+            source={source}
+            onPickPlan={(kind) => {
+              setSelectedKind(kind);
+              setIsAsking(false);
+            }}
+            onFeedback={() => setIsWriting(true)}
+            onLeave={close}
+          />
         ) : (
           <>
-            <View style={{ gap: layout.space(1) }}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.pitchTitle, { fontSize: layout.type(28) }]}
-              >
-                {pitch.title}
-              </Text>
-              <Text style={[styles.pitchText, { fontSize: layout.type(16) }]}>
-                {pitch.text}
-              </Text>
-            </View>
+            {endedOn ? (
+              <WelcomeBackPitch endedOn={endedOn} />
+            ) : (
+              <View style={{ gap: layout.space(1) }}>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.pitchTitle, { fontSize: layout.type(28) }]}
+                >
+                  {pitch.title}
+                </Text>
+                <Text style={[styles.pitchText, { fontSize: layout.type(16) }]}>
+                  {pitch.text}
+                </Text>
+              </View>
+            )}
+            {PREMIUM_IDEAS.ownNumbers ? <OwnNumbersCard /> : null}
             <PremiumComparison />
             {plansJSX}
             {plan && plan.trialDays > 0 ? <TrialTimeline plan={plan} /> : null}
@@ -354,79 +412,90 @@ const PaywallScreen = ({ navigation, route }) => {
           </>
         )}
       </ScrollView>
-      <View
-        style={[
-          styles.footer,
-          {
-            paddingHorizontal: layout.space(3),
-            paddingTop: layout.space(2),
-            paddingBottom: Math.max(insets.bottom, layout.space(2)),
-          },
-        ]}
-      >
+      {isAsking ? null : (
         <View
           style={[
-            styles.footerContent,
+            styles.footer,
             {
-              gap: layout.space(1),
-              // As wide as the cards above.
-              maxWidth: MODAL_MAX_WIDTH - 2 * layout.space(3),
+              paddingHorizontal: layout.space(3),
+              paddingTop: layout.space(2),
+              paddingBottom: Math.max(insets.bottom, layout.space(2)),
             },
           ]}
         >
-          {welcome ? (
-            <PaywallButton
-              testID="paywall-continue"
-              label={i18n.t("continue")}
-              onPress={goOn}
-            />
-          ) : (
-            <>
-              {message ? (
-                <Text
-                  testID="paywall-message"
-                  accessibilityRole="alert"
-                  style={[
-                    styles.message,
-                    message.isError && styles.error,
-                    { fontSize: layout.type(15) },
-                  ]}
-                >
-                  {message.text}
-                </Text>
-              ) : null}
-              {plan ? (
-                <>
-                  <PaywallButton
-                    testID="paywall-buy"
-                    label={
-                      plan.trialDays > 0
-                        ? i18n.t("paywallTryFree", { days: plan.trialDays })
-                        : i18n.t("paywallBuy")
-                    }
-                    isBusy={busy === "buying"}
-                    disabled={busy === "restoring"}
-                    onPress={() => void buy()}
-                  />
-                  <Text testID="paywall-terms" style={smallText}>
-                    {plan.kind === "lifetime"
-                      ? i18n.t("paywallTermsLifetime", {
-                          price: planPriceText(plan),
-                        })
-                      : i18n.t(
-                          plan.trialDays > 0
-                            ? "paywallTermsTrial"
-                            : "paywallTermsRenew",
-                          { days: plan.trialDays, price: planPriceText(plan) }
-                        )}
+          <View
+            style={[
+              styles.footerContent,
+              {
+                gap: layout.space(1),
+                // As wide as the cards above.
+                maxWidth: MODAL_MAX_WIDTH - 2 * layout.space(3),
+              },
+            ]}
+          >
+            {welcome ? (
+              <PaywallButton
+                testID="paywall-continue"
+                label={i18n.t("continue")}
+                onPress={goOn}
+              />
+            ) : (
+              <>
+                {message ? (
+                  <Text
+                    testID="paywall-message"
+                    accessibilityRole="alert"
+                    style={[
+                      styles.message,
+                      message.isError && styles.error,
+                      { fontSize: layout.type(15) },
+                    ]}
+                  >
+                    {message.text}
                   </Text>
-                </>
-              ) : null}
-              {isLow ? null : linksJSX}
-            </>
-          )}
+                ) : null}
+                {plan ? (
+                  <>
+                    <PaywallButton
+                      testID="paywall-buy"
+                      label={
+                        plan.trialDays > 0
+                          ? i18n.t("paywallTryFree", { days: plan.trialDays })
+                          : i18n.t("paywallBuy")
+                      }
+                      isBusy={busy === "buying"}
+                      disabled={busy === "restoring"}
+                      onPress={() => void buy()}
+                    />
+                    <Text testID="paywall-terms" style={smallText}>
+                      {plan.kind === "lifetime"
+                        ? i18n.t("paywallTermsLifetime", {
+                            price: planPriceText(plan),
+                          })
+                        : i18n.t(
+                            plan.trialDays > 0
+                              ? "paywallTermsTrial"
+                              : "paywallTermsRenew",
+                            {
+                              days: plan.trialDays,
+                              price: planPriceText(plan),
+                            },
+                          )}
+                    </Text>
+                  </>
+                ) : null}
+                {isLow ? null : linksJSX}
+              </>
+            )}
+          </View>
         </View>
-      </View>
+      )}
+      {isAsking ? (
+        <FeedbackForm
+          isVisible={isWriting}
+          onClose={() => setIsWriting(false)}
+        />
+      ) : null}
     </BackgroundGradient>
   );
 };

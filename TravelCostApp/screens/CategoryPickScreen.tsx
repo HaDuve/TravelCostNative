@@ -49,6 +49,7 @@ import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
 import { dynamicScale } from "../util/scalingUtil";
 import { layoutFor } from "../util/layout";
 import { openPaywall } from "../util/paywall";
+import { IDEA_TEXT, isFreeCategoryLeft } from "../util/premium-ideas";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 import safeLogError from "../util/error";
@@ -288,7 +289,9 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       Alert.alert(i18n.t("alertOffline"), i18n.t("alertNeedOnlineCategory"));
       return;
     }
-    if (!(await hasPremiumNow())) {
+    // Idea 3: one own category is free. Editing the list stays Premium.
+    const isFree = screen === "CategoryEditor" && isFreeCategoryLeft();
+    if (!isFree && !(await hasPremiumNow())) {
       openPaywall(navigation, "custom_categories", { screen, params });
       return;
     }
@@ -648,6 +651,25 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           )
         }
       />
+
+      {!isReordering && !userCtx.isPremium && isFreeCategoryLeft() ? (
+        <ActionRow
+          testID="idea-free-category"
+          tier="gradient"
+          icon="gift-outline"
+          label={IDEA_TEXT.freeCategoryTitle}
+          hint={IDEA_TEXT.freeCategoryHint}
+          style={{
+            marginHorizontal: tokens.listPaddingHorizontal + tokens.tileMargin,
+          }}
+          onPress={() =>
+            void openWhenOnline("CategoryEditor", {
+              pickAfterSave: true,
+              expenseId,
+            })
+          }
+        />
+      ) : null}
 
       {showSpinner ? (
         <View style={styles.spinnerContainer} testID="category-pick-spinner">

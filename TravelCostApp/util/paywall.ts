@@ -12,6 +12,7 @@ export const PAYWALL_SOURCES = [
   "premium_status",
   "banner",
   "first_expenses",
+  "first_day",
   "budget_limit",
   "expense_limit",
   "custom_categories",

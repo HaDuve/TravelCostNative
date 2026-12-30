@@ -52,6 +52,10 @@ import { OrientationContext } from "../store/orientation-context";
 import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
 import { useFirstExpensesOffer } from "../hooks/useFirstExpensesOffer";
 import { useLayoutProfile } from "../store/layout-context";
+import FirstDayGoal from "../components/Premium/ideas/FirstDayGoal";
+import TrialSteps from "../components/Premium/ideas/TrialSteps";
+import { openPaywall } from "../util/paywall";
+import { ideasState, PREMIUM_IDEAS } from "../util/premium-ideas";
 import { refreshWithToast } from "../util/refreshWithToast";
 import {
   dismissNamingBanner,
@@ -249,6 +253,13 @@ function RecentExpenses({ navigation }) {
     expenseCount: tripExpenseCount,
   });
 
+  // Idea 1: on the first day, before the banner that asks for a name.
+  const [isGoalAsked, setIsGoalAsked] = useState(
+    () => !PREMIUM_IDEAS.firstDayGoal || ideasState().isGoalAsked === true,
+  );
+  const showGoalQuestion =
+    !isGoalAsked && !userCtx.isPremium && loadedOnce && tripExpenseCount === 0;
+
   const handleNameIt = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     navigation.navigate("ManageTrip", {
@@ -432,7 +443,16 @@ function RecentExpenses({ navigation }) {
           }}
           expenses={recentExpenses}
         />
-        {showNamingBanner && (
+        {PREMIUM_IDEAS.trialSteps && <TrialSteps navigation={navigation} />}
+        {showGoalQuestion && (
+          <FirstDayGoal
+            onAnswer={(goal) => {
+              setIsGoalAsked(true);
+              if (goal) openPaywall(navigation, "first_day");
+            }}
+          />
+        )}
+        {showNamingBanner && !showGoalQuestion && (
           <NamingBanner onNameIt={handleNameIt} onLater={handleNamingLater} />
         )}
         {ExpensesOutputJSX}

@@ -1,4 +1,5 @@
 // Writes the English and German pages from one template: node build.mjs
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +85,12 @@ const LANGS = {
   },
 };
 
+// Browsers keep pictures for a week. The address changes with the picture, so nobody sees an old one next to new text.
+const picture = (l, name) => {
+  const file = `/assets/${l}/${name}`, bytes = readFileSync(join(OUT, file));
+  return { bytes, src: `${file}?v=${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}` };
+};
+
 const APP_PRIVACY = 'https://foodfornomads.com/budget-for-nomads_privacy-policy/';
 const out = (href, text, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
@@ -102,7 +109,7 @@ const head = (l, t, { path, alt, title, desc }) => `<!doctype html>
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${SITE}${path}">
-<meta property="og:image" content="${SITE}/assets/${l}/og.jpg">
+<meta property="og:image" content="${SITE}${picture(l, 'og.jpg').src}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -158,8 +165,8 @@ const page = (l, t) => {
     </div>
   </section>`;
   const img = (name, alt, load = 'loading="lazy"') => {
-    const file = `/assets/${l}/${name}.webp`, b = readFileSync(join(OUT, file)); // a lossy WebP keeps its size at byte 26
-    return `<img src="${file}" width="${b.readUInt16LE(26) & 0x3fff}" height="${b.readUInt16LE(28) & 0x3fff}" alt="${alt}" ${load}>`;
+    const { bytes: b, src } = picture(l, `${name}.webp`); // a lossy WebP keeps its size at byte 26
+    return `<img src="${src}" width="${b.readUInt16LE(26) & 0x3fff}" height="${b.readUInt16LE(28) & 0x3fff}" alt="${alt}" ${load}>`;
   };
   const digits = (n) => n.toLocaleString(l === 'de' ? 'de-DE' : 'en-US'), yenSign = '<span aria-hidden="true">¥</span>';
   const list = (items) => `<ul class="plan__list">${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;

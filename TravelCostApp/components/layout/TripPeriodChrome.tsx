@@ -38,6 +38,7 @@ export type TripPeriodChromeProps = {
   onPeriodValueChange: (value: string | ((current: string) => string)) => void;
   onPeriodItemsChange: (items: PeriodItem[]) => void;
   expenses: ExpenseData[];
+  isPickedPeriod?: boolean;
   summaryStyle?: StyleProp<ViewStyle>;
   showSummary?: boolean;
   onPeriodOpen?: () => void;
@@ -56,6 +57,7 @@ function TripPeriodChrome({
   onPeriodValueChange,
   onPeriodItemsChange,
   expenses,
+  isPickedPeriod = false,
   summaryStyle,
   showSummary = true,
   onPeriodOpen,
@@ -121,6 +123,7 @@ function TripPeriodChrome({
           <ExpensesSummary
             expenses={expenses}
             periodName={periodValue}
+            isPickedPeriod={isPickedPeriod}
             style={[summaryStyle, tokens.summaryCard]}
           />
         ) : null}
@@ -177,6 +180,7 @@ TripPeriodChrome.propTypes = {
   onPeriodValueChange: PropTypes.func.isRequired,
   onPeriodItemsChange: PropTypes.func.isRequired,
   expenses: PropTypes.array.isRequired,
+  isPickedPeriod: PropTypes.bool,
   summaryStyle: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
   showSummary: PropTypes.bool,
   onPeriodOpen: PropTypes.func,

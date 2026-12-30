@@ -150,7 +150,7 @@ const ExpenseCategories = ({
           <View style={{ height: dynamicScale(100, true) }}></View>
         }
         ListEmptyComponent={
-          <View style={[isPortrait && styles.fallbackTextContainer]}>
+          <View style={[(isPortrait || layout.isDesktop) && styles.fallbackTextContainer]}>
             <Text
               style={{
                 marginVertical: 12,

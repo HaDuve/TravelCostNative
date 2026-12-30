@@ -107,14 +107,10 @@ export function processTitleStringFilteredPiecharts(
     year: "thisYear",
     all: "totalLabel",
   };
-  nonTranslatedPeriodNames.forEach((nonTranslatedString) => {
-    if (periodName.includes(nonTranslatedString)) {
-      periodName = periodName.replace(
-        nonTranslatedString,
-        i18n.t(dictionaryToTranslate[nonTranslatedString]),
-      );
-    }
-  });
+  // only the bare name: "Yesterday" contains "day" too
+  if (nonTranslatedPeriodNames.includes(periodName)) {
+    periodName = i18n.t(dictionaryToTranslate[periodName]);
+  }
   // to process the period name we must take out the last part of the string ending with "-"
   // take into consideration that some strings dont have a "-" at the end
   const lastDashIndex = periodName.lastIndexOf("-");

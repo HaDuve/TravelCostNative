@@ -8,7 +8,7 @@ Static files on Firebase Hosting, in the Firebase project the app already uses (
 | `build.mjs` | all texts in both languages and the page template, writes the HTML files in `public/` |
 | `public/page.css`, `public/page.js` | look and motion of this site |
 | `public/scrollcraft.js`, `public/scrollcraft.css` | [scroll-craft](https://github.com/nateherkai/scroll-craft) engine, unmodified, MIT |
-| `public/assets/en`, `public/assets/de` | app screens cut from the App Store images |
+| `public/assets/en`, `public/assets/de` | app screens from the iPhone simulator, showing the sample trip. `og.jpg` is the preview picture for shared links |
 
 ## Change a text
 
@@ -28,5 +28,7 @@ firebase deploy --only hosting --project travelcostnative
 
 ## Keep in step with the app
 
-- Free limits (two budgets, about 500 expenses each) come from `TravelCostApp/confAppConstants.ts`.
-- The sample trip (rate 173.21, daily budget €95) matches the App Store images.
+- Free allows two trips, each with its own budget and about 500 expenses (`TravelCostApp/confAppConstants.ts`). Premium is what the paywall lists.
+- The sample day is `DAY` in `build.mjs`: five prices in yen. English shows them in dollars (¥150.40 to $1), German in euros (173.21 ¥ to 1 €), the daily budget is 95 for three people. The build stops when the five amounts don't add up to the total.
+- The app screens show the same day. When a price, a rate or the app's look changes, take them again: `today` (first screen and evening), `week`, `split`, `days`, `trips`. The numbers in the picture descriptions (`splitAlt`, `weekAlt`) are typed by hand.
+- Prices of Premium are typed by hand (`premN`), from the App Store pages of the USA and Germany.

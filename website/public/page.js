@@ -1,12 +1,12 @@
 /* Motion that belongs to this page. The engine (scrollcraft.js) stays untouched.
    Every amount goes through the divider: it leaves in yen on the left and comes
-   out in euros on the right. At the end the divider sweeps over the sum. */
+   out in your currency on the right. At the end the divider sweeps over the sum. */
 (function () {
   'use strict';
   ScrollCraft.mount(document.body);
 
-  var RATE = 173.21;   // rate of the sample trip, as in the app screens
-  var BUDGET = 95;     // daily budget of the sample trip
+  // the sample trip, as in the app screens: yen for one euro or dollar, daily budget, currency sign
+  var trip = document.getElementById('top').dataset, RATE = +trip.rate, BUDGET = +trip.budget;
   var END = 20 * 60 + 12;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -15,8 +15,9 @@
   var ramp = function (p, a, b) { return clamp((p - a) / (b - a)); };
   var ease = function (t) { return t * t * (3 - 2 * t); };
   var de = document.documentElement.lang === 'de';
-  var euro = new Intl.NumberFormat(de ? 'de-DE' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  var money = function (v) { return de ? euro.format(v) + ' €' : '€' + euro.format(v); };
+  var lang = de ? 'de-DE' : 'en-US';
+  var cents = new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), whole = new Intl.NumberFormat(lang);
+  var money = function (v) { return de ? cents.format(v) + ' ' + trip.sign : trip.sign + cents.format(v); };
   var clock = function (m) { m = Math.round(m); return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
 
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,14 +35,14 @@
 
   var line = $('[data-line]'), beads = $$('[data-clock]'), bead = $('.line__clock');
   var tally = $('[data-tally]'), sumEl = $('[data-sum]'), bar = $('[data-bar]');
-  var last = $('#evening'), stage = $('[data-final]'), get = $('[data-get]');
+  var last = $('#evening'), stage = $('[data-final]'), get = $('[data-get]'), big = $$('main .cta');
   var vh = 0, vw = 0, lastTop = 0, lastTravel = 1, keys = [];
 
   // ---- The divider is the navigation: one dot per expense -----------------
   pays.forEach(function (p) {
     var a = document.createElement('a');
     a.href = '#' + p.act.id;
-    a.setAttribute('aria-label', clock(p.min) + (de ? ' Uhr, ' : ', ') + p.name);
+    a.appendChild(document.createElement('span')).textContent = clock(p.min) + ' ' + p.name;
     a.addEventListener('click', function (e) {
       e.preventDefault();
       scrollTo({ top: p.y1 + vh * 0.06, behavior: reduce ? 'auto' : 'smooth' });
@@ -75,7 +76,12 @@
   }
 
   function draw() {
-    var y = scrollY, sum = 0, col = narrow.matches;
+    var y = scrollY, sum = 0, col = narrow.matches, q = clamp((y - lastTop) / lastTravel);
+    // the small button is there whenever no big one is on screen (the one of the evening shows up late)
+    var bigInView = big.some(function (b) {
+      var r = b.getBoundingClientRect();
+      return r.bottom > 0 && r.top < vh && (!last.contains(b) || q > 0.6);
+    });
     pays.forEach(function (p) {
       var t = p.t = ease(clamp((y - p.y0) / (p.y1 - p.y0)));
       sum += p.yen * t;
@@ -89,7 +95,6 @@
     });
     sum /= RATE;
 
-    var q = clamp((y - lastTop) / lastTravel);
     var k = reduce ? (q > 0.28 ? 1 : 0) : ease(ramp(q, 0.16, 0.44));
     var rise = ease(ramp(q, 0.34, 0.64));
     stage.style.setProperty('--k', k.toFixed(4));
@@ -100,12 +105,13 @@
     bead.style.transform = 'translate3d(0,' + (spot(timeAt(y)) * vh).toFixed(1) + 'px,0)';
     line.style.transform = 'translate3d(' + (-vw / 2 * k).toFixed(1) + 'px,0,0)';
     line.style.visibility = k > 0.995 ? 'hidden' : 'visible';
+    line.toggleAttribute('data-off', y < vh * 0.9);
 
     var s = money(sum);
     if (sumEl.textContent !== s) sumEl.textContent = s;
     bar.style.transform = 'scaleX(' + clamp(sum / BUDGET).toFixed(4) + ')';
-    tally.toggleAttribute('data-off', q > 0.1);
-    get.toggleAttribute('data-on', y > vh * 0.75 && q < 0.1);
+    tally.toggleAttribute('data-off', sum < 0.005 || q > 0.1);
+    get.toggleAttribute('data-on', !bigInView);
     tally.setAttribute('data-sc-verify-state', [s, now, k.toFixed(2), rise.toFixed(2)].join('|'));
     tally.setAttribute('data-sc-verify-hold', q > 0.72 ? 'true' : 'false');
   }
@@ -122,11 +128,15 @@
   measure();
 
   // ---- Matcha: uses the same rate -----------------------------------------
-  var yen = $('#yen'), out = $('[data-out]');
+  var yen = $('#yen'), out = $('[data-out]'), size = $('[data-size]');
+  var digits = function () { return yen.value.replace(/\D/g, '').slice(0, 7); };
+  var show = function (text) { if (yen.value !== text) yen.value = text; size.textContent = text || '0'; };
+  yen.addEventListener('focus', function () { show(digits()); });
+  yen.addEventListener('blur', function () { show(digits() && whole.format(+digits())); });
   yen.addEventListener('input', function () {
-    var clean = yen.value.replace(/\D/g, '');
-    if (clean !== yen.value) yen.value = clean;
-    out.textContent = money((+clean || 0) / RATE);
+    show(digits());
+    out.textContent = money((+digits() || 0) / RATE);
+    out.toggleAttribute('data-long', out.textContent.length > 8);
   });
 
   // ---- Keyboard: show the closing links before they get focus --------------

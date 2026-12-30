@@ -1,5 +1,5 @@
 // Writes the English and German pages from one template: node build.mjs
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,66 +7,80 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), 'public');
 const SITE = 'https://budgetfornomads.web.app';
 const APP_ID = '6446042796';
 
+// The sample day. Prices are yen; the app screens in assets/ show the same day.
+const DAY = [
+  { yen: 540, time: '9:00', name: 'Onigiri', ja: 'おにぎり' },
+  { yen: 780, time: '10:00', name: 'Metro', ja: 'メトロ' },
+  { yen: 1980, time: '13:00', name: 'Ramen', ja: 'ラーメン' },
+  { yen: 4200, time: '15:00', name: 'teamLab', ja: 'チームラボ' },
+  { yen: 3900, time: '19:00', name: 'Izakaya', ja: '居酒屋' },
+];
+const BUDGET = 95;
+const MATCHA = 1500;
+const yenOf = (list) => list.reduce((sum, e) => sum + e.yen, 0);
+
 const LANGS = {
   en: {
     home: '/', other: '/de/', otherLang: 'de', otherName: 'Deutsch',
     store: `https://apps.apple.com/us/app/budget-for-nomads/id${APP_ID}`,
     imprint: 'https://nahtlos.ai/en/impressum/', maker: 'https://nahtlos.ai/en/', privacy: '/privacy/',
-    yen: (n) => '¥' + n.toLocaleString('en-US'), eur: (s) => '€' + s,
+    rate: 150.4, sign: '$', currency: 'USD',
+    yen: (n) => '¥' + n.toLocaleString('en-US'), cash: (n, d = 2) => '$' + n.toFixed(d),
     title: 'Budget for Nomads: know every evening what the day cost',
-    desc: 'Travel budget app for iPhone and iPad. Type prices in local currency, see them in yours, split them with friends and know what is left for today.',
-    nav: 'The day in five expenses', today: 'Today', of: 'of €95',
-    h1: ['You pay in&nbsp;yen.', 'You think in&nbsp;euros.'],
-    sub: 'Budget for Nomads converts it, splits it and tells you every evening what the day cost.',
-    cta: 'Get it on the App Store', free: 'Free for iPhone and iPad',
+    desc: 'Travel budget app for iPhone, iPad and Mac. Type prices in local currency, see them in yours, split them with friends and know what is left for today.',
+    nav: 'The day in five expenses', today: 'Today', of: (b) => `of ${b} for three`,
+    h1: [['You pay', 'in&nbsp;yen.'], ['You think', 'in&nbsp;dollars.']],
+    sub: 'Budget for Nomads shows it in your own currency, splits it and tells you every evening what the day cost.',
+    cta: 'Get it on the App Store', free: 'Free for iPhone, iPad and Mac',
     s1: 'You type what the price tag says.', r1: 'The app converts it and looks up the rate for you.',
     s2: 'Jonas buys the tickets for all three.', r2: 'He types it into his phone. You see it on yours.',
-    matcha: 'And your matcha?', inYen: 'Price in yen', inEur: 'In euros',
-    rate: 'Rate on this sample trip: ¥173.21 to €1. Your try does not count towards the day.',
-    priceAlt: 'Input field in the app: price in yen 1500, next to it 8.66 euros', priceCap: '¥1,500 in the app',
+    matcha: 'And your matcha?', inYen: 'Price in yen', inCash: 'In dollars',
+    rateNote: 'Rate on this sample trip: ¥150.40 to $1. Your try does not count towards the day.',
     s3: 'No signal down in the basement.', r3: 'It is saved anyway and syncs once you are back online.',
-    s4: 'Is there enough left for dinner?', r4: 'There is. You have spent €43.30 of €95.',
-    s5: 'Jonas pays for all three.', r5: 'The app knows who still owes whom.',
+    s4: 'Is there enough left for dinner?', r4: (spent, b) => `There is. Together you have spent ${spent} of ${b}.`,
+    s5: 'Jonas pays for all three.', r5: 'The app knows who still owes whom.', you: 'Mia (you)',
     splitAlt: 'Splits in the app: Linh owes Jonas 37.15 euros, Jonas owes Mia 48.04 euros, Linh owes Mia 85.19 euros', splitCap: 'After seven days in Japan',
     five: 'Paid five times', ask: 'And what did the day cost?',
-    say: 'is what the day cost. €29.18 left over.',
+    say: (left) => `is what the day cost the three of you. ${left} left over.`,
+    heard: (time, name, yen, cash) => `${time}, ${name}: ${yen} is ${cash}.`,
     sample: 'The trip is an example. The screens are from the app.',
-    todayAlt: 'Day view in the app: 65.82 euros, with izakaya, teamLab, ramen, metro and onigiri', weekAlt: 'Week view in the app: 342.53 euros as a pie chart by category',
-    days: 'Orange days went over budget.', daysAlt: 'Bar chart in the app: seven days, two of them orange because they are above 95 euros',
-    trips: 'Every trip keeps its own budget.', tripsAlt: 'Three budgets in the app: Japan, Vietnam and Portugal, each with a daily amount and its own travellers',
-    freeH: 'Free', freeL: ['Two budgets, about 500 expenses each', 'Track and settle up with friends', 'Conversion, charts and search', 'Works offline'],
-    premH: 'Premium', premL: ['Unlimited budgets and expenses', 'Your own categories'], premN: 'Monthly, yearly or once. The App Store shows the price in your currency.',
-    made: 'Made by Hannes Duve', imprintT: 'Legal notice', privacyT: 'Privacy', appPrivacyT: 'Privacy in the app',
+    todayAlt: 'Day view of the app on an iPhone: 75.80 dollars today. Izakaya, teamLab, ramen, metro and onigiri, each in dollars with the yen below', weekAlt: 'Week view in the app: 392.95 dollars as a pie chart by category',
+    days: 'Orange days went over budget.', daysAlt: 'Bar chart in the app: seven days, two of them orange because they are above 95 dollars',
+    trips: 'Every trip keeps its own budget.', tripsAlt: 'Two budgets in the app: Japan and Vietnam, each with a daily amount and its own travellers',
+    freeH: 'Free', freeL: ['Two trips, each with its own budget and about 500 expenses', 'Track and settle up with friends', 'Conversion, charts and search', 'Works offline'],
+    premH: 'Premium', premL: ['Unlimited budgets and expenses', 'Your own categories'], premN: '$1.99 a month, $14.99 a year or $44.99 once. US prices, the App Store shows yours.',
+    made: 'Made by Hannes Duve', imprintT: 'Legal notice', privacyT: 'Privacy',
   },
   de: {
     home: '/de/', other: '/', otherLang: 'en', otherName: 'English',
     store: `https://apps.apple.com/de/app/budget-for-nomads/id${APP_ID}`,
     imprint: 'https://nahtlos.ai/de/impressum/', maker: 'https://nahtlos.ai/de/', privacy: '/de/datenschutz/',
-    yen: (n) => n.toLocaleString('de-DE') + ' ¥', eur: (s) => s.replace('.', ',') + ' €',
+    rate: 173.21, sign: '€', currency: 'EUR',
+    yen: (n) => n.toLocaleString('de-DE') + ' ¥', cash: (n, d = 2) => n.toFixed(d).replace('.', ',') + ' €',
     title: 'Budget for Nomads: Abends wissen, was der Tag gekostet hat',
-    desc: 'Reisebudget-App für iPhone und iPad. Preise in Landeswährung eintippen, in Euro sehen, mit Freunden teilen und wissen, was heute noch übrig ist.',
-    nav: 'Der Tag in fünf Ausgaben', today: 'Heute', of: 'von 95 €',
-    h1: ['Du zahlst in&nbsp;Yen.', 'Du denkst in&nbsp;Euro.'],
+    desc: 'Reisebudget-App für iPhone, iPad und Mac. Preise in Landeswährung eintippen, in Euro sehen, mit Freunden teilen und wissen, was heute noch übrig ist.',
+    nav: 'Der Tag in fünf Ausgaben', today: 'Heute', of: (b) => `von ${b} für drei`,
+    h1: [['Du zahlst', 'in&nbsp;Yen.'], ['Du denkst', 'in&nbsp;Euro.']],
     sub: 'Budget for Nomads rechnet um, teilt auf und sagt dir abends, was der Tag gekostet hat.',
-    cta: 'Im App Store laden', free: 'Kostenlos für iPhone und iPad',
+    cta: 'Im App Store laden', free: 'Kostenlos für iPhone, iPad und Mac',
     s1: 'Du tippst ein, was auf dem Preisschild steht.', r1: 'Die App rechnet um. Den Kurs holt sie sich selbst.',
     s2: 'Jonas löst die Fahrkarten für alle drei.', r2: 'Er tippt es in sein Handy. Du siehst es auf deinem.',
-    matcha: 'Und dein Matcha?', inYen: 'Preis in Yen', inEur: 'In Euro',
-    rate: 'Kurs der Beispielreise: 173,21 ¥ für 1 €. Dein Versuch zählt nicht in die Tagessumme.',
-    priceAlt: 'Eingabefeld der App: Preis in Yen 1500, daneben 8,66 Euro', priceCap: '1.500 ¥ in der App',
+    matcha: 'Und dein Matcha?', inYen: 'Preis in Yen', inCash: 'In Euro',
+    rateNote: 'Kurs der Beispielreise: 173,21 ¥ für 1 €. Dein Versuch zählt nicht in die Tagessumme.',
     s3: 'Im Keller hat das Handy kein Netz.', r3: 'Gespeichert ist es trotzdem. Abgeglichen wird, sobald wieder Netz da ist.',
-    s4: 'Reicht das Geld heute noch fürs Abendessen?', r4: 'Es reicht. Von 95 € sind 43,30 € ausgegeben.',
-    s5: 'Jonas zahlt das Essen für alle drei.', r5: 'Die App weiß, wer wem noch etwas schuldet.',
+    s4: 'Reicht das Geld heute noch fürs Abendessen?', r4: (spent, b) => `Es reicht. Von euren ${b} sind ${spent} ausgegeben.`,
+    s5: 'Jonas zahlt das Essen für alle drei.', r5: 'Die App weiß, wer wem noch etwas schuldet.', you: 'Mia (du)',
     splitAlt: 'Aufteilungen in der App: Linh schuldet Jonas 37,15 Euro, Jonas schuldet Mia 48,04 Euro, Linh schuldet Mia 85,19 Euro', splitCap: 'Stand nach sieben Tagen Japan',
     five: 'Fünfmal bezahlt', ask: 'Und was hat der Tag gekostet?',
-    say: 'hat der Tag gekostet. 29,18 € bleiben übrig.',
+    say: (left) => `hat der Tag euch drei gekostet. ${left} bleiben übrig.`,
+    heard: (time, name, yen, cash) => `${time} Uhr, ${name}: ${yen} sind ${cash}.`,
     sample: 'Die Reise ist ein Beispiel, die Bildschirme kommen aus der App.',
-    todayAlt: 'Tagesansicht der App: 65,82 Euro, mit Izakaya, teamLab, Ramen, Metro und Onigiri', weekAlt: 'Wochenansicht der App: 342,53 Euro als Tortendiagramm nach Kategorien',
+    todayAlt: 'Tagesansicht der App auf einem iPhone: heute 65,82 Euro. Izakaya, teamLab, Ramen, Metro und Onigiri, jeweils in Euro und darunter in Yen', weekAlt: 'Wochenansicht der App: 341,20 Euro als Tortendiagramm nach Kategorien',
     days: 'Orange Tage lagen über dem Budget.', daysAlt: 'Balkendiagramm der App: sieben Tage, zwei davon orange, weil sie über 95 Euro liegen',
-    trips: 'Jede Reise hat ihr eigenes Budget.', tripsAlt: 'Drei Budgets in der App: Japan, Vietnam und Portugal, jedes mit Tagesbetrag und eigenen Mitreisenden',
-    freeH: 'Kostenlos', freeL: ['Zwei Budgets mit je rund 500 Ausgaben', 'Mit Freunden eintragen und abrechnen', 'Umrechnung, Diagramme und Suche', 'Funktioniert ohne Netz'],
-    premH: 'Premium', premL: ['Beliebig viele Budgets und Ausgaben', 'Eigene Kategorien'], premN: 'Monatlich, jährlich oder einmalig. Den Preis zeigt dir der App Store.',
-    made: 'Gemacht von Hannes Duve', imprintT: 'Impressum', privacyT: 'Datenschutz', appPrivacyT: 'Datenschutz in der App',
+    trips: 'Jede Reise hat ihr eigenes Budget.', tripsAlt: 'Zwei Budgets in der App: Japan und Vietnam, jedes mit Tagesbetrag und eigenen Mitreisenden',
+    freeH: 'Kostenlos', freeL: ['Zwei Reisen, jede mit eigenem Budget und rund 500 Ausgaben', 'Mit Freunden eintragen und abrechnen', 'Umrechnung, Diagramme und Suche', 'Funktioniert ohne Netz'],
+    premH: 'Premium', premL: ['Beliebig viele Budgets und Ausgaben', 'Eigene Kategorien'], premN: '1,99 € im Monat, 17,99 € im Jahr oder einmalig 49,99 €.',
+    made: 'Gemacht von Hannes Duve', imprintT: 'Impressum', privacyT: 'Datenschutz',
   },
 };
 
@@ -107,83 +121,89 @@ const foot = (l, t, other = t.other) => `<footer class="foot">
   <nav aria-label="${l === 'de' ? 'Rechtliches und Sprache' : 'Legal and language'}">
     ${out(t.imprint, t.imprintT)}
     <a href="${t.privacy}">${t.privacyT}</a>
-    ${out(APP_PRIVACY, t.appPrivacyT)}
     <a href="${other}" hreflang="${t.otherLang}" lang="${t.otherLang}">${t.otherName}</a>
   </nav>
 </footer>`;
 
 const page = (l, t) => {
-  const pay = (yen, time, name, ja, cross, cue, say) => `<div class="slot" data-pay data-yen="${yen}" data-time="${time}" data-name="${name}" data-cross="${cross}">
-          <p class="meta" data-sc-cue="${cue}"><span lang="ja">${ja}</span> ${name}</p>
-          <p class="lane" data-sc-cue="${cue}" data-sc-rise="0"><span class="run">${t.yen(yen)}</span></p>
+  const cash = (yen) => t.cash(yen / t.rate);
+  const [onigiri, metro, ramen, teamlab, izakaya] = DAY, budget = t.cash(BUDGET, 0), total = yenOf(DAY);
+  const cents = (yen) => Math.round((yen / t.rate) * 100);
+  if (DAY.reduce((sum, e) => sum + cents(e.yen), 0) !== cents(total)) throw new Error(`${l}: the five amounts do not add up to the total`);
+
+  const pay = (e, cross, cue, say) => `<div class="slot" data-pay data-yen="${e.yen}" data-time="${e.time}" data-name="${e.name}" data-cross="${cross}">
+          <p class="meta" data-sc-cue="${cue}"><span lang="ja">${e.ja}</span> ${e.name}</p>
+          <p class="lane" data-sc-cue="${cue}" data-sc-rise="0"><span class="run">${t.yen(e.yen)}</span></p>
           <p class="say" data-sc-cue="${cue}">${say}</p>
         </div>`;
-  const got = (eur, cue, sayCue, say) => `<div class="slot" data-got>
-          <p class="lane" data-sc-cue="${cue}" data-sc-rise="0"><span class="run">${t.eur(eur)}</span></p>
+  const got = (e, cue, sayCue, say) => `<div class="slot" data-got>
+          <p class="lane" data-sc-cue="${cue}" data-sc-rise="0"><span class="run">${cash(e.yen)}</span></p>
           <p class="say" data-sc-cue="${sayCue}">${say}</p>
         </div>`;
   const A = '0 0.52 0 0.1', Z = '0.5 1 0.1 0';
-  const pinned = (id, a, b, ra, rb) => `<section id="${id}" data-sc-act="pin" data-sc-span="2.8">
-    <div data-sc-stage class="stage split">
+  // The two halves are read apart, so screen readers get each price with its result in one line instead.
+  const pinned = (id, a, b) => `<section id="${id}" data-sc-act="pin" data-sc-span="2">
+    <ul class="heard">
+      ${[a, b].map(([e, say, result]) => `<li>${t.heard(e.time, e.name, t.yen(e.yen), cash(e.yen))} ${say} ${result}</li>`).join('\n      ')}
+    </ul>
+    <div data-sc-stage class="stage split" aria-hidden="true">
       <div class="side side--y">
-        ${pay(...a.slice(0, 4), '0.08 0.30', A, a[4])}
-        ${pay(...b.slice(0, 4), '0.62 0.84', Z, b[4])}
+        ${pay(a[0], '0.08 0.30', A, a[1])}
+        ${pay(b[0], '0.62 0.84', Z, b[1])}
       </div>
       <div class="side side--e">
-        ${got(ra[0], A, '0.2 0.52 0.2 0.16', ra[1])}
-        ${got(rb[0], Z, '0.74 1 0.3 0', rb[1])}
+        ${got(a[0], A, '0.2 0.52 0.2 0.16', a[2])}
+        ${got(b[0], Z, '0.74 1 0.3 0', b[2])}
       </div>
     </div>
   </section>`;
-  const img = (name, w, h, alt) => `<img src="/assets/${l}/${name}.webp" width="${w}" height="${h}" alt="${alt}" loading="lazy">`;
+  const img = (name, alt, load = 'loading="lazy"') => {
+    const file = `/assets/${l}/${name}.webp`, b = readFileSync(join(OUT, file)); // a lossy WebP keeps its size at byte 26
+    return `<img src="${file}" width="${b.readUInt16LE(26) & 0x3fff}" height="${b.readUInt16LE(28) & 0x3fff}" alt="${alt}" ${load}>`;
+  };
+  const digits = (n) => n.toLocaleString(l === 'de' ? 'de-DE' : 'en-US'), yenSign = '<span aria-hidden="true">¥</span>';
   const list = (items) => `<ul class="plan__list">${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
-  const slip = (n, par, ja, yen) => `<p class="slip slip--${n}" data-sc-parallax="${par}"><span lang="ja">${ja}</span><b>${t.yen(yen)}</b></p>`;
 
   return `${head(l, t, { path: t.home, alt: t.other, title: t.title, desc: t.desc })}
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'MobileApplication', name: 'Budget for Nomads', operatingSystem: 'iOS', applicationCategory: 'TravelApplication', url: SITE + t.home, installUrl: t.store, inLanguage: l, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } })}</script>${l === 'en' ? '\n<script src="/lang.js"></script>' : ''}
-<noscript><style>[data-sc-cue],[data-sc-in],[data-sc-stagger]>*{opacity:1!important;transform:none!important}.slot{position:static!important;grid-template-rows:auto auto auto!important;padding-block:3rem}.stage:not(.final){height:auto!important}.final{position:relative;height:100vh;height:100svh;overflow:hidden;--k:1;--rise:1}.ask{display:none}.chrome{display:none!important}</style></noscript>
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'MobileApplication', name: 'Budget for Nomads', operatingSystem: 'iOS, macOS', applicationCategory: 'TravelApplication', url: SITE + t.home, installUrl: t.store, inLanguage: l, offers: { '@type': 'Offer', price: '0', priceCurrency: t.currency } })}</script>${l === 'en' ? '\n<script src="/lang.js"></script>' : ''}
 </head>
 <body>
 
-<!-- The divider is the navigation: yen on the left, euros on the right, the clock in between. -->
-<nav class="chrome line" aria-label="${t.nav}" data-line>
-  <span class="line__unit line__unit--y" aria-hidden="true">¥</span>
-  <span class="line__unit line__unit--e" aria-hidden="true">€</span>
-  <span class="line__clock" data-clock aria-hidden="true">08:30</span>
-</nav>
-<div class="chrome tally" data-tally data-sc-verify-state="0">
-  <p class="tally__row"><span class="tally__clock" data-clock aria-hidden="true">08:30</span><span class="tally__label">${t.today}</span> <span class="tally__sum" data-sum>${t.eur('0.00')}</span> <span class="tally__of">${t.of}</span></p>
+<div class="chrome tally" data-tally data-off data-sc-verify-state="0">
+  <p class="tally__row"><span class="tally__clock" data-clock aria-hidden="true">08:30</span><span class="tally__label">${t.today}</span> <span class="tally__sum" data-sum>${t.cash(0)}</span> <span class="tally__of">${t.of(budget)}</span></p>
   <div class="tally__bar"><i data-bar></i></div>
 </div>
 <p class="chrome get" data-get>${out(t.store, t.cta, 'cta cta--small')}</p>
 
-<main id="top">
+<main id="top" data-rate="${t.rate}" data-budget="${BUDGET}" data-sign="${t.sign}">
 
   <section class="hero" data-sc-act="flow">
     <div class="split">
       <div class="side side--y">
         <span class="glyph glyph--y" data-sc-parallax="2.6" aria-hidden="true">¥</span>
         <p class="mark"><img src="/assets/icon.webp" width="132" height="132" alt="">Budget for Nomads</p>
-        <div class="slips" aria-hidden="true">
-          ${slip(5, -0.8, '居酒屋', 3900)}
-          ${slip(4, -1.5, 'チームラボ', 4200)}
-          ${slip(3, -2.2, 'ラーメン', 1960)}
-          ${slip(1, -3.2, 'おにぎり', 540)}
-        </div>
       </div>
       <div class="side side--e">
-        <span class="glyph glyph--e" data-sc-parallax="1.6" aria-hidden="true">€</span>
+        <span class="glyph glyph--e" data-sc-parallax="1.6" aria-hidden="true">${t.sign}</span>
         <div class="hero__sub">
           <p>${t.sub}</p>
           <p class="hero__go">${out(t.store, t.cta, 'cta')} <span>${t.free}</span></p>
         </div>
+        <div class="hero__phone"><div class="phone">${img('today', t.todayAlt, 'fetchpriority="high"')}</div></div>
       </div>
       <a class="lang" href="${t.other}" hreflang="${t.otherLang}" lang="${t.otherLang}">${t.otherName}</a>
-      <h1 class="hero__h"><span>${t.h1[0]}</span> <span>${t.h1[1]}</span></h1>
+      <h1 class="hero__h">${t.h1.map(([a, b]) => `<span>${a} <br>${b}</span>`).join(' ')}</h1>
     </div>
   </section>
 
-  ${pinned('morning', [540, '9:00', 'Onigiri', 'おにぎり', t.s1], [800, '10:00', 'Metro', 'メトロ', t.s2], ['3.12', t.r1], ['4.62', t.r2])}
+  <!-- The divider is the navigation: yen on the left, your currency on the right, the clock in between. -->
+  <nav class="chrome line" aria-label="${t.nav}" data-line data-off>
+    <span class="line__unit line__unit--y" aria-hidden="true">¥</span>
+    <span class="line__unit line__unit--e" aria-hidden="true">${t.sign}</span>
+    <span class="line__clock" data-clock aria-hidden="true">08:30</span>
+  </nav>
+
+  ${pinned('morning', [onigiri, t.s1, t.r1], [metro, t.s2, t.r2])}
 
   <section id="matcha" class="matcha" data-sc-act="flow">
     <div class="split">
@@ -191,44 +211,40 @@ const page = (l, t) => {
         <div class="try" data-sc-in data-sc-stagger="70">
           <h2 class="h">${t.matcha}</h2>
           <label class="try__label" for="yen">${t.inYen}</label>
-          <p class="try__field"><input id="yen" inputmode="numeric" autocomplete="off" maxlength="7" value="1500" aria-describedby="rate"><span aria-hidden="true">¥</span></p>
-          <p class="note" id="rate">${t.rate}</p>
+          <p class="try__field">${l === 'en' ? yenSign : ''}<span class="try__num"><span data-size aria-hidden="true">${digits(MATCHA)}</span><input id="yen" inputmode="numeric" autocomplete="off" maxlength="7" value="${digits(MATCHA)}" aria-describedby="rate"></span>${l === 'de' ? '&nbsp;' + yenSign : ''}</p>
+          <p class="note" id="rate">${t.rateNote}</p>
         </div>
       </div>
       <div class="side side--e">
         <div class="try try--out" data-sc-in data-sc-stagger="70">
-          <p class="try__label">${t.inEur}</p>
-          <output class="try__result" for="yen" data-out>${t.eur('8.66')}</output>
+          <p class="try__label">${t.inCash}</p>
+          <output class="try__result" for="yen" data-out>${cash(MATCHA)}</output>
         </div>
-        <figure class="shot" data-sc-reveal="left" data-sc-reveal-at="0.3 0.52">
-          ${img('price', 640, 290, t.priceAlt)}
-          <figcaption>${t.priceCap}</figcaption>
-        </figure>
       </div>
     </div>
   </section>
 
-  ${pinned('afternoon', [1960, '13:00', 'Ramen', 'ラーメン', t.s3], [4200, '15:00', 'teamLab', 'チームラボ', t.s4], ['11.32', t.r3], ['24.25', t.r4])}
+  ${pinned('afternoon', [ramen, t.s3, t.r3], [teamlab, t.s4, t.r4(cash(yenOf(DAY.slice(0, 4))), budget)])}
 
   <section id="dinner" class="dinner" data-sc-act="flow">
     <div class="split">
       <div class="side side--y">
-        <div class="slot slot--flow" data-pay data-yen="3900" data-time="19:00" data-name="Izakaya" data-cross="0.34 0.52">
-          <p class="meta"><span lang="ja">居酒屋</span> Izakaya</p>
-          <p class="lane"><span class="run">${t.yen(3900)}</span></p>
+        <div class="slot slot--flow" data-pay data-yen="${izakaya.yen}" data-time="${izakaya.time}" data-name="${izakaya.name}" data-cross="0.34 0.52">
+          <p class="meta"><span lang="ja">${izakaya.ja}</span> ${izakaya.name}</p>
+          <p class="lane"><span class="run">${t.yen(izakaya.yen)}</span></p>
           <p class="say">${t.s5}</p>
         </div>
         <dl class="shares" data-sc-in data-sc-stagger="70">
-          ${['Mia', 'Jonas', 'Linh'].map((n) => `<div><dt>${n}</dt><dd>${t.yen(1300)}</dd></div>`).join('\n          ')}
+          ${[t.you, 'Jonas', 'Linh'].map((n) => `<div><dt>${n}</dt><dd>${t.yen(izakaya.yen / 3)}</dd></div>`).join('\n          ')}
         </dl>
       </div>
       <div class="side side--e">
         <div class="slot slot--flow" data-got>
-          <p class="lane"><span class="run">${t.eur('22.52')}</span></p>
+          <p class="lane"><span class="run">${cash(izakaya.yen)}</span></p>
           <p class="say">${t.r5}</p>
         </div>
         <figure class="shot shot--split" data-sc-reveal="left" data-sc-reveal-at="0.44 0.62">
-          ${img('split', 960, 500, t.splitAlt)}
+          ${img('split', t.splitAlt)}
           <figcaption>${t.splitCap}</figcaption>
         </figure>
       </div>
@@ -236,18 +252,18 @@ const page = (l, t) => {
   </section>
 
   <!-- The peak: the divider sweeps over the sum. -->
-  <section id="evening" data-sc-act="pin" data-sc-span="3.6">
+  <section id="evening" data-sc-act="pin" data-sc-span="2.6">
     <div data-sc-stage class="stage final" data-final>
       <div class="paper">
         <p class="meta" data-sc-cue="0 0.28 0 0.1">${t.five}</p>
-        <p class="lane"><span class="run">${t.yen(11400)}</span></p>
+        <p class="lane"><span class="run">${t.yen(total)}</span></p>
       </div>
       <div class="teal">
         <div class="dusk" aria-hidden="true"></div>
         <p class="ask" data-sc-cue="0 0.2 0 0.3">${t.ask}</p>
         <div class="result">
-          <h2 class="lane"><span class="run">${t.eur('65.82')}</span></h2>
-          <p class="result__say" data-sc-cue="0.44">${t.say}</p>
+          <h2 class="lane"><span class="run">${cash(total)}</span></h2>
+          <p class="result__say" data-sc-cue="0.44">${t.say(t.cash(BUDGET - cents(total) / 100))}</p>
           <div class="result__go" data-sc-cue="0.58">
             ${out(t.store, t.cta, 'cta')}
             <span>${t.free}</span>
@@ -255,8 +271,8 @@ const page = (l, t) => {
           <p class="facts facts__small" data-sc-cue="0.62">${t.sample}</p>
         </div>
         <div class="phones">
-          <div class="phone phone--back">${img('week', 720, 1301, t.weekAlt)}</div>
-          <div class="phone phone--front">${img('today', 840, 1731, t.todayAlt)}</div>
+          <div class="phone phone--back">${img('week', t.weekAlt)}</div>
+          <div class="phone phone--front">${img('today', t.todayAlt)}</div>
         </div>
       </div>
     </div>
@@ -264,8 +280,8 @@ const page = (l, t) => {
 
   <section class="more" data-sc-act="flow">
     <div class="split">
-      <div class="side side--y"><h2 class="h">${t.days}</h2><figure>${img('days', 960, 747, t.daysAlt)}</figure></div>
-      <div class="side side--e"><h2 class="h">${t.trips}</h2><figure>${img('trips', 840, 1106, t.tripsAlt)}</figure></div>
+      <div class="side side--y"><h2 class="h">${t.days}</h2><figure>${img('days', t.daysAlt)}</figure></div>
+      <div class="side side--e"><h2 class="h">${t.trips}</h2><figure>${img('trips', t.tripsAlt)}</figure></div>
     </div>
   </section>
 

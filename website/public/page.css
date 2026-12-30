@@ -1,4 +1,4 @@
-/* Two grounds from start to finish: paper (yen) and the app's green (euros). */
+/* Two grounds from start to finish: paper (yen) and the app's green (your currency). */
 @font-face { font-family: "Instrument Serif"; src: url("/assets/instrument-serif.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Schibsted Grotesk"; src: url("/assets/schibsted-grotesk.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 
@@ -31,6 +31,18 @@ p, h1, h2, figure { margin: 0; }
 .cta, .link { white-space: nowrap; }
 [lang="ja"] { font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; letter-spacing: 0; }
 
+/* --------------------------------------------------------- without scripts
+   Slow or blocked scripts leave a plain page: every price and sentence in
+   order. The staging starts with .sc-ready, which the engine sets. */
+html:not(.sc-ready) :is([data-sc-cue], [data-sc-in], [data-sc-stagger] > *) { opacity: 1; transform: none; }
+html:not(.sc-ready) .slot { position: static; grid-template-rows: auto auto auto; padding-block: 3rem; }
+html:not(.sc-ready) .stage:not(.final) { height: auto; padding-bottom: 0; }
+html:not(.sc-ready) .final { position: relative; height: 100vh; height: 100svh; overflow: hidden; --k: 1; --rise: 1; }
+html:not(.sc-ready) :is(.ask, .chrome) { display: none; }
+
+/* read out by screen readers in place of the two animated halves */
+.heard { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ------------------------------------------------------------- the stage */
 /* never set position on the stage itself: it has to stay sticky */
 .split:not([data-sc-stage]) { position: relative; }
@@ -48,16 +60,24 @@ p, h1, h2, figure { margin: 0; }
 .say { grid-row: 3; padding: 1rem var(--sc-gutter) 0; font-size: var(--say); line-height: 1.35; max-width: calc(26rem + 2 * var(--sc-gutter)); text-wrap: balance; }
 
 /* ------------------------------------------------- divider, clock and sum */
-.line { position: fixed; z-index: 40; left: 50%; top: 0; bottom: 0; width: 0; will-change: transform; }
+.line { position: fixed; z-index: 40; left: 50%; top: 0; bottom: 0; width: 0; will-change: transform; transition: opacity 240ms var(--sc-ease-out); }
+.line[data-off]:not(:focus-within) { opacity: 0; pointer-events: none; }
 .line::before { content: ""; position: absolute; inset: 0 auto 0 -1px; width: 2px; background: var(--paper-ink); }
 .line__unit { position: absolute; top: 1.5rem; font: 400 1.75rem/1 var(--sc-font-display); }
 .line__unit--y { right: 1rem; color: var(--paper-ink); }
 .line__unit--e { left: 1rem; color: var(--teal-ink); }
-.line__clock { z-index: 1; position: absolute; top: 0; left: 0; margin: -1.05rem 0 0 -2.25rem; width: 4.5rem; padding: 0.35rem 0; text-align: center; border-radius: 6px; background: var(--paper-ink); color: var(--teal-ink); font-weight: 700; font-size: 1.0625rem; line-height: 1.4; will-change: transform; }
-.line a { position: absolute; left: -14px; width: 28px; height: 28px; margin-top: -14px; }
-.line a::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--paper); border: 2px solid var(--paper-ink); transition: background-color 160ms var(--sc-ease-out); }
+.line__clock { z-index: 1; position: absolute; top: 0; left: 0; margin: -1.05rem 0 0 -2.25rem; width: 4.5rem; padding: 0.35rem 0; text-align: center; border-radius: 6px; background: var(--paper-ink); color: var(--teal-ink); font-weight: 700; font-size: 1.0625rem; line-height: 1.4; will-change: transform; pointer-events: none; }
+.line a { position: absolute; left: -22px; width: 44px; height: 36px; margin-top: -18px; color: var(--teal-ink); text-decoration: none; }
+.line a::after { content: ""; position: absolute; inset: 13px 17px; border-radius: 50%; background: var(--paper); border: 2px solid var(--paper-ink); transition: background-color 160ms var(--sc-ease-out), scale 160ms var(--sc-ease-out); }
 .line a[data-done]::after { background: var(--lime); }
-.line a:focus-visible { outline-color: var(--lime); outline-offset: -2px; background: var(--paper-ink); }
+.line a span { position: absolute; right: calc(100% - 4px); top: 50%; translate: 0 -50%; padding: 0.35rem 0.8rem; border-radius: 6px; background: var(--paper-ink); font-weight: 700; font-size: 1.0625rem; line-height: 1.4; white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 160ms var(--sc-ease-out), visibility 160ms; }
+.line a:focus-visible { outline: none; }
+.line a:focus-visible span { opacity: 1; visibility: visible; outline: 2px solid var(--lime); outline-offset: -5px; }
+.line a:focus-visible::after { scale: 1.5; background: var(--lime); }
+@media (hover: hover) and (pointer: fine) {
+  .line a:hover span { opacity: 1; visibility: visible; }
+  .line a:hover::after { scale: 1.5; }
+}
 
 .tally { position: fixed; z-index: 39; left: 50%; right: 0; bottom: 0; padding: 2.5rem var(--sc-gutter) 2.25rem; background: linear-gradient(to top, var(--teal) 78%, rgb(13 90 88 / 0)); color: var(--teal-ink); transition: opacity 240ms var(--sc-ease-out), visibility 240ms; }
 .tally[data-off] { opacity: 0; visibility: hidden; }
@@ -69,27 +89,27 @@ p, h1, h2, figure { margin: 0; }
 .tally__bar { height: 6px; margin-top: 0.6rem; border-radius: 3px; background: rgb(243 250 247 / 0.22); overflow: hidden; }
 .tally__bar i { display: block; height: 100%; background: var(--teal-ink); transform-origin: 0 50%; transform: scaleX(0); }
 
-/* ---------------------------------------------------------------- opening */
-.hero .split { height: 100vh; height: 100svh; min-height: 34rem; }
-.hero__h { position: absolute; inset: 24% 0 auto; display: grid; grid-template-columns: 1fr 1fr; font: 400 clamp(3.25rem, min(8.6vw, 17vh), 9.5rem)/0.96 var(--sc-font-display); letter-spacing: -0.025em; pointer-events: none; }
+/* ---------------------------------------------------------------- opening
+   Yen on the left, your currency on the right, and the app where one turns
+   into the other. --pw is the phone's width, its screen is 2.17 times as high. */
+.hero { --pw: min(24rem, 23vw); --hf: clamp(2.5rem, min(7.4vw, 15vh), 9rem); --ht: max(4.75rem, 24vh); --hg: clamp(1.5rem, 3vw, 3.5rem); }
+.hero .split { height: 100vh; height: 100svh; overflow: clip; }
+.hero .side--e { position: static; overflow: visible; }
+.hero__h { position: absolute; inset: var(--ht) 0 auto; display: grid; grid-template-columns: 1fr 1fr; font: 400 var(--hf)/0.96 var(--sc-font-display); letter-spacing: -0.025em; pointer-events: none; }
 .hero__h span { padding-inline: var(--sc-gutter); }
 .hero__h span:first-child { color: var(--paper-ink); }
-.hero__h span:last-child { color: var(--teal-ink); }
-.hero__go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin-top: 1.75rem; font-size: 1.0625rem; }
+.hero__h span:last-child { padding-left: calc(var(--pw) / 2 + var(--hg)); color: var(--teal-ink); }
+.hero__sub { position: absolute; top: calc(var(--ht) + 1.92 * var(--hf) + clamp(0.75rem, 3vh, 2rem)); left: calc(50% + var(--pw) / 2 + var(--hg)); right: var(--sc-gutter); max-width: 27rem; font-size: clamp(1.0625rem, min(0.95rem + 0.75vw, 3.4vh), 1.625rem); line-height: 1.4; text-wrap: pretty; }
+.hero__go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin-top: clamp(0.9rem, 3.2vh, 1.75rem); font-size: 1.0625rem; }
+.hero__phone { position: absolute; left: 50%; top: max(1.25rem, (100vh - 2.2 * var(--pw)) / 2); width: var(--pw); margin-left: calc(var(--pw) / -2); }
+.hero__phone .phone { position: relative; border: calc(var(--pw) * 0.027) solid #0b1514; border-radius: calc(var(--pw) * 0.155); }
+.hero__phone .phone img { display: block; border-radius: calc(var(--pw) * 0.128); }
 .lang { position: absolute; z-index: 2; top: 1.4rem; right: var(--sc-gutter); display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; color: var(--teal-ink); }
-.hero__sub { position: absolute; top: calc(24% + 2 * 0.96 * clamp(3.25rem, min(8.6vw, 17vh), 9.5rem) + 2rem); left: var(--sc-gutter); max-width: 27rem; font-size: var(--say); line-height: 1.4; text-wrap: balance; }
 .mark { position: absolute; z-index: 2; top: 1.4rem; left: var(--sc-gutter); display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-weight: 700; text-decoration: none; }
 .mark img { width: 2.1rem; height: 2.1rem; border-radius: 22%; }
 .glyph { position: absolute; font: 400 min(74vw, 118vh)/0.7 var(--sc-font-display); pointer-events: none; }
 .glyph--y { left: -4%; bottom: -8%; color: #d6e2de; }
-.glyph--e { right: -12%; bottom: -4%; color: #156764; }
-
-.slip { position: absolute; display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; width: 17rem; padding: 1.1rem 1.25rem 2.6rem; background: #fff; color: var(--paper-ink); font-size: 1.0625rem; box-shadow: 0 1px 2px rgb(6 48 47 / 0.12), 0 14px 30px -10px rgb(6 48 47 / 0.32); }
-.slip b { font-weight: 700; }
-.slip--1 { left: 13%; bottom: -1.5rem; rotate: -5deg; }
-.slip--3 { left: 39%; bottom: 1.25rem; rotate: 4deg; }
-.slip--4 { left: 22%; bottom: 3.6rem; rotate: -1.5deg; }
-.slip--5 { left: 50%; bottom: 5.4rem; rotate: 8deg; }
+.glyph--e { right: -6%; bottom: -4%; color: #156764; }
 
 /* ----------------------------------------------------------- try it yourself */
 .matcha .split { min-height: 100vh; min-height: 100svh; }
@@ -97,10 +117,14 @@ p, h1, h2, figure { margin: 0; }
 .try { padding: 22vh var(--sc-gutter) 4rem; }
 .try__label { display: block; font-size: 1.0625rem; font-weight: 600; margin-top: 2.5rem; }
 .try--out .try__label { margin-top: calc(clamp(2.5rem, 4.6vw, 4.5rem) + 2.5rem); }
-.try__field { display: flex; align-items: baseline; gap: 0.12em; margin-top: 0.25rem; font: 400 var(--amount)/1.1 var(--sc-font-display); letter-spacing: -0.025em; border-bottom: 2px solid var(--paper-ink); }
-.try__field input { flex: 1; min-width: 0; width: 100%; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; caret-color: var(--teal); outline: none; }
+.try__field { display: flex; align-items: baseline; margin-top: 0.25rem; font: 400 var(--amount)/1.1 var(--sc-font-display); letter-spacing: -0.025em; border-bottom: 2px solid var(--paper-ink); }
+/* the field is as wide as its number, so the yen sign stays next to it */
+.try__num { position: relative; min-width: 0.5em; }
+.try__num span { visibility: hidden; }
+.try__field input { position: absolute; inset: 0; width: calc(100% + 0.1em); padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; caret-color: var(--teal); outline: none; }
 .try__field:focus-within { border-bottom-color: var(--teal); box-shadow: 0 2px 0 var(--teal); }
 .try__result { display: block; margin-top: 0.25rem; font: 400 var(--amount)/1.1 var(--sc-font-display); letter-spacing: -0.025em; white-space: nowrap; }
+.try__result[data-long] { font-size: calc(var(--amount) * 0.62); line-height: 1.77; }
 .note { margin-top: 1.25rem; max-width: 28rem; color: var(--paper-soft); }
 
 .shot { margin: 0 var(--sc-gutter) 9rem; width: min(26rem, 100% - 2 * var(--sc-gutter)); }
@@ -133,7 +157,7 @@ p, h1, h2, figure { margin: 0; }
 .link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .cta:hover { background: #dbeb8d; } .link:hover { text-decoration-thickness: 2px; } }
 .teal :focus-visible { outline-color: var(--teal-ink); }
-.facts { grid-row: 5; align-self: start; padding: 2.25rem var(--sc-gutter) 0; max-width: calc(19rem + 2 * var(--sc-gutter)); }
+.facts { grid-row: 5; align-self: start; text-wrap: balance; padding: 2.25rem var(--sc-gutter) 0; max-width: calc(19rem + 2 * var(--sc-gutter)); }
 .facts__small { margin-top: 0.6rem; color: var(--teal-soft); font-size: 0.9375rem; }
 
 .phones { position: absolute; inset: 0 0 0 50%; pointer-events: none; }
@@ -196,22 +220,9 @@ p, h1, h2, figure { margin: 0; }
   .tally { left: 0; height: var(--bar); padding: 0.85rem var(--sc-gutter) 0; background: var(--paper-ink); }
   .tally__clock { display: inline; font-weight: 700; margin-right: 0.35rem; }
 
-  .hero .split { grid-template-rows: 5fr 7fr; padding-bottom: var(--bar); background: var(--teal); }
-  .hero__h { inset: 0 0 var(--bar); grid-template-columns: 1fr; grid-template-rows: 5fr 7fr; font-size: clamp(3rem, min(15.5vw, 9.5vh), 6rem); }
-  .hero__h span:first-child { padding-top: 5rem; }
-  .hero__h span:last-child { padding-top: 1.75rem; }
-  .hero__sub { top: auto; bottom: 1.25rem; right: var(--sc-gutter); font-size: 1.0625rem; }
-  .hero__go { margin-top: 1rem; font-size: 1rem; }
-  .lang { top: 0.75rem; color: var(--paper-ink); }
-  .get { display: none; }
-  .mark { top: 0.75rem; }
-  .glyph { font-size: 88vw; }
-  .glyph--y { left: auto; right: -14%; bottom: -10%; }
-  .slip { width: 11.5rem; padding: 0.7rem 0.85rem 1.6rem; gap: 0.75rem; font-size: 0.9375rem; }
-  .slip--1 { left: 6%; bottom: -1.4rem; }
-  .slip--3 { left: 46%; bottom: -0.6rem; }
-  .slip--4 { left: 20%; bottom: 0.7rem; }
-  .slip--5 { display: none; }
+  /* the button floats over both grounds, in ink */
+  .get { left: 0; padding-top: 0.75rem; background: none; }
+  .get .cta { background: var(--paper-ink); box-shadow: 0 6px 18px -6px rgb(3 32 31 / 0.55); }
 
   .matcha .split, .dinner .split { min-height: 0; }
   .try { padding: 5rem var(--sc-gutter) 3rem; }
@@ -268,10 +279,31 @@ p, h1, h2, figure { margin: 0; }
   .result__go { padding-top: 0.9rem; gap: 0.25rem 1.25rem; }
   .cta { min-height: 2.9rem; padding: 0 1.2rem; }
   .facts { padding-top: 0.6rem; }
-  .hero__h { font-size: 2.75rem; }
-  .hero__h span:last-child { padding-top: 1.1rem; }
-  .hero__sub { line-height: 1.3; bottom: 1rem; }
-  .hero__go { margin-top: 0.75rem; gap: 0.35rem 1rem; }
   .phone--front { top: 68%; }
   .phone--back { top: 75%; }
+}
+
+/* Opening on a phone or tablet held upright: one column, the app rises from below. */
+@media (max-width: 860px) and (min-height: 481px), (max-width: 560px) {
+  .hero { --hf: clamp(2.5rem, min(11.6vw, 9vh), 5.5rem); --ht: 4rem; --pw: min(76vw, 25rem); }
+  .hero .split { grid-template-rows: calc(var(--ht) + 1.2 * var(--hf)) 1fr; min-height: 34rem; }
+  .hero .side--e { display: flex; flex-direction: column; min-height: 0; padding: calc(1.35 * var(--hf)) var(--sc-gutter) 0; }
+  .hero__h { grid-template-columns: 1fr; row-gap: 0.36em; }
+  .hero__h br { display: none; }
+  .hero__h span:last-child { padding-left: var(--sc-gutter); }
+  .hero__sub { position: static; max-width: 30rem; font-size: clamp(1.0625rem, 2.6vw, 1.375rem); line-height: 1.35; }
+  .hero__go { margin-top: 1rem; font-size: 1rem; }
+  .hero__phone { position: relative; left: auto; top: auto; flex: none; margin: 1.5rem auto 0; }
+  .lang { top: 0.75rem; color: var(--paper-ink); }
+  .mark { top: 0.75rem; }
+  .glyph { font-size: 88vw; }
+  .glyph--y { left: auto; right: -14%; bottom: -10%; }
+}
+
+/* Opening on a phone held sideways: headline, sentence and button fit above the edge. */
+@media (min-width: 561px) and (max-height: 480px) {
+  .hero { --pw: 21vw; --hf: clamp(2.25rem, min(5.6vw, 13vh), 4rem); --ht: 4.3rem; }
+  .hero .split { grid-template-columns: 1fr 1fr; }
+  .hero__go { margin-top: 0.75rem; gap: 0.35rem 1rem; }
+  .hero .cta { min-height: 2.75rem; }
 }

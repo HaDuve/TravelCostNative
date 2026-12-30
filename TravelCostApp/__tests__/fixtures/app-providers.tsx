@@ -85,8 +85,8 @@ export function AppProviders({
       ...defaultSettings.settings,
       ...(overrides.settings?.settings as object | undefined),
     },
-    saveSettings:
-      overrides.settings?.saveSettings ?? jest.fn(async () => {}),
+    updateSetting:
+      overrides.settings?.updateSetting ?? jest.fn(async () => true),
   };
   const network = {
     isConnected: false,

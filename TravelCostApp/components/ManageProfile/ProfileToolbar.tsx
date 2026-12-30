@@ -5,17 +5,14 @@ import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
 
 import { GlobalStyles } from "../../constants/styles";
-import { AuthContext } from "../../store/auth-context";
 import { UserContext } from "../../store/user-context";
-import { TripContext } from "../../store/trip-context";
-import { ExpensesContext } from "../../store/expenses-context";
 import { NetworkContext } from "../../store/network-context";
 import IconButton from "../UI/IconButton";
 import { i18n } from "../../i18n/i18n";
 import { fetchChangelog } from "../../util/http";
-import { asyncStoreSafeClear } from "../../store/async-storage";
 import { getMMKVString, MMKV_KEYS } from "../../store/mmkv";
 import { dynamicScale } from "../../util/scalingUtil";
+import { useSignOut } from "../../hooks/useSignOut";
 import { ProfileToolbarTokens } from "../../styles/profile-toolbar-tokens";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -30,10 +27,8 @@ const ProfileToolbar = ({
   navigation,
   setIsFetchingLogout,
 }: ProfileToolbarProps) => {
-  const authCtx = useContext(AuthContext);
+  const signOut = useSignOut();
   const userCtx = useContext(UserContext);
-  const tripCtx = useContext(TripContext);
-  const expCtx = useContext(ExpensesContext);
   const netCtx = useContext(NetworkContext);
   const isConnected = netCtx.strongConnection;
   const freshlyCreated = userCtx.freshlyCreated;
@@ -48,12 +43,7 @@ const ProfileToolbar = ({
         onPress: async () => {
           trackEvent(VexoEvents.LOGOUT_PRESSED);
           setIsFetchingLogout(true);
-          await tripCtx.setCurrentTrip("reset", null);
-          expCtx.setExpenses([]);
-          userCtx.setTripHistory([]);
-          await userCtx.setUserName("");
-          await asyncStoreSafeClear();
-          authCtx.logout(tripCtx.tripid);
+          await signOut();
           setIsFetchingLogout(false);
         },
       },
@@ -83,6 +73,7 @@ const ProfileToolbar = ({
           {!freshlyCreated && (
             <IconButton
               icon="newspaper-outline"
+              accessibilityLabel={i18n.t("appChanges")}
               size={ProfileToolbarTokens.iconSize}
               buttonStyle={styles.iconButton}
               color={GlobalStyles.colors.textColor}
@@ -98,6 +89,7 @@ const ProfileToolbar = ({
           {!freshlyCreated && (
             <IconButton
               icon="settings-outline"
+              accessibilityLabel={i18n.t("settingsTitle")}
               size={ProfileToolbarTokens.iconSize}
               buttonStyle={styles.iconButton}
               color={GlobalStyles.colors.textColor}
@@ -109,6 +101,7 @@ const ProfileToolbar = ({
           )}
           <IconButton
             icon="exit-outline"
+            accessibilityLabel={i18n.t("logoutLabel")}
             size={ProfileToolbarTokens.iconSize}
             buttonStyle={styles.iconButton}
             color={GlobalStyles.colors.textColor}

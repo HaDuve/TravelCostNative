@@ -3,7 +3,6 @@
 
 import React from "react";
 import { createContext, useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setAxiosAccessToken } from "../util/axios-config";
 import { getValidIdToken, testFirebaseAuth } from "../util/firebase-auth";
 import { clearLastFetchTimestamp } from "../util/last-fetch-timestamp";
@@ -11,23 +10,11 @@ import { clearLastFetchTimestamp } from "../util/last-fetch-timestamp";
 import { i18n } from "../i18n/i18n";
 
 import PropTypes from "prop-types";
-import { Toast } from "react-native-toast-message/lib/src/Toast";
-import {
-  getAuth,
-  deleteUser,
-  signInWithCustomToken,
-  signInWithEmailAndPassword,
-  initializeAuth,
-} from "firebase/auth";
-import { Alert } from "react-native";
-import { initializeApp } from "firebase/app";
-// import { getReactNativePersistence } from "firebase/auth";
 import {
   secureStoreGetItem,
   secureStoreRemoveItem,
   secureStoreSetItem,
 } from "./secure-storage";
-import { reloadApp } from "../util/appState";
 import safeLogError from "../util/error";
 import { setAuthLostHandler } from "../util/auth-failure";
 
@@ -38,7 +25,6 @@ export const AuthContext = createContext({
   authenticate: async (token) => {},
   logout: (tripid?: string) => {},
   setUserID: async (uid) => {},
-  deleteAccount: async () => {},
 });
 
 function AuthContextProvider({ children }) {
@@ -108,49 +94,6 @@ function AuthContextProvider({ children }) {
     await secureStoreSetItem("uid", uid);
   }
 
-  async function deleteAccount() {
-    const firebaseConfig = {
-      apiKey: "AIzaSyAPXaokb5pgZ286Ih-ty8ZERoc8nubf1TE",
-      authDomain: "travelcostnative.firebaseapp.com",
-      databaseURL:
-        "https://travelcostnative-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "travelcostnative",
-      storageBucket: "travelcostnative.appspot.com",
-      messagingSenderId: "1083718280976",
-    };
-    // assuming initialize App and Auth has never been called before!
-    const app = initializeApp(firebaseConfig);
-    const auth = initializeAuth(app);
-    // load email and password from async storage
-    const email = await secureStoreGetItem("ENCM");
-    const password = await secureStoreGetItem("ENCP");
-    signInWithEmailAndPassword(auth, email, password).then((userCredential) => {
-      // Signed in
-      const user = userCredential.user;
-      deleteUser(user)
-        .then(() => {
-          // User deleted.
-          Toast.show({
-            type: "success",
-            text1: i18n.t("toastAccDeleted1"),
-            text2: i18n.t("toastAccDeleted2"),
-            visibilityTime: 3000,
-            autoHide: true,
-            onHide: async () => {
-              logout();
-              await reloadApp();
-            },
-          });
-        })
-        .catch((error) => {
-          // An error ocurred
-          // ...
-          safeLogError(error);
-        });
-    });
-    // logout();
-  }
-
   const value = {
     uid: uidString,
     token: authToken,
@@ -158,7 +101,6 @@ function AuthContextProvider({ children }) {
     authenticate: authenticate,
     logout: logout,
     setUserID: setUserID,
-    deleteAccount: deleteAccount,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

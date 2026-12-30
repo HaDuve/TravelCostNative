@@ -1334,8 +1334,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
         }
         state={isSpecialExpense}
         labelStyle={styles.isSpecialLabel}
-        style={{}}
-      ></SettingsSwitch>
+      />
     </View>
   );
 
@@ -2318,7 +2317,6 @@ const styles = StyleSheet.create({
     fontSize: dynamicScale(12, false, 0.3),
     fontWeight: "400",
     color: GlobalStyles.colors.textColor,
-    marginLeft: dynamicScale(-8),
   },
   dateLabel: {
     marginTop: "4%",

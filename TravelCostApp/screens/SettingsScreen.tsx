@@ -1,248 +1,55 @@
-import {
-  Alert,
-  StyleSheet,
-  View,
-  Text,
-  Linking,
-  TouchableOpacity,
-  Platform,
-} from "react-native";
-import React, { useContext, useState } from "react";
-import Purchases from "react-native-purchases";
-import { TripContext } from "../store/trip-context";
-import { UserContext } from "../store/user-context";
-import { AuthContext } from "../store/auth-context";
-
-import { i18n } from "../i18n/i18n";
-
-import { ScrollView } from "react-native-gesture-handler";
-import { GlobalStyles } from "../constants/styles";
-import LinkingButton from "../components/UI/LinkButton";
-import { DEVELOPER_MODE } from "../confAppConstants";
-import { useFocusEffect } from "@react-navigation/native";
-import { ENTITLEMENT_ID } from "../components/Premium/PremiumConstants";
+import React, { useContext } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import PropTypes from "prop-types";
-import ActionRow from "../components/UI/ActionRow";
-import SettingsSection from "../components/UI/SettingsSection";
-import Toast from "react-native-toast-message";
-import { useEffect } from "react";
-import LoadingBarOverlay from "../components/UI/LoadingBarOverlay";
-import { secureStoreGetItem } from "../store/secure-storage";
-import IconButton from "../components/UI/IconButton";
-import { BlurView } from "expo-blur";
-import { NetworkContext } from "../store/network-context";
-import safeLogError from "../util/error";
-import { canOpenURL } from "expo-linking";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import AboutGroup from "../components/Settings/AboutGroup";
+import AccountGroup from "../components/Settings/AccountGroup";
 import DevContent from "../components/Settings/DevContent";
-import SyncAllDataRow from "../components/Settings/SyncAllDataRow";
-import SettingsUpdateInfoFooter from "../components/Settings/SettingsUpdateInfoFooter";
-import CurrencyExchangeInfo from "../components/UI/CurrencyExchangeInfo";
-import { dynamicScale } from "../util/scalingUtil";
+import ExchangeRateGroup from "../components/Settings/ExchangeRateGroup";
+import PremiumGroup from "../components/Settings/PremiumGroup";
+import SettingsToggles from "../components/Settings/SettingsToggles";
+import ModalScreenHeader from "../components/UI/ModalScreenHeader";
+import { DEVELOPER_MODE } from "../confAppConstants";
+import { GlobalStyles } from "../constants/styles";
+import { i18n } from "../i18n/i18n";
 import { useLayoutProfile } from "../store/layout-context";
-import { trackEvent } from "../util/vexo-tracking";
-import { VexoEvents } from "../util/vexo-constants";
+import { TripContext } from "../store/trip-context";
+import { MODAL_MAX_WIDTH } from "../util/modal-frame-layout";
 
 const SettingsScreen = ({ navigation }) => {
-  const { isDesktop } = useLayoutProfile();
-  const authCtx = useContext(AuthContext);
-  const userCtx = useContext(UserContext);
-  const tripCtx = useContext(TripContext);
-  const netCtx = useContext(NetworkContext);
-  const isConnected = netCtx.isConnected;
-  const [isRestoringPurchases, setIsRestoringPurchases] = useState(false);
-  const multiTraveller =
-    (tripCtx.travellers && tripCtx.travellers?.length > 1) ?? false;
-
-  const [emailString, setEmailString] = useState("");
-
-  async function getEmail() {
-    const email = await secureStoreGetItem("ENCM");
-    if (email) {
-      setEmailString(email);
-    }
-  }
-  useEffect(() => {
-    getEmail();
-  }, []);
-
-  const [premiumStatus, setPremiumStatus] = useState(false);
-  const buttonstring1 = i18n.t("youArePremium");
-  const buttonstring2 = i18n.t("becomePremium");
-  const premiumButtonString = premiumStatus ? buttonstring1 : buttonstring2;
-
-  useFocusEffect(
-    React.useCallback(() => {
-      async function setPremiumNow() {
-        const isPremium = await userCtx.checkPremium();
-        setPremiumStatus(isPremium);
-      }
-      setPremiumNow();
-    }, [userCtx.userName])
-  );
-
-  function deleteAccountHandler() {
-    return Alert.alert(i18n.t("sure"), i18n.t("sureDeleteAccount"), [
-      // The "No" button
-      // Does nothing but dismiss the dialog when tapped
-      { text: i18n.t("cancel"), style: "cancel" },
-      // The "Yes" button
-      // delete mode red
-      {
-        text: i18n.t("delete"),
-        style: "destructive",
-        onPress: () => {
-          if (!isConnected) {
-            Alert.alert(i18n.t("noConnection"), i18n.t("checkConnectionError"));
-            return;
-          }
-          trackEvent(VexoEvents.DELETE_ACCOUNT_PRESSED);
-          authCtx.deleteAccount();
-        },
-      },
-    ]);
-  }
-
-  async function restorePurchases() {
-    // Track restore purchases button press
-    trackEvent(VexoEvents.RESTORE_PURCHASES_PRESSED);
-
-    setIsRestoringPurchases(true);
-    try {
-      const restore = await Purchases.restorePurchases();
-      // ... check restored purchaserInfo to see if entitlement is now active
-      if (restore.entitlements.all[ENTITLEMENT_ID].isActive) {
-        // ... grant user entitlement
-        await userCtx.checkPremium();
-        navigation.pop();
-        Toast.show({
-          type: "success",
-          text1: i18n.t("premiumNomad"),
-          text2: i18n.t("premiumNomadActiveNow"),
-        });
-      }
-    } catch (e) {
-      Toast.show({
-        type: "error",
-        text1: i18n.t("premiumNomad"),
-        text2: i18n.t("premiumNomadError"),
-      });
-    }
-    setIsRestoringPurchases(false);
-  }
-  const isAndroid = Platform.OS === "android";
+  const layout = useLayoutProfile();
+  const insets = useSafeAreaInsets();
+  const { travellers } = useContext(TripContext);
 
   return (
-    <ScrollView
-      scrollEnabled={true}
-      stickyHeaderIndices={[0]}
-      style={{
-        flex: 1,
-        paddingHorizontal: dynamicScale(15),
-        backgroundColor: GlobalStyles.colors.backgroundColor,
-        ...Platform.select({
-          ios: {
-            padding: 0,
-          },
-          android: {
-            paddingTop: dynamicScale(18, true),
-          },
-        }),
-      }}
-    >
-      <BlurView
-        intensity={isAndroid ? 280 : 90}
-        style={{
-          flexDirection: "row",
-        }}
-      >
-        {/* Back button */}
-        <TouchableOpacity
-          onPress={() => {
-            navigation.goBack();
-          }}
-        >
-          <IconButton
-            badge={null}
-            badgeText={null}
-            badgeStyle={null}
-            onPressIn={null}
-            onPressOut={null}
-            onLongPress={null}
-            category={null}
-            icon="arrow-back-outline"
-            size={dynamicScale(36, false, 0.5)}
-            color={GlobalStyles.colors.textColor}
-            buttonStyle={styles.backButton}
-            onPress={() => navigation.goBack()}
-          ></IconButton>
-        </TouchableOpacity>
-
-        <View
-          style={[styles.titleContainer, isDesktop && styles.titleCentered]}
-        >
-          <Text style={styles.titleText}>{i18n.t("settingsTitle")}</Text>
-        </View>
-      </BlurView>
-      {DEVELOPER_MODE && <DevContent navigation={navigation} />}
-
-      <SettingsSection multiTraveller={multiTraveller}></SettingsSection>
-
-      <LinkingButton
-        style={styles.settingsButton}
-        URL="https://foodfornomads.com/"
-      >
-        {i18n.t("visitFoodForNomadsLabel")}
-      </LinkingButton>
-      <ActionRow
-        style={styles.settingsButton}
-        tier="primary"
-        label={premiumButtonString}
-        icon="diamond-outline"
-        showChevron={false}
-        onPress={() => {
-          if (!isConnected) {
-            Alert.alert(i18n.t("noConnection"), i18n.t("checkConnectionError"));
-            return;
-          }
-          if (premiumStatus) {
-            trackEvent(VexoEvents.CUSTOMER_SCREEN_PRESSED);
-            navigation.navigate("Customer");
-          } else {
-            trackEvent(VexoEvents.VIEW_PAYWALL_PRESSED);
-            navigation.navigate("Paywall");
-          }
-        }}
+    <View style={styles.screen}>
+      <ModalScreenHeader
+        title={i18n.t("settingsTitle")}
+        leading="close"
+        leadingTestID="settings-close"
+        onLeadingPress={() => navigation.goBack()}
       />
-      <SyncAllDataRow style={styles.settingsButton} />
-      <CurrencyExchangeInfo />
-      {!isRestoringPurchases && (
-        <TouchableOpacity onPress={() => restorePurchases()}>
-          <Text style={[styles.textButton]}>{i18n.t("restorePurchases")}</Text>
-        </TouchableOpacity>
-      )}
-      {isRestoringPurchases && (
-        <LoadingBarOverlay
-          customText={i18n.t("restorePurchases") + "..."}
-        ></LoadingBarOverlay>
-      )}
-      {emailString && (
-        <TouchableOpacity onPress={() => deleteAccountHandler()}>
-          <Text style={[styles.textButton]}>
-            {i18n.t("deleteAccount")} {emailString}
-          </Text>
-        </TouchableOpacity>
-      )}
-      <SettingsUpdateInfoFooter />
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingHorizontal: "4%",
-        }}
-      ></View>
-      <View style={{ flex: 1, minHeight: dynamicScale(100, true) }}></View>
-    </ScrollView>
+      <ScrollView
+        testID="settings-scroll"
+        contentContainerStyle={[
+          styles.content,
+          {
+            gap: layout.space(5),
+            paddingHorizontal: layout.space(3),
+            paddingTop: layout.space(2),
+            paddingBottom: insets.bottom + layout.space(5),
+          },
+        ]}
+      >
+        <SettingsToggles multiTraveller={(travellers?.length ?? 0) > 1} />
+        <ExchangeRateGroup />
+        <PremiumGroup />
+        <AccountGroup />
+        <AboutGroup />
+        {DEVELOPER_MODE && <DevContent navigation={navigation} />}
+      </ScrollView>
+    </View>
   );
 };
 
@@ -253,40 +60,13 @@ SettingsScreen.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginLeft: "30%",
-    paddingVertical: "3%",
+  screen: {
+    flex: 1,
+    backgroundColor: GlobalStyles.colors.backgroundColor,
   },
-  titleCentered: {
-    marginLeft: 0,
-    justifyContent: "center",
-  },
-  backButton: { marginBottom: "-14%" },
-  titleText: {
-    fontSize: dynamicScale(22, false, 0.5),
-    fontWeight: "bold",
-    fontStyle: "italic",
-    color: GlobalStyles.colors.gray700,
-    marginLeft: "2%",
-  },
-  settingsButton: {
-    marginVertical: "2%",
-    marginHorizontal: "8%",
-    borderRadius: 16,
-  },
-  textButton: {
-    marginTop: "8%",
-    paddingVertical: "2%",
-    paddingHorizontal: "8%",
-    borderRadius: 16,
-    textAlign: "center",
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "bold",
-    fontStyle: "italic",
-    color: GlobalStyles.colors.gray700,
-    marginLeft: "2%",
+  content: {
+    alignSelf: "center",
+    maxWidth: MODAL_MAX_WIDTH,
+    width: "100%",
   },
 });

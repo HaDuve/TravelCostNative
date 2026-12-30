@@ -64,16 +64,3 @@ jest.mock("react-native-webview", () => {
   };
 });
 
-jest.mock("firebase/app", () => ({
-  initializeApp: jest.fn(() => ({})),
-  getApps: jest.fn(() => []),
-  getApp: jest.fn(() => ({})),
-}));
-
-jest.mock("firebase/auth", () => ({
-  getAuth: jest.fn(() => ({})),
-  deleteUser: jest.fn(async () => {}),
-  signInWithCustomToken: jest.fn(async () => ({})),
-  signOut: jest.fn(async () => {}),
-  onAuthStateChanged: jest.fn(() => () => {}),
-}));

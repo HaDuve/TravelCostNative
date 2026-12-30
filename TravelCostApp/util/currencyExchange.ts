@@ -14,14 +14,19 @@ import {
   setMMKVString,
 } from "../store/mmkv";
 
-function saveBaseRates(base: string, rates: Record<string, number>) {
-  // Merge new rates into MMKV and refresh timestamp for offline reuse
+/** Keeps rates for offline use. Does not make old rates look new: see below. */
+function keepBaseRates(base: string, rates: Record<string, number>) {
   const existingRates =
     getMMKVObject(MMKV_KEY_PATTERNS.CURRENCY_EXCHANGE_BASE(base)) || {};
   setMMKVObject(MMKV_KEY_PATTERNS.CURRENCY_EXCHANGE_BASE(base), {
     ...existingRates,
     ...rates,
   });
+}
+
+/** Only for rates that a server just sent: the timestamp decides when to ask again. */
+function saveFetchedRates(base: string, rates: Record<string, number>) {
+  keepBaseRates(base, rates);
   setMMKVString(MMKV_KEYS.CURRENCY_EXCHANGE_LAST_UPDATE, DateTime.now().toISO());
 }
 
@@ -109,7 +114,7 @@ export async function getRateAPI2(
     await asyncStoreSetItem("currencyExchangeAPI2_update", timeStamp);
     await asyncStoreSetItem("currencyExchangeAPI2_" + base + target, rate);
     // Also persist to MMKV so offline mode can re-use last good rate
-    saveBaseRates(base, { [target]: rate });
+    saveFetchedRates(base, { [target]: rate });
     return rate;
   } catch (error) {
     safeLogError(error);
@@ -153,15 +158,16 @@ export async function getRateAPI1(
       if (DEBUG_FORCE_OFFLINE) {
         return getCachedRate(base, target);
       }
-      saveBaseRates(base, rates);
+      saveFetchedRates(base, rates);
       return rates[target];
     } else {
       // API succeeded but target currency not found - try fallback calculation
       return getFallbackRate(base, target, rates);
     }
   } catch (error) {
-    // API failed - try cached data as fallback
-    return getCachedRate(base, target);
+    // The server refused (quota, plan): let getRate ask API2 before it falls
+    // back to the cache. Without any answer API2 would not be reached either.
+    return error?.response ? -1 : getCachedRate(base, target);
   }
 }
 
@@ -171,10 +177,7 @@ export function getCachedRate(base: string, target: string) {
     MMKV_KEY_PATTERNS.CURRENCY_EXCHANGE_BASE(base)
   );
   if (currencyExchange && currencyExchange[target]) {
-    const rate = currencyExchange[target];
-    // Refresh timestamp so offline mode can still rely on this data
-    saveBaseRates(base, { [target]: rate });
-    return rate;
+    return currencyExchange[target];
   }
   return -1;
 }
@@ -243,7 +246,7 @@ async function getOfflineRateAny(base: string, target: string) {
         typeof api2Rate === "string" ? Number(api2Rate) : api2Rate;
       if (typeof parsedRate === "number" && !Number.isNaN(parsedRate)) {
         // Persist into MMKV for future use
-        saveBaseRates(base, { [target]: parsedRate });
+        keepBaseRates(base, { [target]: parsedRate });
         return parsedRate;
       }
     }

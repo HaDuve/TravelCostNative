@@ -15,6 +15,7 @@ import { i18n } from "../../i18n/i18n";
 import { ActivityIndicator } from "react-native-paper";
 
 import Purchases from "react-native-purchases";
+import { PRIVACY_POLICY_URL } from "../../constants/links";
 import { GlobalStyles } from "../../constants/styles";
 import PackageItem from "../Premium/PackageItem";
 import BackgroundGradient from "../UI/BackgroundGradient";
@@ -152,11 +153,7 @@ const PaywallScreen = ({ navigation }) => {
           </TouchableOpacity>
           <Text style={styles.footerText}>{"&  "}</Text>
           <TouchableOpacity
-            onPress={() =>
-              Linking.openURL(
-                "https://foodfornomads.com/budget-for-nomads_privacy-policy/"
-              )
-            }
+            onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
           >
             <Text style={[styles.footerText, { color: "blue" }]}>
               {i18n.t("paywallPP")}

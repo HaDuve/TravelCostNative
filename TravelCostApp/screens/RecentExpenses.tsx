@@ -55,6 +55,7 @@ import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
 import { useFirstExpensesOffer } from "../hooks/useFirstExpensesOffer";
 import { useLayoutProfile } from "../store/layout-context";
 import { openPaywall } from "../util/paywall";
+import { useSyncPremiumTrips } from "../util/nomad-limit";
 import { premiumMoments } from "../util/premium-moments";
 import { refreshWithToast } from "../util/refreshWithToast";
 import {
@@ -252,6 +253,8 @@ function RecentExpenses({ navigation }) {
     isDismissed: namingBannerDismissed,
     expenseCount: tripExpenseCount,
   });
+
+  useSyncPremiumTrips();
 
   // Only for someone new: their first budget, still empty.
   const [isGoalAsked, setIsGoalAsked] = useState(

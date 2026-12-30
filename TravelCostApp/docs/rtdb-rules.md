@@ -6,7 +6,7 @@
 
 | Path | Read | Write |
 |---|---|---|
-| `trips/<tripId>` (metadata, categories, Travellers, Expenses, tokens) | members | members |
+| `trips/<tripId>` (metadata, categories, Travellers, Expenses, tokens, `premiumTravellers`) | members | members |
 | `trips/<tripId>/tripName` | any signed-in user (join preview) | members |
 | `trips/<tripId>/members/<uid>` | members | members; any signed-in user can add **their own** uid with `true` (joining by invite) |
 | new `trips/<pushId>` | n/a | signed-in user, if the new trip lists them under `members` |

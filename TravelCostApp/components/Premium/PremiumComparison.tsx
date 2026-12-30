@@ -6,6 +6,7 @@ import {
   CACHE_NUM_HOURS,
   MAX_EXPENSES_PERTRIP_NONPREMIUM,
   MAX_OWN_CATEGORIES_NONPREMIUM,
+  MAX_TRAVELLERS_NONPREMIUM,
   MAX_TRIPS_NONPREMIUM,
 } from "../../confAppConstants";
 import { GlobalStyles } from "../../constants/styles";
@@ -26,6 +27,11 @@ const PremiumComparison = () => {
     {
       label: i18n.t("paywallRowBudgets"),
       free: String(MAX_TRIPS_NONPREMIUM),
+      premium: "unlimited",
+    },
+    {
+      label: i18n.t("paywallRowNomads"),
+      free: String(MAX_TRAVELLERS_NONPREMIUM),
       premium: "unlimited",
     },
     {
@@ -110,7 +116,7 @@ const PremiumComparison = () => {
           accessibilityLabel={`${label}. ${i18n.t("paywallFree")}: ${spoken(
             free,
           )}. Premium: ${spoken(premium)}.`}
-          style={[styles.row, styles.divider, { minHeight: layout.space(6) }]}
+          style={[styles.row, styles.divider, { minHeight: layout.space(5) }]}
         >
           <Text style={[styles.labelCell, styles.label, textSize]}>
             {label}
@@ -129,7 +135,7 @@ const styles = StyleSheet.create({
   row: {
     alignItems: "center",
     flexDirection: "row",
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   divider: {
     borderTopColor: GlobalStyles.colors.gray500,

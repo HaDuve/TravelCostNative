@@ -7,14 +7,17 @@ import {
   Text,
   TextInput,
   useWindowDimensions,
+  View,
 } from "react-native";
 import PropTypes from "prop-types";
 import uniqBy from "lodash.uniqby";
 import Toast from "react-native-toast-message";
 
+import FreeLimitNotice from "../components/Premium/FreeLimitNotice";
 import FormFooter from "../components/UI/FormFooter";
 import ModalForm from "../components/UI/ModalForm";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
+import { MAX_TRAVELLERS_NONPREMIUM } from "../confAppConstants";
 import { GlobalStyles } from "../constants/styles";
 import { i18n } from "../i18n/i18n";
 import { AuthContext } from "../store/auth-context";
@@ -37,6 +40,7 @@ import {
   getTravellers,
   lookUpTripName,
   putTravelerInTrip,
+  removeTripMembership,
   storeTripHistory,
   updateTrip,
   updateTripHistory,
@@ -47,6 +51,7 @@ import {
   resolveJoinImplicitDefaultDecision,
 } from "../util/join-implicit-default";
 import { layoutFor } from "../util/layout";
+import { isRosterFull, needsPremiumToGrow } from "../util/nomad-limit";
 import { parseInviteTripId } from "../util/trip-invite";
 import { VexoEvents } from "../util/vexo-constants";
 import { trackEvent } from "../util/vexo-tracking";
@@ -74,6 +79,7 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
   const [invite, setInvite] = useState(linkedTripId ?? "");
   const [invitedTrip, setInvitedTrip] = useState<InvitedTrip | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isFull, setIsFull] = useState(false);
   const [isBusy, setIsBusy] = useState(!!linkedTripId);
 
   const showError = useCallback((message: string) => {
@@ -119,11 +125,29 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
     let tripHistory = userCtx.tripHistory ?? [];
 
     setError(null);
+    setIsFull(false);
     setIsBusy(true);
     try {
       // Membership grants read access to the trip; write it before any read.
       if (!(await ensureTripMembership(tripid, uid))) {
         throw new Error("could not join trip");
+      }
+
+      const travellers = await getTravellers(tripid);
+      const isOnRoster = travellers?.some(
+        (traveller) =>
+          traveller.uid === uid || traveller.userName === userCtx.userName
+      );
+      if (
+        !isOnRoster &&
+        isRosterFull(travellers) &&
+        (await needsPremiumToGrow(tripid))
+      ) {
+        await removeTripMembership(tripid, uid);
+        setIsFull(true);
+        showError(i18n.t("joinFull"));
+        setIsBusy(false);
+        return;
       }
 
       // if fresh store history else update
@@ -135,7 +159,6 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
       tripHistory = uniqBy([...tripHistory, tripid]);
       userCtx.setTripHistory(tripHistory);
 
-      const travellers = await getTravellers(tripid);
       // only put traveller in trip if not already in trip
       if (
         !travellers?.some(
@@ -250,6 +273,7 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
               ]}
               onPress={() => {
                 setInvitedTrip(null);
+                setIsFull(false);
                 setInvite("");
                 setError(null);
               }}
@@ -260,6 +284,16 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
                 {i18n.t("joinOtherInvite")}
               </Text>
             </Pressable>
+            {isFull ? (
+              <View style={{ marginTop: layout.space(3) }}>
+                <FreeLimitNotice
+                  source="nomad_limit"
+                  text={i18n.t("freeLimitNomads", {
+                    count: MAX_TRAVELLERS_NONPREMIUM,
+                  })}
+                />
+              </View>
+            ) : null}
           </>
         ) : (
           <>

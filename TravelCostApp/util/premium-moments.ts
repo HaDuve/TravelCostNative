@@ -20,6 +20,8 @@ type PremiumMoments = {
   isCloseAsked?: boolean;
   /** A new exchange rate was fetched by hand, one of the steps of the trial. */
   hasNewRate?: boolean;
+  /** "tripid/uid" of the Trips that know this User has Premium. */
+  premiumTrips?: string[];
 };
 
 export function premiumMoments(): PremiumMoments {

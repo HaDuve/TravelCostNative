@@ -90,6 +90,7 @@ jest.mock("../../components/ExpensesOutput/RecentExpensesUtil", () => ({
 jest.mock("../../util/http", () => ({
   fetchTravelerIsTouched: jest.fn(async () => true),
   fetchTripName: jest.fn(async () => "Japan 2026"),
+  putPremiumTraveller: jest.fn(async () => true),
   touchAllTravelers: jest.fn(async () => {}),
 }));
 

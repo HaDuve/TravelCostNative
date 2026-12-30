@@ -24,6 +24,7 @@ import Purchases, { type CustomerInfo } from "react-native-purchases";
 import {
   CACHE_NUM_HOURS,
   MAX_EXPENSES_PERTRIP_NONPREMIUM,
+  MAX_TRAVELLERS_NONPREMIUM,
   MAX_TRIPS_NONPREMIUM,
 } from "../../confAppConstants";
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from "../../constants/links";
@@ -94,6 +95,13 @@ function limitPitch(source: PaywallSource): Pitch | null {
       return {
         title: i18n.t("paywallHeadBudgets", { count: MAX_TRIPS_NONPREMIUM }),
         text: i18n.t("paywallSubBudgets"),
+      };
+    case "nomad_limit":
+      return {
+        title: i18n.t("paywallHeadNomads", {
+          count: MAX_TRAVELLERS_NONPREMIUM,
+        }),
+        text: i18n.t("paywallSubNomads"),
       };
     case "expense_limit":
       return {

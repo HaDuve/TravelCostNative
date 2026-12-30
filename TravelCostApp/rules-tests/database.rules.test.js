@@ -353,6 +353,22 @@ describe("joining by invite", () => {
     );
   });
 
+  test("a full Trip: someone reads the roster, does not join, and takes the membership back", async () => {
+    const db = outsiderDb();
+    const membership = db.ref(`/trips/${TRIP_ID}/members/${OUTSIDER_UID}`);
+    await assertSucceeds(membership.set(true));
+    await assertSucceeds(db.ref(`/trips/${TRIP_ID}/premiumTravellers`).once("value"));
+    await assertSucceeds(membership.remove());
+    await assertFails(db.ref(`/trips/${TRIP_ID}/travellers`).once("value"));
+  });
+
+  test("only Travellers say that they have Premium, and never on a missing trip", async () => {
+    const mark = `premiumTravellers/${MEMBER_UID}`;
+    await assertSucceeds(memberDb().ref(`/trips/${TRIP_ID}/${mark}`).set(true));
+    await assertFails(outsiderDb().ref(`/trips/${TRIP_ID}/${mark}`).set(true));
+    await assertFails(memberDb().ref(`/trips/no-such-trip/${mark}`).set(true));
+  });
+
   test("re-writing an existing membership succeeds (self-heal on trip load)", async () => {
     await assertSucceeds(memberDb().ref(`/trips/${TRIP_ID}/members/${MEMBER_UID}`).set(true));
   });

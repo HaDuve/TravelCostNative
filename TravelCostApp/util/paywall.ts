@@ -14,6 +14,7 @@ export const PAYWALL_SOURCES = [
   "first_expenses",
   "first_day",
   "budget_limit",
+  "nomad_limit",
   "expense_limit",
   "custom_categories",
   "exchange_rate",

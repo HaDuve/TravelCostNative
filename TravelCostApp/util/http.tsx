@@ -796,6 +796,52 @@ export async function ensureTripMembership(
   }
 }
 
+/** Takes back a membership when the User does not join after all. */
+export async function removeTripMembership(tripid: string, uid: string) {
+  ensuredTripMemberships.delete(tripMembershipKey(tripid, uid));
+  try {
+    await withAuthToken("removeTripMembership", (authToken) =>
+      axios.delete(
+        `${BACKEND_URL}/trips/${tripid}/members/${uid}.json?auth=${authToken}`
+      )
+    );
+  } catch {
+    // withAuthToken already logged it.
+  }
+}
+
+const premiumTravellersPath = (tripid: string) =>
+  `${BACKEND_URL}/trips/${tripid}/premiumTravellers`;
+
+/** Whether anyone on this Trip has Premium. Throws when the request fails. */
+export async function hasPremiumTraveller(tripid: string): Promise<boolean> {
+  return await withAuthToken("hasPremiumTraveller", async (authToken) => {
+    const response = await axios.get(
+      `${premiumTravellersPath(tripid)}.json?auth=${authToken}`,
+      { timeout: AXIOS_TIMOUT_LONG }
+    );
+    return Object.values(response.data ?? {}).includes(true);
+  });
+}
+
+/** Notes on the Trip whether this Traveller has Premium. Resolves to false when that failed. */
+export async function putPremiumTraveller(
+  tripid: string,
+  uid: string,
+  isPremium: boolean
+): Promise<boolean> {
+  try {
+    await withAuthToken("putPremiumTraveller", (authToken) => {
+      const url = `${premiumTravellersPath(tripid)}/${uid}.json?auth=${authToken}`;
+      return isPremium ? axios.put(url, true) : axios.delete(url);
+    });
+    return true;
+  } catch {
+    // withAuthToken already logged it.
+    return false;
+  }
+}
+
 export async function fetchTrip(tripid: string): Promise<TripData> {
   if (!tripid) return null;
   try {

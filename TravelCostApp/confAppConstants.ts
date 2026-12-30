@@ -38,6 +38,8 @@ export const MAX_EXPENSES_RENDER = 150;
 
 // NON-PREMIUM LIMITATIONS
 export const MAX_TRIPS_NONPREMIUM = 2;
+/** Nomads in one budget, as long as none of them has Premium. */
+export const MAX_TRAVELLERS_NONPREMIUM = 4;
 export const MAX_EXPENSES_PERTRIP_NONPREMIUM = 500;
 /** Own categories in one budget, next to the ones the app brings along. */
 export const MAX_OWN_CATEGORIES_NONPREMIUM = 1;

@@ -49,6 +49,8 @@ const en = {
   joinInviteInvalid:
     "There is no invite code in this text. Paste the whole message you got.",
   joinInviteNotFound: "There is no budget for this invite. Ask for a new one.",
+  joinFull:
+    "This budget is full. When you or a nomad in it has Premium, everyone can join.",
   joinFailed: "Could not join this budget. Please try again.",
   unnamedBudget: "Unnamed budget",
   addAnotherBudget: "Add another budget",
@@ -316,6 +318,8 @@ const en = {
   paywallSubDefault: "Premium works on your iPhone, iPad and Mac.",
   paywallHeadBudgets: "Your %{count} free budgets are in use",
   paywallSubBudgets: "With Premium you create as many as you like.",
+  paywallHeadNomads: "More than %{count} nomads in one budget",
+  paywallSubNomads: "One nomad with Premium is enough, and everyone can join.",
   paywallHeadExpenses: "This budget is full",
   paywallSubExpenses:
     "It has %{count} expenses, and they all stay. With Premium you keep adding.",
@@ -328,6 +332,7 @@ const en = {
   paywallFree: "Free",
   paywallUnlimited: "Unlimited",
   paywallRowBudgets: "Budgets",
+  paywallRowNomads: "Nomads per budget",
   paywallRowExpenses: "Expenses per budget",
   paywallRowCategories: "Your own categories",
   paywallRowRates: "New exchange rates",
@@ -370,6 +375,7 @@ const en = {
   trialReminderBody:
     "Keep Premium and do nothing, or cancel in your App Store account.",
   freeLimitBudgets: "Your %{count} free budgets are in use",
+  freeLimitNomads: "Free nomads per budget: %{count}",
   freeLimitExpenses: "Free expenses left in this budget: %{count}",
   freeLimitHint: "Premium has no limit",
   paywallGoalQuestion: "What do you want to keep track of?",
@@ -382,7 +388,7 @@ const en = {
   paywallGoalAbroadText: "A budget for every place, and new exchange rates any time.",
   paywallGoalFriends: "Costs with friends",
   paywallGoalFriendsTitle: "A budget for every group",
-  paywallGoalFriendsText: "Split costs in as many budgets as you like.",
+  paywallGoalFriendsText: "As many budgets and nomads as you like.",
   paywallOwnIntro: "%{name} so far",
   paywallOwnExpenses: "expenses",
   paywallOwnDays: "days",
@@ -879,6 +885,8 @@ const de = {
     "In diesem Text steht kein Einladungscode. Füge die ganze Nachricht ein, die du bekommen hast.",
   joinInviteNotFound:
     "Zu dieser Einladung gibt es kein Budget. Bitte um eine neue.",
+  joinFull:
+    "Dieses Budget ist voll. Sobald du oder ein Nomade darin Premium hat, können alle beitreten.",
   joinFailed: "Beitritt nicht möglich. Bitte versuche es erneut.",
   unnamedBudget: "Budget ohne Namen",
   addAnotherBudget: "Weiteres Budget hinzufügen",
@@ -1156,6 +1164,9 @@ const de = {
   paywallSubDefault: "Premium gilt auf iPhone, iPad und Mac.",
   paywallHeadBudgets: "Deine %{count} kostenlosen Budgets sind belegt",
   paywallSubBudgets: "Mit Premium erstellst du so viele, wie du willst.",
+  paywallHeadNomads: "Mehr als %{count} Nomaden in einem Budget",
+  paywallSubNomads:
+    "Ein Nomade mit Premium genügt, dann können alle beitreten.",
   paywallHeadExpenses: "Dieses Budget ist voll",
   paywallSubExpenses:
     "Es hat %{count} Ausgaben, und alle bleiben. Mit Premium machst du einfach weiter.",
@@ -1168,6 +1179,7 @@ const de = {
   paywallFree: "Gratis",
   paywallUnlimited: "Unbegrenzt",
   paywallRowBudgets: "Budgets",
+  paywallRowNomads: "Nomaden pro Budget",
   paywallRowExpenses: "Ausgaben pro Budget",
   paywallRowCategories: "Eigene Kategorien",
   paywallRowRates: "Neue Wechselkurse",
@@ -1210,6 +1222,7 @@ const de = {
   trialReminderBody:
     "Behalte Premium und tu nichts, oder kündige in deinem App-Store-Account.",
   freeLimitBudgets: "Deine %{count} kostenlosen Budgets sind belegt",
+  freeLimitNomads: "Kostenlose Nomaden pro Budget: %{count}",
   freeLimitExpenses: "Noch kostenlose Ausgaben in diesem Budget: %{count}",
   freeLimitHint: "Premium hat kein Limit",
   paywallGoalQuestion: "Was möchtest du im Blick behalten?",
@@ -1222,7 +1235,7 @@ const de = {
   paywallGoalAbroadText: "Ein Budget für jeden Ort und jederzeit neue Wechselkurse.",
   paywallGoalFriends: "Kosten mit Freunden",
   paywallGoalFriendsTitle: "Ein Budget für jede Gruppe",
-  paywallGoalFriendsText: "Teile Kosten in so vielen Budgets, wie du willst.",
+  paywallGoalFriendsText: "So viele Budgets und Nomaden, wie du willst.",
   paywallOwnIntro: "%{name} bisher",
   paywallOwnExpenses: "Ausgaben",
   paywallOwnDays: "Tage",
@@ -1740,6 +1753,8 @@ const fr = {
     "Ce texte ne contient pas de code d'invitation. Collez tout le message reçu.",
   joinInviteNotFound:
     "Aucun budget pour cette invitation. Demandez-en une nouvelle.",
+  joinFull:
+    "Ce budget est complet. Dès que vous ou un nomade du budget avez Premium, tout le monde peut le rejoindre.",
   joinFailed: "Impossible de rejoindre ce budget. Veuillez réessayer.",
   unnamedBudget: "Budget sans nom",
   addAnotherBudget: "Ajouter un autre budget",
@@ -2018,6 +2033,9 @@ const fr = {
   paywallSubDefault: "Premium fonctionne sur iPhone, iPad et Mac.",
   paywallHeadBudgets: "Vos %{count} budgets gratuits sont utilisés",
   paywallSubBudgets: "Avec Premium, vous en créez autant que vous voulez.",
+  paywallHeadNomads: "Plus de %{count} nomades dans un budget",
+  paywallSubNomads:
+    "Un seul nomade avec Premium suffit, et tout le monde peut rejoindre.",
   paywallHeadExpenses: "Ce budget est plein",
   paywallSubExpenses:
     "Il contient %{count} dépenses, et elles restent toutes. Avec Premium, vous continuez.",
@@ -2030,6 +2048,7 @@ const fr = {
   paywallFree: "Gratuit",
   paywallUnlimited: "Illimité",
   paywallRowBudgets: "Budgets",
+  paywallRowNomads: "Nomades par budget",
   paywallRowExpenses: "Dépenses par budget",
   paywallRowCategories: "Vos propres catégories",
   paywallRowRates: "Nouveaux taux de change",
@@ -2072,6 +2091,7 @@ const fr = {
   trialReminderBody:
     "Gardez Premium sans rien faire, ou résiliez dans votre compte App Store.",
   freeLimitBudgets: "Vos %{count} budgets gratuits sont utilisés",
+  freeLimitNomads: "Nomades gratuits par budget : %{count}",
   freeLimitExpenses: "Dépenses gratuites restantes dans ce budget : %{count}",
   freeLimitHint: "Premium est sans limite",
   paywallGoalQuestion: "Que voulez-vous suivre ?",
@@ -2084,7 +2104,7 @@ const fr = {
   paywallGoalAbroadText: "Un budget pour chaque lieu et de nouveaux taux de change à tout moment.",
   paywallGoalFriends: "Des frais entre amis",
   paywallGoalFriendsTitle: "Un budget pour chaque groupe",
-  paywallGoalFriendsText: "Partagez les frais dans autant de budgets que vous voulez.",
+  paywallGoalFriendsText: "Autant de budgets et de nomades que vous voulez.",
   paywallOwnIntro: "%{name} jusqu'ici",
   paywallOwnExpenses: "dépenses",
   paywallOwnDays: "jours",
@@ -2603,6 +2623,8 @@ const ru = {
   joinInviteInvalid:
     "В этом тексте нет кода приглашения. Вставьте всё полученное сообщение.",
   joinInviteNotFound: "По этому приглашению нет бюджета. Попросите новое.",
+  joinFull:
+    "В этом бюджете нет мест. Если Премиум есть у вас или у номада в бюджете, присоединиться могут все.",
   joinFailed: "Не удалось присоединиться к бюджету. Попробуйте ещё раз.",
   unnamedBudget: "Бюджет без названия",
   addAnotherBudget: "Добавить другой бюджет",
@@ -2876,6 +2898,9 @@ const ru = {
   paywallSubDefault: "Премиум работает на iPhone, iPad и Mac.",
   paywallHeadBudgets: "Бесплатные бюджеты использованы: %{count}",
   paywallSubBudgets: "С Премиум создавайте сколько угодно.",
+  paywallHeadNomads: "Больше %{count} номадов в бюджете",
+  paywallSubNomads:
+    "Достаточно одного номада с Премиум, и присоединиться смогут все.",
   paywallHeadExpenses: "Этот бюджет заполнен",
   paywallSubExpenses:
     "Расходов в нём: %{count}, и все они останутся. С Премиум можно добавлять дальше.",
@@ -2888,6 +2913,7 @@ const ru = {
   paywallFree: "Базовый",
   paywallUnlimited: "Без ограничений",
   paywallRowBudgets: "Бюджеты",
+  paywallRowNomads: "Номады в бюджете",
   paywallRowExpenses: "Расходы в бюджете",
   paywallRowCategories: "Свои категории",
   paywallRowRates: "Новые курсы валют",
@@ -2929,6 +2955,7 @@ const ru = {
   trialReminderBody:
     "Оставьте Премиум и ничего не делайте или отмените в аккаунте App Store.",
   freeLimitBudgets: "Бесплатные бюджеты использованы: %{count}",
+  freeLimitNomads: "Бесплатно номадов в бюджете: %{count}",
   freeLimitExpenses: "Осталось бесплатных расходов в этом бюджете: %{count}",
   freeLimitHint: "В Премиум ограничений нет",
   paywallGoalQuestion: "За чем вы хотите следить?",
@@ -2941,7 +2968,7 @@ const ru = {
   paywallGoalAbroadText: "Бюджет для каждого места и новые курсы валют в любой момент.",
   paywallGoalFriends: "Общие расходы с друзьями",
   paywallGoalFriendsTitle: "Бюджет для каждой компании",
-  paywallGoalFriendsText: "Делите расходы в любом количестве бюджетов.",
+  paywallGoalFriendsText: "Сколько угодно бюджетов и номадов.",
   paywallOwnIntro: "%{name}: уже записано",
   paywallOwnExpenses: "расходы",
   paywallOwnDays: "дни",

@@ -8,6 +8,7 @@
 | --- | --- |
 | `settings` | Settings > Become a Premium Nomad |
 | `budget_limit` | New budget with 2 budgets: note on top of the form, and on saving |
+| `nomad_limit` | Inviting into a budget with 4 nomads, and joining one |
 | `expense_limit` | 25 or fewer of the 500 free expenses left: note in the expense form, and on saving |
 | `custom_categories` | New category, edit categories, reorder |
 | `exchange_rate` | Settings > refresh the exchange rate |
@@ -20,12 +21,22 @@
 
 The first that fits:
 
-1. The limit someone ran into (`budget_limit`, `expense_limit`, `custom_categories`, `exchange_rate`).
+1. The limit someone ran into (`budget_limit`, `nomad_limit`, `expense_limit`, `custom_categories`, `exchange_rate`).
 2. "Welcome back" when Premium ended: the date, and how many own categories and budgets are still here.
 3. What they said on the first day that they want to track.
 4. "Every budget, no limits".
 
 Without a limit and with 10 or more expenses in the open budget, their own numbers replace the line under the headline.
+
+## 4 nomads per budget
+
+Without Premium a budget takes `MAX_TRAVELLERS_NONPREMIUM` nomads (`util/nomad-limit.ts`). One nomad with Premium opens it for everyone. Nobody is removed from a budget that already has more.
+
+- **Inviting:** a full budget opens the Premium page instead of the share sheet.
+- **Joining:** the roster is only readable for members, so the app adds the membership, looks, and takes it back when the budget is full. The new nomad's own Premium counts too.
+- **Who has Premium:** each app writes `trips/<tripId>/premiumTravellers/<uid> = true` on its own budgets and removes it after Premium ended (`useSyncPremiumTrips`).
+
+The app applies the limit, not the database: rules cannot count children. Older app versions do not know it.
 
 ## Moments
 

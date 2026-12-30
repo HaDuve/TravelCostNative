@@ -30,7 +30,17 @@ import {
 import { getPeriodBudget, periodProgressApplies } from "../../util/budget-free";
 import BudgetOverviewModal from "./BudgetOverviewModal";
 
-const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
+const ExpensesSummary = ({
+  expenses,
+  periodName: selectorPeriodName,
+  isPickedPeriod = false,
+  style = {},
+}) => {
+  // the total view lists years, so a picked one has a year's budget
+  const periodName =
+    isPickedPeriod && selectorPeriodName === "total"
+      ? "year"
+      : selectorPeriodName;
   const tripCtx = useContext(TripContext);
   const userCtx = useContext(UserContext);
   const expCtx = useContext(ExpensesContext);
@@ -75,7 +85,10 @@ const ExpensesSummary = ({ expenses, periodName, style = {} }) => {
   let periodExpenses: ExpenseData[] = [];
   const expenseSumNum = Number(expensesSum);
 
-  switch (periodName) {
+  switch (isPickedPeriod ? "picked" : periodName) {
+    case "picked":
+      periodExpenses = safeExpenses;
+      break;
     case "day":
       periodExpenses = expCtx.getRecentExpenses(RangeString.day) || [];
       break;
@@ -243,6 +256,8 @@ export default ExpensesSummary;
 ExpensesSummary.propTypes = {
   expenses: PropTypes.array.isRequired,
   periodName: PropTypes.string.isRequired,
+  /** The expenses are of an earlier day, week, month or year picked on the Overview. */
+  isPickedPeriod: PropTypes.bool,
   style: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
 };
 

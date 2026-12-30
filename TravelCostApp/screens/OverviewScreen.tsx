@@ -39,6 +39,12 @@ import { DESKTOP_CONTENT_MAX_WIDTH } from "../util/layout";
 import { OnboardingFlags } from "../types/onboarding";
 import { refreshWithToast } from "../util/refreshWithToast";
 import { getOfflineQueue } from "../util/offline-queue";
+import {
+  currentPeriodStart,
+  expensesOfPeriod,
+  isSamePeriodStart,
+  periodCardLabel,
+} from "../util/period-cards";
 import { AuthContext } from "../store/auth-context";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
@@ -162,6 +168,64 @@ const OverviewScreen = ({ navigation }) => {
   // );
   const { isTablet } = useContext(OrientationContext);
   const layout = useLayoutProfile();
+
+  // Desktop shows the period list and the breakdown side by side: a pressed
+  // card fills the right side. Without a pick it shows the running period.
+  const [pickedPeriod, setPickedPeriod] = useState<{
+    tripid: string;
+    periodName: string;
+    start: Date;
+  } | null>(null);
+  const pickedStart =
+    layout.isDesktop &&
+    pickedPeriod?.tripid === tripid &&
+    pickedPeriod?.periodName === PeriodValue
+      ? pickedPeriod.start
+      : null;
+  const shownStart = pickedStart ?? currentPeriodStart(PeriodValue);
+  const pickPeriod = useCallback(
+    (start: Date) => {
+      setPickedPeriod((current) => {
+        const isRunningPeriod = isSamePeriodStart(
+          start,
+          currentPeriodStart(PeriodValue),
+        );
+        // the total has no card of its own, so a second press goes back to it
+        const isBackToTotal =
+          PeriodValue === "total" &&
+          current?.tripid === tripid &&
+          current.periodName === PeriodValue &&
+          isSamePeriodStart(start, current.start);
+        return isRunningPeriod || isBackToTotal
+          ? null
+          : { tripid, periodName: PeriodValue, start };
+      });
+    },
+    [PeriodValue, tripid],
+  );
+  const shownExpenses = useMemo(
+    () =>
+      pickedStart
+        ? expensesOfPeriod(expensesCtx, PeriodValue, pickedStart)
+        : recentExpenses,
+    [PeriodValue, expensesCtx.expenses, pickedStart, recentExpenses],
+  );
+  // the selector must not say "Today" above another day's sum
+  const pickedItems = useMemo(
+    () =>
+      items.map((item) =>
+        item.value === "day" ? { ...item, label: i18n.t("day") } : item,
+      ),
+    [items],
+  );
+  // same rule as the sums on the cards
+  const breakdownExpenses = useMemo(
+    () =>
+      settings.hideSpecialExpenses
+        ? shownExpenses.filter((expense) => !expense.isSpecialExpense)
+        : shownExpenses,
+    [settings.hideSpecialExpenses, shownExpenses],
+  );
   const compactFab = layout.breakpoint === "wide";
   const refreshControl = (
     <RefreshControl
@@ -185,7 +249,7 @@ const OverviewScreen = ({ navigation }) => {
         <TripPeriodChrome
           tripLabel={`${truncateString(tripCtx.tripName, dynamicScale(23, false, 0.5))} - ${dateTimeString}${offlineString}`}
           periodValue={PeriodValue}
-          periodItems={items}
+          periodItems={pickedStart ? pickedItems : items}
           periodOpen={open}
           onPeriodOpenChange={(nextOpen) => {
             requestAnimationFrame(() => {
@@ -212,23 +276,38 @@ const OverviewScreen = ({ navigation }) => {
               period: item?.value,
             });
           }}
-          expenses={recentExpenses}
+          expenses={shownExpenses}
+          isPickedPeriod={!!pickedStart}
           summaryStyle={styles.customSummaryStyle}
         />
 
         {layout.isDesktop ? (
           <View testID="overview-desktop-columns" style={styles.columns}>
-            {(["graph", "breakdown"] as const).map((view) => (
-              <PaneFrame key={view} style={styles.column}>
-                <MemoizedExpensesOverview
-                  navigation={navigation}
-                  expenses={recentExpenses}
-                  periodName={PeriodValue}
-                  refreshControl={refreshControl}
-                  view={view}
-                />
-              </PaneFrame>
-            ))}
+            <PaneFrame style={styles.column}>
+              <MemoizedExpensesOverview
+                navigation={navigation}
+                expenses={recentExpenses}
+                periodName={PeriodValue}
+                refreshControl={refreshControl}
+                view="graph"
+                selectedPeriodStart={shownStart}
+                onSelectPeriod={pickPeriod}
+              />
+            </PaneFrame>
+            <PaneFrame style={styles.column}>
+              <MemoizedExpensesOverview
+                navigation={navigation}
+                expenses={breakdownExpenses}
+                periodName={PeriodValue}
+                refreshControl={refreshControl}
+                view="breakdown"
+                periodLabel={
+                  shownStart
+                    ? periodCardLabel(PeriodValue, shownStart)
+                    : i18n.t("totalLabel")
+                }
+              />
+            </PaneFrame>
           </View>
         ) : (
           <View style={{ flex: 1 }}>

@@ -5,16 +5,17 @@ import React, { useContext, useMemo } from "react";
 import { ExpensesContext } from "../../../store/expenses-context";
 import {
   getDateMinusDays,
-  getPreviousMondayDate,
   toDayMonthString,
-  toDayMonthString2,
   toMonthString,
 } from "../../../util/date";
+import {
+  expensesOfPeriod,
+  isSamePeriodStart,
+  periodCardLabel,
+} from "../../../util/period-cards";
 import { formatExpenseWithCurrency } from "../../../util/string";
 import { GlobalStyles } from "../../../constants/styles";
 import ExpenseChart from "../../ExpensesOverview/ExpenseChart";
-
-import { i18n } from "../../../i18n/i18n";
 
 import Animated, { FadeInRight, FadeOutLeft } from "react-native-reanimated";
 import PropTypes from "prop-types";
@@ -38,6 +39,8 @@ const ExpenseGraph = ({
   tripCtx,
   navigation,
   refreshControl,
+  selectedPeriodStart = null as Date | null,
+  onSelectPeriod = undefined as ((start: Date) => void) | undefined,
 }) => {
   const { isPortrait } = useContext(OrientationContext);
   const layout = useLayoutProfile();
@@ -57,7 +60,6 @@ const ExpenseGraph = ({
         xAxis: "",
         yAxis: "",
         budget: 0,
-        renderItem: () => null,
       };
     }
 
@@ -72,8 +74,6 @@ const ExpenseGraph = ({
     let xAxis = "";
     let yAxis = "";
     let budget = 0;
-    let renderItem: (itemData: { item: any }) => JSX.Element | null = () =>
-      null;
 
     switch (periodName) {
       case "day":
@@ -93,94 +93,6 @@ const ExpenseGraph = ({
           const obj = { day, expensesSum, dailyBudget, label };
           listExpenseSumBudgets.push(obj);
         }
-        renderItem = ({ item }) => {
-          let dayString = "";
-          if (
-            (item.day instanceof Date
-              ? item.day.toDateString()
-              : item.day.toString()) ===
-            (() => {
-              const date = getDateMinusDays(today, 1);
-              return date instanceof Date
-                ? date.toDateString()
-                : date.toJSDate().toDateString();
-            })()
-          ) {
-            dayString = i18n.t("yesterday");
-          } else if (
-            (item.day instanceof Date
-              ? item.day.toDateString()
-              : item.day.toString()) === new Date().toDateString()
-          ) {
-            dayString = i18n.t("today");
-          } else {
-            dayString = toDayMonthString(item.day);
-          }
-          const titleStringFilteredPieCharts = `${dayString} - ${formatExpenseWithCurrency(
-            item.expensesSum,
-            tripCurrency
-          )}`;
-          const debt = item.expensesSum > item.dailyBudget;
-          const colorCoding = !debt ? styles.green : styles.red;
-          const emptyValue = item.expensesSum === 0;
-          const expenseString = emptyValue
-            ? ""
-            : formatExpenseWithCurrency(item.expensesSum, tripCurrency);
-          return (
-            <Pressable
-              style={({ pressed }) => [
-                styles.categoryCard,
-                tabletCards?.periodCard,
-                pressed && GlobalStyles.pressedWithShadow,
-              ]}
-              onLongPress={() => {
-                Haptics.notificationAsync(
-                  Haptics.NotificationFeedbackType.Success
-                );
-                const filteredExpenses = expenseCtx
-                  .getSpecificDayExpenses(new Date(item.day))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-
-                navigation.navigate("FilteredExpenses", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: dayString,
-                });
-              }}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                const filteredExpenses = expenseCtx
-                  .getSpecificDayExpenses(new Date(item.day))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-                navigation.navigate("FilteredPieCharts", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: titleStringFilteredPieCharts,
-                });
-              }}
-            >
-              <Animated.View
-                entering={FadeInRight}
-                exiting={FadeOutLeft}
-                style={[styles.itemContainer, tabletCards?.periodCardContent]}
-              >
-                <Text style={styles.text1}>{dayString}</Text>
-                <Text style={[styles.text1, colorCoding]}>
-                  {expenseString}
-                  {emptyValue ? "-" : ""}
-                </Text>
-              </Animated.View>
-            </Pressable>
-          );
-        };
         break;
       case "week":
         xAxis = "firstDay";
@@ -201,99 +113,6 @@ const ExpenseGraph = ({
           const obj = { firstDay, lastDay, expensesSum, weeklyBudget, label };
           listExpenseSumBudgets.push(obj);
         }
-        renderItem = ({ item }) => {
-          let weekString = "";
-          if (
-            (item.firstDay instanceof Date
-              ? item.firstDay.toDateString()
-              : item.firstDay.toString()) ===
-            (() => {
-              const date = getPreviousMondayDate(getDateMinusDays(today, 7));
-              return date instanceof Date
-                ? date.toDateString()
-                : date.toJSDate().toDateString();
-            })()
-          ) {
-            weekString = i18n.t("lastWeek");
-          } else if (
-            (item.firstDay instanceof Date
-              ? item.firstDay.toDateString()
-              : item.firstDay.toString()) ===
-            (() => {
-              const date = getPreviousMondayDate(new Date());
-              return date instanceof Date
-                ? date.toDateString()
-                : date.toJSDate().toDateString();
-            })()
-          ) {
-            weekString = i18n.t("thisWeek");
-          } else {
-            weekString = toDayMonthString2(item.firstDay, item.lastDay);
-          }
-          const titleStringFilteredPieCharts = `${weekString} - ${formatExpenseWithCurrency(
-            item.expensesSum,
-            tripCurrency
-          )}`;
-          const debt = item.expensesSum > item.weeklyBudget;
-          const colorCoding = !debt ? styles.green : styles.red;
-          const emptyValue = item.expensesSum === 0;
-          const expenseString = emptyValue
-            ? ""
-            : formatExpenseWithCurrency(item.expensesSum, tripCurrency);
-          return (
-            <Pressable
-              style={({ pressed }) => [
-                styles.categoryCard,
-                tabletCards?.periodCard,
-                pressed && GlobalStyles.pressedWithShadow,
-              ]}
-              onLongPress={() => {
-                Haptics.notificationAsync(
-                  Haptics.NotificationFeedbackType.Success
-                );
-                const filteredExpenses = expenseCtx
-                  .getSpecificWeekExpenses(new Date(item.firstDay))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-                navigation.navigate("FilteredExpenses", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: weekString,
-                });
-              }}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                const filteredExpenses = expenseCtx
-                  .getSpecificWeekExpenses(new Date(item.firstDay))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-                navigation.navigate("FilteredPieCharts", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: titleStringFilteredPieCharts,
-                });
-              }}
-            >
-              <Animated.View
-                entering={FadeInRight}
-                exiting={FadeOutLeft}
-                style={[styles.itemContainer, tabletCards?.periodCardContent]}
-              >
-                <Text style={styles.text1}>{weekString}</Text>
-                <Text style={[styles.text1, colorCoding]}>
-                  {expenseString}
-                  {emptyValue ? "-" : ""}
-                </Text>
-              </Animated.View>
-            </Pressable>
-          );
-        };
         break;
       case "month":
         xAxis = "firstDay";
@@ -314,76 +133,6 @@ const ExpenseGraph = ({
           const obj = { firstDay, lastDay, expensesSum, monthlyBudget, label };
           listExpenseSumBudgets.push(obj);
         }
-        renderItem = ({ item }) => {
-          const month = toMonthString(item.firstDay);
-          const titleStringFilteredPieCharts = `${month} - ${formatExpenseWithCurrency(
-            item.expensesSum,
-            tripCurrency
-          )}`;
-          const debt = item.expensesSum > item.monthlyBudget;
-          const colorCoding = !debt ? styles.green : styles.red;
-
-          const emptyValue = item.expensesSum === 0;
-          const expenseString = emptyValue
-            ? ""
-            : formatExpenseWithCurrency(item.expensesSum, tripCurrency);
-
-          return (
-            <Pressable
-              style={({ pressed }) => [
-                styles.categoryCard,
-                tabletCards?.periodCard,
-                pressed && GlobalStyles.pressedWithShadow,
-              ]}
-              onLongPress={() => {
-                Haptics.notificationAsync(
-                  Haptics.NotificationFeedbackType.Success
-                );
-                const filteredExpenses = expenseCtx
-                  .getSpecificMonthExpenses(new Date(item.firstDay))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-                navigation.navigate("FilteredExpenses", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: month,
-                });
-              }}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                const filteredExpenses = expenseCtx
-                  .getSpecificMonthExpenses(new Date(item.firstDay))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-                navigation.navigate("FilteredPieCharts", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: titleStringFilteredPieCharts,
-                });
-              }}
-            >
-              <Animated.View
-                entering={FadeInRight}
-                exiting={FadeOutLeft}
-                style={[styles.itemContainer, tabletCards?.periodCardContent]}
-              >
-                <Text style={styles.text1}>
-                  {month} {item.firstDay.getFullYear()}
-                </Text>
-                <Text style={[styles.text1, colorCoding]}>
-                  {expenseString}
-                  {emptyValue ? "-" : ""}
-                </Text>
-              </Animated.View>
-            </Pressable>
-          );
-        };
         break;
 
       case "total":
@@ -406,89 +155,19 @@ const ExpenseGraph = ({
           const obj = { firstDay, lastDay, expensesSum, yearlyBudget, label };
           listExpenseSumBudgets.push(obj);
         }
-        renderItem = ({ item }) => {
-          const yearString = item.firstDay.getFullYear();
-          const titleStringFilteredPieCharts = `${yearString} - ${formatExpenseWithCurrency(
-            item.expensesSum,
-            tripCurrency
-          )}`;
-          const debt = item.expensesSum > item.yearlyBudget;
-          const colorCoding = !debt ? styles.green : styles.red;
-
-          const emptyValue = item.expensesSum === 0;
-          const expenseString = emptyValue
-            ? ""
-            : formatExpenseWithCurrency(item.expensesSum, tripCurrency);
-
-          return (
-            <Pressable
-              style={({ pressed }) => [
-                styles.categoryCard,
-                tabletCards?.periodCard,
-                pressed && GlobalStyles.pressedWithShadow,
-              ]}
-              onLongPress={() => {
-                Haptics.notificationAsync(
-                  Haptics.NotificationFeedbackType.Success
-                );
-                const filteredExpenses = expenseCtx
-                  .getSpecificYearExpenses(new Date(item.firstDay))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-                navigation.navigate("FilteredExpenses", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: yearString,
-                });
-              }}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                const filteredExpenses = expenseCtx
-                  .getSpecificYearExpenses(new Date(item.firstDay))
-                  .filter(
-                    (item) =>
-                      !item.isSpecialExpense ||
-                      (item.isSpecialExpense && !hideSpecial)
-                  );
-                // if (!filteredExpenses || filteredExpenses?.length === 0) return;
-                navigation.navigate("FilteredPieCharts", {
-                  expenses: toExpenseNavigationDtos(filteredExpenses),
-                  dayString: titleStringFilteredPieCharts,
-                });
-              }}
-            >
-              <Animated.View
-                entering={FadeInRight}
-                exiting={FadeOutLeft}
-                style={[styles.itemContainer, tabletCards?.periodCardContent]}
-              >
-                <Text style={styles.text1}>{yearString}</Text>
-                <Text style={[styles.text1, colorCoding]}>
-                  {expenseString}
-                  {emptyValue ? "-" : ""}
-                </Text>
-              </Animated.View>
-            </Pressable>
-          );
-        };
         break;
       default:
         break;
     }
 
-    return { listExpenseSumBudgets, xAxis, yAxis, budget, renderItem };
+    return { listExpenseSumBudgets, xAxis, yAxis, budget };
   }, [
     dailyBudget,
     expenseCtx,
     hideSpecial,
     longerPeriodNum,
-    navigation,
     periodName,
     startingPoint,
-    tabletCards,
     totalBudget,
     tripCurrency,
   ]);
@@ -497,8 +176,76 @@ const ExpenseGraph = ({
     return <></>;
   }
 
-  const { listExpenseSumBudgets, xAxis, yAxis, budget, renderItem } =
-    graphConfig;
+  const { listExpenseSumBudgets, xAxis, yAxis, budget } = graphConfig;
+
+  const renderItem = ({ item }) => {
+    const start = new Date(item[xAxis]);
+    const label = periodCardLabel(periodName, start);
+    // the opened screen has one line for the title and the sum
+    const shortLabel = periodName === "month" ? toMonthString(start) : label;
+    const sum = item.expensesSum;
+    const isSelected =
+      !!onSelectPeriod && isSamePeriodStart(start, selectedPeriodStart);
+    const visibleExpenses = () =>
+      toExpenseNavigationDtos(
+        expensesOfPeriod(expenseCtx, periodName, start).filter(
+          (expense) => !(hideSpecial && expense.isSpecialExpense)
+        )
+      );
+
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={onSelectPeriod && { selected: isSelected }}
+        style={({ pressed }) => [
+          styles.categoryCard,
+          tabletCards?.periodCard,
+          isSelected && styles.selectedCard,
+          pressed && GlobalStyles.pressedWithShadow,
+        ]}
+        onLongPress={() => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          navigation.navigate("FilteredExpenses", {
+            expenses: visibleExpenses(),
+            dayString: shortLabel,
+          });
+        }}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          if (onSelectPeriod) {
+            onSelectPeriod(start);
+            return;
+          }
+          navigation.navigate("FilteredPieCharts", {
+            expenses: visibleExpenses(),
+            dayString: `${shortLabel} - ${formatExpenseWithCurrency(
+              sum,
+              tripCurrency
+            )}`,
+          });
+        }}
+      >
+        <Animated.View
+          entering={FadeInRight}
+          exiting={FadeOutLeft}
+          style={[styles.itemContainer, tabletCards?.periodCardContent]}
+        >
+          <Text style={[styles.text1, isSelected && styles.selectedText]}>
+            {label}
+          </Text>
+          <Text
+            style={[
+              styles.text1,
+              isSelected && styles.selectedText,
+              sum > budget ? styles.red : styles.green,
+            ]}
+          >
+            {sum === 0 ? "-" : formatExpenseWithCurrency(sum, tripCurrency)}
+          </Text>
+        </Animated.View>
+      </Pressable>
+    );
+  };
 
   return (
     <Animated.View
@@ -583,6 +330,9 @@ ExpenseGraph.propTypes = {
   startingPoint: PropTypes.number,
   setStartingPoint: PropTypes.func,
   refreshControl: PropTypes.element,
+  selectedPeriodStart: PropTypes.instanceOf(Date),
+  /** Set when the screen shows the picked period itself. Without it, a card opens the period. */
+  onSelectPeriod: PropTypes.func,
 };
 
 const styles = StyleSheet.create({
@@ -619,6 +369,12 @@ const styles = StyleSheet.create({
     ...shadowRegressionStyles.expenseGraphCategoryCard,
   },
 
+  selectedCard: {
+    borderColor: GlobalStyles.colors.primary500,
+  },
+  selectedText: {
+    fontWeight: "600",
+  },
   itemContainer: {
     paddingVertical: dynamicScale(4, true),
     paddingHorizontal: dynamicScale(24),

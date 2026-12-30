@@ -13,6 +13,7 @@ __Newest Changes:
 - Exchange rates refresh every 48 hours again
 - Deleting your account now signs you out
 - Restore purchases says what it found
+- Fixed switches that stuck out of their row on iPhone, iPad and Mac
 - New expenses show up on all your devices, not only the first one
 - Fixed leaving a shared budget on a bad connection: it stays for everyone else
 - A bad connection no longer empties the list or signs you out

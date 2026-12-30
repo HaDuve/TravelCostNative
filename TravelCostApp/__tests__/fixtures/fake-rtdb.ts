@@ -11,6 +11,16 @@ function cmp(a: unknown, b: unknown) {
   return 0;
 }
 
+/** Replaces `{ ".sv": "timestamp" }` with the time, as the real database does. */
+function resolveServerValues(value: any, now = Date.now()): any {
+  if (!value || typeof value !== "object" || value instanceof Date) return value;
+  if (value[".sv"] === "timestamp") return now;
+  if (Array.isArray(value)) return value.map((v) => resolveServerValues(v, now));
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [k, resolveServerValues(v, now)])
+  );
+}
+
 export function createFakeRtdb(root: any) {
   const meter: Meter = { bytes: 0, calls: 0, byKind: {} };
   const parse = (url: string) => {
@@ -19,7 +29,8 @@ export function createFakeRtdb(root: any) {
     return { path, q: u.searchParams };
   };
   const get = (path: string[]) => path.reduce((n: any, k) => (n == null ? undefined : n[k]), root);
-  const set = (path: string[], v: any) => {
+  const set = (path: string[], value: any) => {
+    const v = resolveServerValues(value);
     let n = root;
     for (const k of path.slice(0, -1)) n = n[k] ??= {};
     if (v === null) delete n[path[path.length - 1]];

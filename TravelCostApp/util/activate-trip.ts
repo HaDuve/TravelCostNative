@@ -4,6 +4,7 @@ import type { Traveller } from "./traveler";
 import { ACTIVE_TRIP_ID_KEY } from "./active-trip-id";
 import { hydrateTrip } from "./hydrate-trip";
 import { normalizeTravellers } from "./normalize-travellers";
+import { isAuthFailureError } from "./auth-failure";
 import safeLogError from "./error";
 
 export type ActivateTripDeps = {
@@ -35,6 +36,27 @@ export type ActivateTripDeps = {
   setFreshlyCreatedTo: (value: boolean) => void | Promise<unknown>;
 };
 
+export class TripNotFoundError extends Error {
+  constructor(tripid: string) {
+    super(`activateTrip: trip not found (${tripid})`);
+    this.name = "TripNotFoundError";
+  }
+}
+
+/**
+ * After a failed activation at app start: whether to go on with the trip saved
+ * on this device. A dropped request is no reason to sign the User out.
+ */
+export function canStartFromSavedTrip(
+  error: unknown,
+  savedTrip: TripData | null,
+  tripid: string
+): boolean {
+  if (isAuthFailureError(error)) return false;
+  if ((error as Error)?.name === "TripNotFoundError") return false;
+  return !!savedTrip && (savedTrip.tripid ?? tripid) === tripid;
+}
+
 /**
  * Owns the full Active trip transition: persist authoritative id, mirror to
  * server + TripContext, hydrate, load Traveller roster, replace expenses.
@@ -53,7 +75,7 @@ export async function activateTrip(
 
   const rawTrip = deps.tripData ?? (await deps.fetchTrip(tripid));
   if (!rawTrip) {
-    throw new Error("activateTrip: trip not found");
+    throw new TripNotFoundError(tripid);
   }
 
   const [rosterRaw, expenses] = await Promise.all([

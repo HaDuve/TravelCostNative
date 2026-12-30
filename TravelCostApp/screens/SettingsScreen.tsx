@@ -34,6 +34,7 @@ import { NetworkContext } from "../store/network-context";
 import safeLogError from "../util/error";
 import { canOpenURL } from "expo-linking";
 import DevContent from "../components/Settings/DevContent";
+import SyncAllDataRow from "../components/Settings/SyncAllDataRow";
 import SettingsUpdateInfoFooter from "../components/Settings/SettingsUpdateInfoFooter";
 import CurrencyExchangeInfo from "../components/UI/CurrencyExchangeInfo";
 import { dynamicScale } from "../util/scalingUtil";
@@ -212,6 +213,7 @@ const SettingsScreen = ({ navigation }) => {
           }
         }}
       />
+      <SyncAllDataRow style={styles.settingsButton} />
       <CurrencyExchangeInfo />
       {!isRestoringPurchases && (
         <TouchableOpacity onPress={() => restorePurchases()}>

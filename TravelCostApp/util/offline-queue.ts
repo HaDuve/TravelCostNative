@@ -542,7 +542,13 @@ export async function sendOfflineQueue(
     setMMKVObject(MMKV_KEYS.OFFLINE_QUEUE, remainingItems);
     Toast.hide();
     if (processedItems?.length > 0) {
-      await touchAllTravelers(tripid, true);
+      try {
+        await touchAllTravelers(tripid, true);
+      } catch (error) {
+        // The changes are sent. Throwing here would leave the mutex set, and
+        // this device would neither send nor download until a restart.
+        safeLogError(error);
+      }
       Toast.show({
         type: "success",
         text1: i18n.t("toastSyncFinished1"),

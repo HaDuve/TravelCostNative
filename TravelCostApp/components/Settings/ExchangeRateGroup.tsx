@@ -10,6 +10,7 @@ import { getMMKVString, MMKV_KEYS } from "../../store/mmkv";
 import { TripContext } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
 import { openPaywall } from "../../util/paywall";
+import { savePremiumMoments } from "../../util/premium-moments";
 import { getRate } from "../../util/currencyExchange";
 import { toDateTimeLabel } from "../../util/dateTime";
 import { exchangeRateLine } from "../../util/exchange-rate-line";
@@ -83,7 +84,9 @@ const ExchangeRateGroup = () => {
     if (next.rate !== NO_RATE) setShown(next);
     if (!isNew) {
       setMessage({ text: i18n.t("settingsRateFailed"), isError: true });
+      return;
     }
+    savePremiumMoments({ hasNewRate: true });
   };
 
   return (

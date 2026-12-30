@@ -26,6 +26,8 @@ import { fetchTravelerIsTouched } from "../util/http";
 import { StyleSheet, View, RefreshControl } from "react-native";
 import { GlobalStyles } from "../constants/styles";
 import AddExpenseButton from "../components/ManageExpense/AddExpenseButton";
+import FirstDayGoal from "../components/Premium/FirstDayGoal";
+import TrialStep from "../components/Premium/TrialStep";
 import NamingBanner from "../components/UI/NamingBanner";
 import { DateTime } from "luxon";
 
@@ -52,6 +54,9 @@ import { OrientationContext } from "../store/orientation-context";
 import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
 import { useFirstExpensesOffer } from "../hooks/useFirstExpensesOffer";
 import { useLayoutProfile } from "../store/layout-context";
+import { openPaywall } from "../util/paywall";
+import { useSyncPremiumTrips } from "../util/nomad-limit";
+import { premiumMoments } from "../util/premium-moments";
 import { refreshWithToast } from "../util/refreshWithToast";
 import {
   dismissNamingBanner,
@@ -249,6 +254,20 @@ function RecentExpenses({ navigation }) {
     expenseCount: tripExpenseCount,
   });
 
+  useSyncPremiumTrips();
+
+  // Only for someone new: their first budget, still empty.
+  const [isGoalAsked, setIsGoalAsked] = useState(
+    () => premiumMoments().isGoalAsked === true,
+  );
+  const showGoalQuestion =
+    !isGoalAsked &&
+    !userCtx.isPremium &&
+    isOnline &&
+    loadedOnce &&
+    tripExpenseCount === 0 &&
+    (userCtx.tripHistory?.length ?? 0) <= 1;
+
   const handleNameIt = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     navigation.navigate("ManageTrip", {
@@ -432,10 +451,25 @@ function RecentExpenses({ navigation }) {
           }}
           expenses={recentExpenses}
         />
-        {showNamingBanner && (
-          <NamingBanner onNameIt={handleNameIt} onLater={handleNamingLater} />
+        <TrialStep navigation={navigation} />
+        {showGoalQuestion ? (
+          <FirstDayGoal
+            onAnswer={(goal) => {
+              setIsGoalAsked(true);
+              if (goal) openPaywall(navigation, "first_day");
+            }}
+          />
+        ) : (
+          <>
+            {showNamingBanner && (
+              <NamingBanner
+                onNameIt={handleNameIt}
+                onLater={handleNamingLater}
+              />
+            )}
+            {ExpensesOutputJSX}
+          </>
         )}
-        {ExpensesOutputJSX}
       </ContentFrame>
 
       {showSideColumn && (

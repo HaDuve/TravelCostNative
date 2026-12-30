@@ -264,7 +264,34 @@ describe("CategoryPickScreen", () => {
     );
   });
 
+  const WITHOUT_PREMIUM = {
+    user: {
+      isPremium: false,
+      checkPremium: jest.fn(async () => false),
+      loadCatListFromAsyncInCtx: jest.fn(async () => {}),
+    },
+  };
+
+  it("gives the first own category away and says so on the tile", async () => {
+    const { screen, navigation } = renderScreen(
+      { expenseId: "e1" },
+      { navigate: jest.fn(), goBack: jest.fn() },
+      WITHOUT_PREMIUM
+    );
+    expect(await screen.findByText("1 free")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("category-pick-tile-newCat"));
+    await waitFor(() =>
+      expect(navigation.navigate.mock.calls).toEqual([
+        ["CategoryEditor", { pickAfterSave: true, expenseId: "e1" }],
+      ])
+    );
+  });
+
   it("opens the Premium page right away for a new category without Premium, and goes on from there", async () => {
+    const own = { cat: "Surf", icon: "water-outline", catString: "Surf" };
+    mockGetCached.mockReturnValue([...cachedCategories, own]);
+    mockReadCategoryList.mockResolvedValue([...cachedCategories, own]);
     const { screen, navigation } = renderScreen(
       { expenseId: "e1" },
       { navigate: jest.fn(), goBack: jest.fn() },
@@ -277,6 +304,7 @@ describe("CategoryPickScreen", () => {
       }
     );
 
+    expect(screen.queryByText("1 free")).toBeNull();
     fireEvent.press(await screen.findByTestId("category-pick-tile-newCat"));
 
     await waitFor(() =>

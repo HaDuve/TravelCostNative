@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext } from "react";
 import {
   Alert,
   ScrollView,
@@ -13,14 +13,18 @@ import PropTypes from "prop-types";
 
 import { GlobalStyles } from "../../constants/styles";
 import { i18n } from "../../i18n/i18n";
+import { TripContext } from "../../store/trip-context";
 import safeLogError from "../../util/error";
 import { layoutFor } from "../../util/layout";
+import { isRosterFull, needsPremiumToGrow } from "../../util/nomad-limit";
+import { openPaywall } from "../../util/paywall";
+import type { Traveller } from "../../util/traveler";
 import { INVITE_APP_STORE_URL } from "../../util/trip-invite";
 import ActionRow from "../UI/ActionRow";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
 
 /** Opens the share sheet with an invite that the Join screen can read. */
-export async function onShare(tripid: string) {
+async function onShare(tripid: string) {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   try {
     await Share.share({
@@ -35,8 +39,26 @@ export async function onShare(tripid: string) {
   }
 }
 
+/** Shares the invite, or opens the Premium page when the Trip is full. */
+export async function inviteNomads(
+  navigation: { navigate: (screen: string, params?: object) => void },
+  tripid: string,
+  travellers?: Traveller[] | null,
+) {
+  try {
+    if (isRosterFull(travellers) && (await needsPremiumToGrow(tripid))) {
+      openPaywall(navigation, "nomad_limit");
+      return;
+    }
+  } catch {
+    // Without an answer the invite goes out: joining checks again.
+  }
+  await onShare(tripid);
+}
+
 const ShareTripButton = ({ route, navigation }) => {
   const shareId = route.params?.tripId;
+  const { travellers } = useContext(TripContext);
   const layout = layoutFor(useWindowDimensions());
 
   return (
@@ -67,7 +89,7 @@ const ShareTripButton = ({ route, navigation }) => {
           label={i18n.t("shareTripSend")}
           icon="share-outline"
           showChevron={false}
-          onPress={() => void onShare(shareId)}
+          onPress={() => void inviteNomads(navigation, shareId, travellers)}
         />
       </ScrollView>
     </View>

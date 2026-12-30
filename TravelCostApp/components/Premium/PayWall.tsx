@@ -1,4 +1,10 @@
-import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -14,17 +20,19 @@ import PropTypes from "prop-types";
 import type { DateTime } from "luxon";
 import * as Haptics from "expo-haptics";
 import Purchases, { type CustomerInfo } from "react-native-purchases";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   CACHE_NUM_HOURS,
   MAX_EXPENSES_PERTRIP_NONPREMIUM,
+  MAX_TRAVELLERS_NONPREMIUM,
   MAX_TRIPS_NONPREMIUM,
 } from "../../confAppConstants";
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from "../../constants/links";
 import { GlobalStyles } from "../../constants/styles";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
+import { ExpensesContext } from "../../store/expenses-context";
+import { TripContext } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
 import safeLogError from "../../util/error";
 import { MODAL_MAX_WIDTH } from "../../util/modal-frame-layout";
@@ -37,17 +45,28 @@ import {
   type Plan,
   type PlanKind,
 } from "../../util/paywall";
+import {
+  ownNumbers,
+  premiumEndedOn,
+  premiumMoments,
+  savePremiumMoments,
+  useCustomerInfo,
+} from "../../util/premium-moments";
 import { syncTrialReminder, trialEnd } from "../../util/trial-reminder";
 import { VexoEvents } from "../../util/vexo-constants";
 import { trackEvent } from "../../util/vexo-tracking";
 import ActionRow from "../UI/ActionRow";
 import BackgroundGradient from "../UI/BackgroundGradient";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
+import CloseQuestion, { type SuggestedPlan } from "./CloseQuestion";
+import OwnNumbers from "./OwnNumbers";
 import PaywallButton from "./PaywallButton";
+import PaywallFooter from "./PaywallFooter";
 import PlanCard, { planPriceText } from "./PlanCard";
 import PremiumComparison from "./PremiumComparison";
 import PremiumWelcome from "./PremiumWelcome";
 import TrialTimeline from "./TrialTimeline";
+import WelcomeBack from "./WelcomeBack";
 
 /** A phone on its side, or an iPhone SE of the first generation. */
 const LOW_WINDOW_HEIGHT = 600;
@@ -58,13 +77,31 @@ const PURCHASE_EVENTS = {
   lifetime: VexoEvents.PACKAGE_LIFETIME_PURCHASED,
 } as const;
 
+const GOAL_KEYS = {
+  everyday: {
+    title: "paywallGoalEverydayTitle",
+    text: "paywallGoalEverydayText",
+  },
+  abroad: { title: "paywallGoalAbroadTitle", text: "paywallGoalAbroadText" },
+  friends: { title: "paywallGoalFriendsTitle", text: "paywallGoalFriendsText" },
+} as const;
+
+type Pitch = { title: string; text: string };
+
 /** Someone who ran into a limit reads about that limit first. */
-function pitchFor(source: PaywallSource): { title: string; text: string } {
+function limitPitch(source: PaywallSource): Pitch | null {
   switch (source) {
     case "budget_limit":
       return {
         title: i18n.t("paywallHeadBudgets", { count: MAX_TRIPS_NONPREMIUM }),
         text: i18n.t("paywallSubBudgets"),
+      };
+    case "nomad_limit":
+      return {
+        title: i18n.t("paywallHeadNomads", {
+          count: MAX_TRAVELLERS_NONPREMIUM,
+        }),
+        text: i18n.t("paywallSubNomads"),
       };
     case "expense_limit":
       return {
@@ -84,11 +121,22 @@ function pitchFor(source: PaywallSource): { title: string; text: string } {
         text: i18n.t("paywallSubRates", { hours: CACHE_NUM_HOURS }),
       };
     default:
-      return {
+      return null;
+  }
+}
+
+/** For everyone else, what they said on the first day that they want to track. */
+function goalPitch(): Pitch {
+  const { goal } = premiumMoments();
+  return goal
+    ? {
+        title: i18n.t(GOAL_KEYS[goal].title),
+        text: i18n.t(GOAL_KEYS[goal].text),
+      }
+    : {
         title: i18n.t("paywallHeadDefault"),
         text: i18n.t("paywallSubDefault"),
       };
-  }
 }
 
 type Message = { text: string; isError?: boolean };
@@ -97,7 +145,6 @@ type Welcome = { trialEnd: DateTime | null; reminder: DateTime | null };
 const PaywallScreen = ({ navigation, route }) => {
   const { source = "settings", next }: PaywallParams = route?.params ?? {};
   const layout = useLayoutProfile();
-  const insets = useSafeAreaInsets();
   // Without room for a tall footer, the links scroll with the plans.
   const isLow = useWindowDimensions().height < LOW_WINDOW_HEIGHT;
   const { checkPremium } = useContext(UserContext);
@@ -107,6 +154,12 @@ const PaywallScreen = ({ navigation, route }) => {
   const [busy, setBusy] = useState<"buying" | "restoring" | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [welcome, setWelcome] = useState<Welcome | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
+  // The plan that answers why someone was about to close the page.
+  const [suggested, setSuggested] = useState<SuggestedPlan | null>(null);
+  const customerInfo = useCustomerInfo();
+  const { expenses } = useContext(ExpensesContext);
+  const { tripName } = useContext(TripContext);
   // State is too late for a second tap in the same frame.
   const isBusyRef = useRef(false);
 
@@ -150,7 +203,7 @@ const PaywallScreen = ({ navigation, route }) => {
   /** Runs one purchase or restore at a time. */
   const runExclusively = async (
     kind: "buying" | "restoring",
-    action: () => Promise<void>
+    action: () => Promise<void>,
   ) => {
     if (isBusyRef.current) return;
     isBusyRef.current = true;
@@ -220,10 +273,26 @@ const PaywallScreen = ({ navigation, route }) => {
       }
     });
 
-  const close = () => {
-    if (isBusyRef.current) return;
+  const leave = () => {
     if (!welcome) trackEvent(VexoEvents.PAYWALL_BACK_PRESSED, { source });
     navigation.goBack();
+  };
+
+  const close = () => {
+    if (isBusyRef.current) return;
+    const mayAsk =
+      Array.isArray(plans) &&
+      !welcome &&
+      // One question is enough for the first day.
+      source !== "first_day" &&
+      !premiumMoments().isCloseAsked;
+    if (!mayAsk) {
+      leave();
+      return;
+    }
+    savePremiumMoments({ isCloseAsked: true });
+    setMessage(null);
+    setIsAsking(true);
   };
 
   const goOn = () => {
@@ -246,7 +315,10 @@ const PaywallScreen = ({ navigation, route }) => {
     </Pressable>
   );
 
-  const pitch = pitchFor(source);
+  const limit = limitPitch(source);
+  const endedOn = limit ? null : premiumEndedOn(customerInfo);
+  const pitch = limit ?? goalPitch();
+  const numbers = limit ? [] : ownNumbers(expenses);
   const smallText = [styles.smallText, { fontSize: layout.type(13) }];
 
   const plansJSX =
@@ -275,7 +347,10 @@ const PaywallScreen = ({ navigation, route }) => {
         />
       </View>
     ) : (
-      <View accessibilityRole="radiogroup" style={{ gap: layout.space(1) }}>
+      <View
+        accessibilityRole="radiogroup"
+        style={{ gap: layout.space(1) }}
+      >
         {plans.map((option) => (
           <PlanCard
             key={option.kind}
@@ -297,14 +372,20 @@ const PaywallScreen = ({ navigation, route }) => {
 
   const linksJSX = (
     <View style={[styles.links, { columnGap: layout.space(3) }]}>
-      {link(i18n.t("restorePurchases"), "paywall-restore", () =>
-        void restore()
+      {link(
+        i18n.t("restorePurchases"),
+        "paywall-restore",
+        () => void restore(),
       )}
-      {link(i18n.t("paywallToS"), "paywall-tos", () =>
-        void Linking.openURL(TERMS_OF_USE_URL)
+      {link(
+        i18n.t("paywallToS"),
+        "paywall-tos",
+        () => void Linking.openURL(TERMS_OF_USE_URL),
       )}
-      {link(i18n.t("paywallPP"), "paywall-privacy", () =>
-        void Linking.openURL(PRIVACY_POLICY_URL)
+      {link(
+        i18n.t("paywallPP"),
+        "paywall-privacy",
+        () => void Linking.openURL(PRIVACY_POLICY_URL),
       )}
     </View>
   );
@@ -320,113 +401,146 @@ const PaywallScreen = ({ navigation, route }) => {
         leadingTestID="paywall-close"
         onLeadingPress={close}
       />
-      <ScrollView
-        testID="paywall-scroll"
-        style={styles.screen}
-        contentContainerStyle={[
-          styles.content,
-          {
-            gap: layout.space(4),
-            paddingHorizontal: layout.space(3),
-            paddingBottom: layout.space(4),
-          },
-        ]}
-      >
-        {welcome ? (
-          <PremiumWelcome {...welcome} />
-        ) : (
-          <>
-            <View style={{ gap: layout.space(1) }}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.pitchTitle, { fontSize: layout.type(28) }]}
-              >
-                {pitch.title}
-              </Text>
-              <Text style={[styles.pitchText, { fontSize: layout.type(16) }]}>
-                {pitch.text}
-              </Text>
-            </View>
-            <PremiumComparison />
-            {plansJSX}
-            {plan && plan.trialDays > 0 ? <TrialTimeline plan={plan} /> : null}
-            {isLow ? linksJSX : null}
-          </>
-        )}
-      </ScrollView>
-      <View
-        style={[
-          styles.footer,
-          {
-            paddingHorizontal: layout.space(3),
-            paddingTop: layout.space(2),
-            paddingBottom: Math.max(insets.bottom, layout.space(2)),
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.footerContent,
-            {
-              gap: layout.space(1),
-              // As wide as the cards above.
-              maxWidth: MODAL_MAX_WIDTH - 2 * layout.space(3),
-            },
-          ]}
-        >
-          {welcome ? (
-            <PaywallButton
-              testID="paywall-continue"
-              label={i18n.t("continue")}
-              onPress={goOn}
-            />
-          ) : (
-            <>
-              {message ? (
+      {isAsking && Array.isArray(plans) ? (
+        <CloseQuestion
+          plans={plans}
+          source={source}
+          onSuggest={(kind) => {
+            setSuggested(kind);
+            setSelectedKind(kind);
+            setIsAsking(false);
+          }}
+          onLeave={leave}
+        />
+      ) : (
+        <>
+          <ScrollView
+            testID="paywall-scroll"
+            style={styles.screen}
+            contentContainerStyle={[
+              styles.content,
+              {
+                gap: layout.space(4),
+                paddingHorizontal: layout.space(3),
+                paddingBottom: layout.space(4),
+              },
+            ]}
+          >
+            {welcome ? (
+              <PremiumWelcome {...welcome} />
+            ) : suggested ? (
+              <>
+                {/* They have just seen the rest of the page. */}
                 <Text
-                  testID="paywall-message"
-                  accessibilityRole="alert"
+                  accessibilityRole="header"
+                  style={[styles.pitchTitle, { fontSize: layout.type(28) }]}
+                >
+                  {i18n.t(
+                    suggested === "monthly"
+                      ? "paywallHeadMonthly"
+                      : "paywallHeadLifetime",
+                  )}
+                </Text>
+                {plansJSX}
+                {plan && plan.trialDays > 0 ? (
+                  <TrialTimeline plan={plan} />
+                ) : null}
+                {isLow ? linksJSX : null}
+              </>
+            ) : (
+              <>
+                <View
                   style={[
-                    styles.message,
-                    message.isError && styles.error,
-                    { fontSize: layout.type(15) },
+                    { gap: layout.space(1) },
+                    // The headline depends on the answer, which comes in a moment.
+                    !limit && customerInfo === undefined && styles.waiting,
                   ]}
                 >
-                  {message.text}
-                </Text>
-              ) : null}
-              {plan ? (
-                <>
-                  <PaywallButton
-                    testID="paywall-buy"
-                    label={
-                      plan.trialDays > 0
-                        ? i18n.t("paywallTryFree", { days: plan.trialDays })
-                        : i18n.t("paywallBuy")
-                    }
-                    isBusy={busy === "buying"}
-                    disabled={busy === "restoring"}
-                    onPress={() => void buy()}
-                  />
-                  <Text testID="paywall-terms" style={smallText}>
-                    {plan.kind === "lifetime"
-                      ? i18n.t("paywallTermsLifetime", {
-                          price: planPriceText(plan),
-                        })
-                      : i18n.t(
-                          plan.trialDays > 0
-                            ? "paywallTermsTrial"
-                            : "paywallTermsRenew",
-                          { days: plan.trialDays, price: planPriceText(plan) }
-                        )}
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.pitchTitle, { fontSize: layout.type(28) }]}
+                  >
+                    {endedOn ? i18n.t("paywallBackTitle") : pitch.title}
                   </Text>
-                </>
-              ) : null}
-              {isLow ? null : linksJSX}
-            </>
-          )}
-        </View>
-      </View>
+                  {endedOn ? (
+                    <WelcomeBack endedOn={endedOn} />
+                  ) : numbers.length > 0 ? (
+                    <OwnNumbers tripName={tripName} numbers={numbers} />
+                  ) : (
+                    <Text
+                      style={[styles.pitchText, { fontSize: layout.type(16) }]}
+                    >
+                      {pitch.text}
+                    </Text>
+                  )}
+                </View>
+                <PremiumComparison />
+                {plansJSX}
+                {plan && plan.trialDays > 0 ? (
+                  <TrialTimeline plan={plan} />
+                ) : null}
+                {isLow ? linksJSX : null}
+              </>
+            )}
+          </ScrollView>
+          <PaywallFooter>
+            {welcome ? (
+              <PaywallButton
+                testID="paywall-continue"
+                label={i18n.t("continue")}
+                onPress={goOn}
+              />
+            ) : (
+              <>
+                {message ? (
+                  <Text
+                    testID="paywall-message"
+                    accessibilityRole="alert"
+                    style={[
+                      styles.message,
+                      message.isError && styles.error,
+                      { fontSize: layout.type(15) },
+                    ]}
+                  >
+                    {message.text}
+                  </Text>
+                ) : null}
+                {plan ? (
+                  <>
+                    <PaywallButton
+                      testID="paywall-buy"
+                      label={
+                        plan.trialDays > 0
+                          ? i18n.t("paywallTryFree", { days: plan.trialDays })
+                          : i18n.t("paywallBuy")
+                      }
+                      isBusy={busy === "buying"}
+                      disabled={busy === "restoring"}
+                      onPress={() => void buy()}
+                    />
+                    <Text testID="paywall-terms" style={smallText}>
+                      {plan.kind === "lifetime"
+                        ? i18n.t("paywallTermsLifetime", {
+                            price: planPriceText(plan),
+                          })
+                        : i18n.t(
+                            plan.trialDays > 0
+                              ? "paywallTermsTrial"
+                              : "paywallTermsRenew",
+                            {
+                              days: plan.trialDays,
+                              price: planPriceText(plan),
+                            },
+                          )}
+                    </Text>
+                  </>
+                ) : null}
+                {isLow ? null : linksJSX}
+              </>
+            )}
+          </PaywallFooter>
+        </>
+      )}
     </BackgroundGradient>
   );
 };
@@ -457,14 +571,8 @@ const styles = StyleSheet.create({
     color: GlobalStyles.colors.textColor,
     textAlign: "center",
   },
-  footer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderTopColor: GlobalStyles.colors.gray500,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  footerContent: {
-    alignSelf: "center",
-    width: "100%",
+  waiting: {
+    opacity: 0,
   },
   message: {
     color: GlobalStyles.colors.textColor,

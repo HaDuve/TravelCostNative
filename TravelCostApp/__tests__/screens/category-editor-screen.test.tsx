@@ -6,7 +6,10 @@ jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(async () => {}),
   ImpactFeedbackStyle: { Light: "Light" },
 }));
-jest.mock("../../components/Premium/BlurPremium", () => () => null);
+jest.mock("../../components/Premium/BlurPremium", () => () => {
+  const { View } = require("react-native");
+  return <View testID="blur-premium" />;
+});
 
 const mockSetExpenseCat = jest.fn();
 jest.mock("../../store/mmkv", () => ({
@@ -22,6 +25,7 @@ const scooter = {
   icon: "bicycle-outline",
   catString: "Scooter",
 };
+let mockCachedList: unknown[] | null = null;
 const mockSaveRemote = jest.fn(async (_tripid: string, _list: unknown) => {});
 
 jest.mock("../../util/category-list", () => {
@@ -29,7 +33,7 @@ jest.mock("../../util/category-list", () => {
   return {
     ...actual,
     createCategoryListStore: () => ({
-      getCached: () => null,
+      getCached: () => mockCachedList,
       setCached: jest.fn(),
       fetchRemote: async () => [food, scooter],
       saveRemote: (tripid: string, list: unknown[]) =>
@@ -83,6 +87,7 @@ function fillInCoffee(screen: Screen) {
 describe("CategoryEditorScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCachedList = [food, scooter];
     mockSaveRemote.mockImplementation(async () => {});
   });
 
@@ -216,5 +221,24 @@ describe("CategoryEditorScreen", () => {
     expect(autoFocus(renderScreen())).toBe(true);
     expect(autoFocus(renderScreen({}, true, false))).toBe(false);
     expect(autoFocus(renderScreen({ category: scooter }))).toBe(false);
+  });
+
+  it("is open without Premium for the first own category, and for changing it", () => {
+    const isLocked = (params: Params) => {
+      const screen = renderScreen(params, true, false);
+      const isBlurred = screen.queryByTestId("blur-premium") !== null;
+      screen.unmount();
+      return isBlurred;
+    };
+    expect(isLocked({ category: scooter })).toBe(false);
+    expect(isLocked({ category: food })).toBe(true);
+    expect(isLocked({})).toBe(true);
+
+    mockCachedList = [food];
+    expect(isLocked({})).toBe(false);
+
+    // Made with Premium that has ended: they stay, and stay as they are.
+    mockCachedList = [food, scooter, coffee];
+    expect(isLocked({ category: scooter })).toBe(true);
   });
 });

@@ -41,6 +41,8 @@ let mockLastUpdate = "";
 jest.mock("../../store/mmkv", () => ({
   ...jest.requireActual("../../store/mmkv-keys"),
   getMMKVString: () => mockLastUpdate,
+  getMMKVObject: () => null,
+  setMMKVObject: jest.fn(),
 }));
 const mockOta = {
   updateReady: false,

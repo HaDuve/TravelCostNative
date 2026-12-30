@@ -4,6 +4,9 @@ import {
   fetchServerInfo,
   fetchTrip,
   fetchUserName,
+  hasPremiumTraveller,
+  putPremiumTraveller,
+  removeTripMembership,
   resetEnsuredTripMemberships,
   SERVER_CONFIG_KEYS,
   storeTrip,
@@ -150,5 +153,38 @@ describe("fetchUserName", () => {
       `${BACKEND}/users/uid-bea/userName.json?auth=test-token`,
       expect.anything()
     );
+  });
+});
+
+describe("the limit of Travellers", () => {
+  it("takes a membership back, and can write it again", async () => {
+    mockedAxios.delete.mockResolvedValue({ data: null });
+    await ensureTripMembership("trip-1", "uid-bob");
+    await removeTripMembership("trip-1", "uid-bob");
+    expect(mockedAxios.delete).toHaveBeenCalledWith(
+      `${BACKEND}/trips/trip-1/members/uid-bob.json?auth=test-token`
+    );
+    await ensureTripMembership("trip-1", "uid-bob");
+    expect(mockedAxios.put).toHaveBeenCalledTimes(2);
+  });
+
+  it("knows whether anyone has Premium, and does not guess", async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: null });
+    await expect(hasPremiumTraveller("trip-1")).resolves.toBe(false);
+    mockedAxios.get.mockResolvedValueOnce({ data: { "uid-bob": true } });
+    await expect(hasPremiumTraveller("trip-1")).resolves.toBe(true);
+    mockedAxios.get.mockRejectedValueOnce(new Error("offline"));
+    await expect(hasPremiumTraveller("trip-1")).rejects.toThrow("offline");
+  });
+
+  it("writes and removes the mark, and says when that failed", async () => {
+    const url = `${BACKEND}/trips/trip-1/premiumTravellers/uid-bob.json?auth=test-token`;
+    mockedAxios.delete.mockResolvedValue({ data: null });
+    await expect(putPremiumTraveller("trip-1", "uid-bob", true)).resolves.toBe(true);
+    expect(mockedAxios.put).toHaveBeenCalledWith(url, true);
+    await expect(putPremiumTraveller("trip-1", "uid-bob", false)).resolves.toBe(true);
+    expect(mockedAxios.delete).toHaveBeenCalledWith(url);
+    mockedAxios.put.mockRejectedValueOnce(new Error("offline"));
+    await expect(putPremiumTraveller("trip-1", "uid-bob", true)).resolves.toBe(false);
   });
 });

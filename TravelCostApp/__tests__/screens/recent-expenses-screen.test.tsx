@@ -55,7 +55,10 @@ jest.mock("../../util/refreshWithToast", () => ({
 const mmkvStore: Record<string, unknown> = {};
 
 jest.mock("../../store/mmkv", () => ({
-  MMKV_KEYS: { OFFLINE_QUEUE: "offlineQueue" },
+  MMKV_KEYS: {
+    OFFLINE_QUEUE: "offlineQueue",
+    PREMIUM_MOMENTS: "premiumMoments",
+  },
   MMKV_KEY_PATTERNS: {
     NAMING_BANNER_DISMISSED: (tripid: string) =>
       `namingBannerDismissed_${tripid}`,
@@ -87,6 +90,7 @@ jest.mock("../../components/ExpensesOutput/RecentExpensesUtil", () => ({
 jest.mock("../../util/http", () => ({
   fetchTravelerIsTouched: jest.fn(async () => true),
   fetchTripName: jest.fn(async () => "Japan 2026"),
+  putPremiumTraveller: jest.fn(async () => true),
   touchAllTravelers: jest.fn(async () => {}),
 }));
 
@@ -325,6 +329,7 @@ describe("RecentExpenses screen", () => {
   });
 
   it("does not show the empty-state while the initial trip fetch is still running", async () => {
+    mmkvStore.premiumMoments = { isGoalAsked: true };
     jest.useFakeTimers();
     let resolveFetch!: () => void;
     const fetchPromise = new Promise<void>((resolve) => {
@@ -368,6 +373,7 @@ describe("RecentExpenses screen", () => {
   });
 
   it("keeps the empty-state CTA visible during pull-to-refresh after an empty fetch this session", async () => {
+    mmkvStore.premiumMoments = { isGoalAsked: true };
     jest.useFakeTimers();
     let resolveRefresh!: () => void;
     const refreshPromise = new Promise<void>((resolve) => {
@@ -549,5 +555,67 @@ describe("RecentExpenses screen", () => {
     await flushExpensesLoadTimeout();
 
     expect(screen.queryByTestId("naming-banner")).toBeNull();
+  });
+
+  describe("the question of the first day", () => {
+    const show = async (
+      navigation = { navigate: jest.fn() },
+      user: Record<string, unknown> = {}
+    ) => {
+      const screen = renderWithAppProviders(
+        <RecentExpenses navigation={navigation as any} />,
+        {
+          expenses: expensesContextForList([]),
+          user: { periodName: "month", tripHistory: ["t-implicit"], ...user },
+          trip: implicitDefaultTrip,
+          network: { isConnected: true, strongConnection: true },
+        }
+      );
+      await flushExpensesLoadTimeout();
+      return screen;
+    };
+
+    beforeEach(() => {
+      delete mmkvStore["namingBannerDismissed_t-implicit"];
+      delete mmkvStore.premiumMoments;
+    });
+
+    it("comes before the naming banner, and its answer opens the Premium page", async () => {
+      const navigation = { navigate: jest.fn() };
+      const screen = await show(navigation);
+      expect(await screen.findByTestId("first-day-goal")).toBeTruthy();
+      expect(screen.queryByTestId("naming-banner")).toBeNull();
+      expect(screen.queryByTestId("empty-expenses-cta")).toBeNull();
+
+      fireEvent.press(screen.getByTestId("first-day-goal-abroad"));
+      expect(navigation.navigate).toHaveBeenCalledWith("Paywall", {
+        source: "first_day",
+      });
+      expect(mmkvStore.premiumMoments).toEqual({
+        goal: "abroad",
+        isGoalAsked: true,
+      });
+      expect(screen.queryByTestId("first-day-goal")).toBeNull();
+      expect(screen.getByTestId("naming-banner")).toBeTruthy();
+    });
+
+    it("can wait, and does not come back", async () => {
+      const navigation = { navigate: jest.fn() };
+      const first = await show(navigation);
+      fireEvent.press(await first.findByTestId("first-day-goal-later"));
+      expect(navigation.navigate).not.toHaveBeenCalled();
+      first.unmount();
+
+      const second = await show();
+      expect(second.queryByTestId("first-day-goal")).toBeNull();
+    });
+
+    it("is not for members or for someone with other budgets", async () => {
+      for (const user of [{ isPremium: true }, { tripHistory: ["a", "b"] }]) {
+        const screen = await show(undefined, user);
+        expect(screen.queryByTestId("first-day-goal")).toBeNull();
+        screen.unmount();
+      }
+    });
   });
 });

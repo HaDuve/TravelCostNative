@@ -1,6 +1,7 @@
 import type { Category } from "./category";
 import { DEFAULTCATEGORIES, getCategoryLabel } from "./category";
 import { fetchCategories, updateTrip } from "./http";
+import { MAX_OWN_CATEGORIES_NONPREMIUM } from "../confAppConstants";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../store/mmkv";
 
 export const NEW_CATEGORY_CAT = "newCat";
@@ -162,6 +163,28 @@ export function commitCategoryEdit(
         ? [...list, edited]
         : list.map((item, i) => (i === index ? edited : item)),
   };
+}
+
+/** The categories someone added; renamed default ones do not count. */
+export function ownCategories(list: Category[]): Category[] {
+  const defaults = new Set(defaultTripCategoryList().map(({ cat }) => cat));
+  return list.filter(
+    ({ cat }) => cat !== NEW_CATEGORY_CAT && !defaults.has(cat)
+  );
+}
+
+/** Whether a new category is still free in this Trip, without Premium. */
+export function isNewCategoryFree(list: Category[]): boolean {
+  return ownCategories(list).length < MAX_OWN_CATEGORIES_NONPREMIUM;
+}
+
+/** Without Premium, the free own category can still be renamed and deleted. */
+export function isCategoryFreeToEdit(list: Category[], cat: string): boolean {
+  const own = ownCategories(list);
+  return (
+    own.length <= MAX_OWN_CATEGORIES_NONPREMIUM &&
+    own.some((category) => category.cat === cat)
+  );
 }
 
 /** True when there is nothing for "Restore default categories" to restore. */

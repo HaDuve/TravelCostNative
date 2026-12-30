@@ -2,13 +2,16 @@ import * as React from "react";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 
 import { i18n } from "../../i18n/i18n";
+import { isPremiumMember } from "../../components/Premium/PremiumConstants";
 import JoinTrip from "../../screens/JoinTrip";
 import { activateTrip } from "../../util/activate-trip";
 import {
   ensureTripMembership,
   getTravellers,
+  hasPremiumTraveller,
   lookUpTripName,
   putTravelerInTrip,
+  removeTripMembership,
   updateTripHistory,
 } from "../../util/http";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -20,12 +23,17 @@ jest.mock("../../util/error", () => ({
   __esModule: true,
   default: jest.fn(),
 }));
+jest.mock("../../components/Premium/PremiumConstants", () => ({
+  isPremiumMember: jest.fn(async () => false),
+}));
 jest.mock("../../util/http", () => ({
   deleteTrip: jest.fn(),
   ensureTripMembership: jest.fn(),
   getTravellers: jest.fn(),
+  hasPremiumTraveller: jest.fn(async () => false),
   lookUpTripName: jest.fn(),
   putTravelerInTrip: jest.fn(),
+  removeTripMembership: jest.fn(),
   storeTripHistory: jest.fn(),
   updateTrip: jest.fn(),
   updateTripHistory: jest.fn(),
@@ -54,7 +62,11 @@ function renderJoin({
   params = {} as { id?: string },
   isConnected = true,
 } = {}) {
-  const navigation = { goBack: jest.fn(), popTo: jest.fn() };
+  const navigation = {
+    goBack: jest.fn(),
+    navigate: jest.fn(),
+    popTo: jest.fn(),
+  };
   const setTripHistory = jest.fn();
   const screen = renderWithAppProviders(
     <JoinTrip navigation={navigation} route={{ params }} />,
@@ -156,6 +168,54 @@ describe("JoinTrip", () => {
 
     fireEvent.press(screen.getByTestId("join-trip-confirm"));
     await waitFor(() => expect(navigation.popTo).toHaveBeenCalled());
+  });
+
+  describe("a budget with 4 nomads", () => {
+    const four = ["u2", "u3", "u4", "u5"].map((uid) => ({
+      uid,
+      userName: uid,
+    }));
+    const join = async () => {
+      const rendered = renderJoin({ params: { id: CODE } });
+      fireEvent.press(
+        await rendered.screen.findByTestId("join-trip-confirm")
+      );
+      return rendered;
+    };
+    beforeEach(() => jest.mocked(getTravellers).mockResolvedValue(four));
+
+    it("takes nobody else for free, and leaves nothing behind", async () => {
+      const { screen, navigation, setTripHistory } = await join();
+
+      expect(await screen.findByText(i18n.t("joinFull"))).toBeTruthy();
+      expect(screen.getByTestId("free-limit-nomad_limit")).toBeTruthy();
+      expect(removeTripMembership).toHaveBeenCalledWith(CODE, "u1");
+      expect(updateTripHistory).not.toHaveBeenCalled();
+      expect(setTripHistory).not.toHaveBeenCalled();
+      expect(putTravelerInTrip).not.toHaveBeenCalled();
+      expect(navigation.popTo).not.toHaveBeenCalled();
+
+      // Someone in it got Premium in the meantime.
+      jest.mocked(hasPremiumTraveller).mockResolvedValueOnce(true);
+      fireEvent.press(screen.getByTestId("join-trip-confirm"));
+      await waitFor(() => expect(navigation.popTo).toHaveBeenCalled());
+      expect(putTravelerInTrip).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets someone with Premium in", async () => {
+      jest.mocked(isPremiumMember).mockResolvedValueOnce(true);
+      const { navigation } = await join();
+      await waitFor(() => expect(navigation.popTo).toHaveBeenCalled());
+    });
+
+    it("lets someone back in who is already on the list", async () => {
+      jest
+        .mocked(getTravellers)
+        .mockResolvedValue([...four, { uid: "u1", userName: "Alice" }]);
+      const { navigation } = await join();
+      await waitFor(() => expect(navigation.popTo).toHaveBeenCalled());
+      expect(putTravelerInTrip).not.toHaveBeenCalled();
+    });
   });
 
   it("can be closed without a connection", () => {

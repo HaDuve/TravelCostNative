@@ -77,7 +77,7 @@ import { alertDestructive } from "../Errors/Alert";
 import Input from "../ManageExpense/Input";
 import FreeLimitNotice from "../Premium/FreeLimitNotice";
 import { isPremiumMember } from "../Premium/PremiumConstants";
-import { onShare } from "../ProfileOutput/ShareTrip";
+import { inviteNomads } from "../ProfileOutput/ShareTrip";
 import ActionRow from "../UI/ActionRow";
 import DatePickerModal from "../UI/DatePickerModal";
 import FormFooter from "../UI/FormFooter";
@@ -116,6 +116,7 @@ const TripForm = ({ navigation, route }) => {
     isActiveTrip && hasOptionalTripFormValues(values)
   );
   // The active trip is already in memory, any other one has to be fetched.
+  const travellersRef = useRef(isActiveTrip ? tripCtx.travellers : null);
   const [loadState, setLoadState] = useState<"loading" | "failed" | "ready">(
     isEditing && !isActiveTrip ? "loading" : "ready"
   );
@@ -149,6 +150,7 @@ const TripForm = ({ navigation, route }) => {
     try {
       const trip = await fetchTrip(editedTripId);
       if (!trip) throw new Error("trip not found");
+      travellersRef.current = trip.travellers;
       if (!hasEditsRef.current) {
         const loadedValues = tripToFormValues(trip, deviceLocaleTripCurrency());
         setValues(loadedValues);
@@ -729,7 +731,13 @@ const TripForm = ({ navigation, route }) => {
                 label={i18n.t("inviteTraveller")}
                 icon="share-outline"
                 showChevron={false}
-                onPress={() => void onShare(editedTripId)}
+                onPress={() =>
+                  void inviteNomads(
+                    navigation,
+                    editedTripId,
+                    travellersRef.current
+                  )
+                }
               />
               {!isPromote && (userCtx.tripHistory?.length ?? 0) > 1 ? (
                 <ActionRow

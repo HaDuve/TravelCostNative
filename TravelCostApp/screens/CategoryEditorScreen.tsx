@@ -31,6 +31,8 @@ import {
   commitCategoryEdit,
   commitNewCategory,
   createCategoryListStore,
+  isCategoryFreeToEdit,
+  isNewCategoryFree,
 } from "../util/category-list";
 import safeLogError from "../util/error";
 import { layoutFor } from "../util/layout";
@@ -75,6 +77,13 @@ const CategoryEditorScreen = ({
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const nameRef = useRef<TextInput>(null);
+  // Decided on opening: saving may use up the free one.
+  const [isFree] = useState(() => {
+    const list = categoryStore.getCached() ?? [];
+    return category
+      ? isCategoryFreeToEdit(list, category.cat)
+      : isNewCategoryFree(list);
+  });
 
   const icons = useMemo(() => {
     const own = category?.icon;
@@ -228,7 +237,7 @@ const CategoryEditorScreen = ({
             placeholderTextColor={GlobalStyles.colors.gray700}
             value={name}
             // The keyboard would cover the paywall card.
-            autoFocus={!category && userCtx.isPremium}
+            autoFocus={!category && (isFree || userCtx.isPremium)}
             autoCapitalize="sentences"
             autoComplete="off"
             clearButtonMode="while-editing"
@@ -275,7 +284,9 @@ const CategoryEditorScreen = ({
           busyTestID="category-editor-saving"
         />
       </ModalForm>
-      <BlurPremium canBack featureHintKey="paywallHintCustomCategories" />
+      {isFree ? null : (
+        <BlurPremium canBack featureHintKey="paywallHintCustomCategories" />
+      )}
     </View>
   );
 };

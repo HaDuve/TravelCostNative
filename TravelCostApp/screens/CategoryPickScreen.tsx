@@ -42,6 +42,7 @@ import Sortable, {
 } from "react-native-sortables";
 
 import PropTypes from "prop-types";
+import { MAX_OWN_CATEGORIES_NONPREMIUM } from "../confAppConstants";
 import { NetworkContext } from "../store/network-context";
 import { Category, getCategoryLabel } from "../util/category";
 import { getExpenseCat, setExpenseCat } from "../store/mmkv";
@@ -49,7 +50,6 @@ import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
 import { dynamicScale } from "../util/scalingUtil";
 import { layoutFor } from "../util/layout";
 import { openPaywall } from "../util/paywall";
-import { IDEA_TEXT, isFreeCategoryLeft } from "../util/premium-ideas";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 import safeLogError from "../util/error";
@@ -57,8 +57,10 @@ import {
   appendNewCategoryTile,
   createCategoryListStore,
   defaultTripCategoryList,
+  isNewCategoryFree,
   moveCategoryAt,
   NEW_CATEGORY_CAT,
+  ownCategories,
   persistReorderedCategoryList,
   readCategoryList,
   withoutNewCategoryTile,
@@ -94,10 +96,13 @@ function CategoryTileContent({
   label,
   isReordering,
   reduceMotion,
+  tag,
   tokens,
 }: {
   item: Category;
   label: string;
+  /** A few words in the corner of the tile. */
+  tag?: string;
   isReordering: boolean;
   reduceMotion: boolean;
   tokens: CategoryPickLayoutTokens;
@@ -162,6 +167,13 @@ function CategoryTileContent({
       >
         {label}
       </Text>
+      {tag ? (
+        <View style={styles.tag}>
+          <Text style={[styles.tagText, { fontSize: dynamicScale(12, false, 0.5) }]}>
+            {tag}
+          </Text>
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -289,8 +301,11 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       Alert.alert(i18n.t("alertOffline"), i18n.t("alertNeedOnlineCategory"));
       return;
     }
-    // Idea 3: one own category is free. Editing the list stays Premium.
-    const isFree = screen === "CategoryEditor" && isFreeCategoryLeft();
+    // Without Premium, one own category can be made, and then looked after.
+    const isFree = isNewCategoryFree(categoryList)
+      ? screen === "CategoryEditor"
+      : screen === "ManageCategory" &&
+        ownCategories(categoryList).length === MAX_OWN_CATEGORIES_NONPREMIUM;
     if (!isFree && !(await hasPremiumNow())) {
       openPaywall(navigation, "custom_categories", { screen, params });
       return;
@@ -500,10 +515,16 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
 
     const label = tileLabel(item);
     const selected = isCategoryTileSelected(item.cat, selectedCategory);
+    const tag =
+      item.cat === NEW_CATEGORY_CAT &&
+      !userCtx.isPremium &&
+      isNewCategoryFree(categoryList)
+        ? i18n.t("paywallFreeTag", { count: MAX_OWN_CATEGORIES_NONPREMIUM })
+        : undefined;
 
     return (
       <Pressable
-        {...tileAccessibilityProps(item, label)}
+        {...tileAccessibilityProps(item, tag ? `${label}, ${tag}` : label)}
         accessibilityState={{ selected }}
         testID={`category-pick-tile-${item.cat ?? "unknown"}`}
         android_ripple={{ color: GlobalStyles.colors.gray600 }}
@@ -530,6 +551,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           label={label}
           isReordering={false}
           reduceMotion={reduceMotion}
+          tag={tag}
           tokens={tokens}
         />
       </Pressable>
@@ -652,25 +674,6 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
         }
       />
 
-      {!isReordering && !userCtx.isPremium && isFreeCategoryLeft() ? (
-        <ActionRow
-          testID="idea-free-category"
-          tier="gradient"
-          icon="gift-outline"
-          label={IDEA_TEXT.freeCategoryTitle}
-          hint={IDEA_TEXT.freeCategoryHint}
-          style={{
-            marginHorizontal: tokens.listPaddingHorizontal + tokens.tileMargin,
-          }}
-          onPress={() =>
-            void openWhenOnline("CategoryEditor", {
-              pickAfterSave: true,
-              expenseId,
-            })
-          }
-        />
-      ) : null}
-
       {showSpinner ? (
         <View style={styles.spinnerContainer} testID="category-pick-spinner">
           <ActivityIndicator
@@ -774,6 +777,19 @@ CategoryPickScreen.propTypes = {
 };
 
 const styles = StyleSheet.create({
+  tag: {
+    backgroundColor: GlobalStyles.colors.primary700,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    position: "absolute",
+    right: 6,
+    top: 6,
+  },
+  tagText: {
+    color: "#FFFFFF",
+    fontWeight: "700",
+  },
   container: {
     flex: 1,
     backgroundColor: GlobalStyles.colors.backgroundColor,

@@ -10,7 +10,7 @@ import { getMMKVString, MMKV_KEYS } from "../../store/mmkv";
 import { TripContext } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
 import { openPaywall } from "../../util/paywall";
-import { PREMIUM_IDEAS, saveIdeasState } from "../../util/premium-ideas";
+import { savePremiumMoments } from "../../util/premium-moments";
 import { getRate } from "../../util/currencyExchange";
 import { toDateTimeLabel } from "../../util/dateTime";
 import { exchangeRateLine } from "../../util/exchange-rate-line";
@@ -82,10 +82,11 @@ const ExchangeRateGroup = () => {
     // getRate falls back to the stored rate, only the timestamp tells a new one.
     const isNew = next.rate !== NO_RATE && next.updatedAt !== before;
     if (next.rate !== NO_RATE) setShown(next);
-    if (isNew && PREMIUM_IDEAS.trialSteps) saveIdeasState({ hasNewRate: true });
     if (!isNew) {
       setMessage({ text: i18n.t("settingsRateFailed"), isError: true });
+      return;
     }
+    savePremiumMoments({ hasNewRate: true });
   };
 
   return (

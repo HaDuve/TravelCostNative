@@ -26,6 +26,8 @@ import { fetchTravelerIsTouched } from "../util/http";
 import { StyleSheet, View, RefreshControl } from "react-native";
 import { GlobalStyles } from "../constants/styles";
 import AddExpenseButton from "../components/ManageExpense/AddExpenseButton";
+import FirstDayGoal from "../components/Premium/FirstDayGoal";
+import TrialStep from "../components/Premium/TrialStep";
 import NamingBanner from "../components/UI/NamingBanner";
 import { DateTime } from "luxon";
 
@@ -52,10 +54,8 @@ import { OrientationContext } from "../store/orientation-context";
 import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
 import { useFirstExpensesOffer } from "../hooks/useFirstExpensesOffer";
 import { useLayoutProfile } from "../store/layout-context";
-import FirstDayGoal from "../components/Premium/ideas/FirstDayGoal";
-import TrialSteps from "../components/Premium/ideas/TrialSteps";
 import { openPaywall } from "../util/paywall";
-import { ideasState, PREMIUM_IDEAS } from "../util/premium-ideas";
+import { premiumMoments } from "../util/premium-moments";
 import { refreshWithToast } from "../util/refreshWithToast";
 import {
   dismissNamingBanner,
@@ -253,12 +253,17 @@ function RecentExpenses({ navigation }) {
     expenseCount: tripExpenseCount,
   });
 
-  // Idea 1: on the first day, before the banner that asks for a name.
+  // Only for someone new: their first budget, still empty.
   const [isGoalAsked, setIsGoalAsked] = useState(
-    () => !PREMIUM_IDEAS.firstDayGoal || ideasState().isGoalAsked === true,
+    () => premiumMoments().isGoalAsked === true,
   );
   const showGoalQuestion =
-    !isGoalAsked && !userCtx.isPremium && loadedOnce && tripExpenseCount === 0;
+    !isGoalAsked &&
+    !userCtx.isPremium &&
+    isOnline &&
+    loadedOnce &&
+    tripExpenseCount === 0 &&
+    (userCtx.tripHistory?.length ?? 0) <= 1;
 
   const handleNameIt = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -443,19 +448,25 @@ function RecentExpenses({ navigation }) {
           }}
           expenses={recentExpenses}
         />
-        {PREMIUM_IDEAS.trialSteps && <TrialSteps navigation={navigation} />}
-        {showGoalQuestion && (
+        <TrialStep navigation={navigation} />
+        {showGoalQuestion ? (
           <FirstDayGoal
             onAnswer={(goal) => {
               setIsGoalAsked(true);
               if (goal) openPaywall(navigation, "first_day");
             }}
           />
+        ) : (
+          <>
+            {showNamingBanner && (
+              <NamingBanner
+                onNameIt={handleNameIt}
+                onLater={handleNamingLater}
+              />
+            )}
+            {ExpensesOutputJSX}
+          </>
         )}
-        {showNamingBanner && !showGoalQuestion && (
-          <NamingBanner onNameIt={handleNameIt} onLater={handleNamingLater} />
-        )}
-        {ExpensesOutputJSX}
       </ContentFrame>
 
       {showSideColumn && (

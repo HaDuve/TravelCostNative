@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   CACHE_NUM_HOURS,
   MAX_EXPENSES_PERTRIP_NONPREMIUM,
+  MAX_OWN_CATEGORIES_NONPREMIUM,
   MAX_TRIPS_NONPREMIUM,
 } from "../../confAppConstants";
 import { GlobalStyles } from "../../constants/styles";
@@ -12,11 +13,9 @@ import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { actionRowCardShell } from "../../styles/action-row-tokens";
 
-type Cell = string | "yes" | "no" | "unlimited";
+type Cell = string | "unlimited";
 
 const CELL_ICONS = {
-  yes: { icon: "checkmark", labelKey: "yes" },
-  no: { icon: "remove", labelKey: "no" },
   unlimited: { icon: "infinite", labelKey: "paywallUnlimited" },
 } as const;
 
@@ -34,7 +33,11 @@ const PremiumComparison = () => {
       free: String(MAX_EXPENSES_PERTRIP_NONPREMIUM),
       premium: "unlimited",
     },
-    { label: i18n.t("paywallRowCategories"), free: "no", premium: "yes" },
+    {
+      label: i18n.t("paywallRowCategories"),
+      free: String(MAX_OWN_CATEGORIES_NONPREMIUM),
+      premium: "unlimited",
+    },
     {
       label: i18n.t("paywallRowRates"),
       free: i18n.t("paywallRatesFree", { hours: CACHE_NUM_HOURS }),
@@ -105,7 +108,7 @@ const PremiumComparison = () => {
           key={label}
           accessible
           accessibilityLabel={`${label}. ${i18n.t("paywallFree")}: ${spoken(
-            free
+            free,
           )}. Premium: ${spoken(premium)}.`}
           style={[styles.row, styles.divider, { minHeight: layout.space(6) }]}
         >

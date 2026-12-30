@@ -2,6 +2,7 @@ import * as React from "react";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 
 const mockPurchases = {
+  getCustomerInfo: jest.fn(),
   getOfferings: jest.fn(),
   checkTrialOrIntroductoryPriceEligibility: jest.fn(),
   purchasePackage: jest.fn(),
@@ -15,6 +16,22 @@ jest.mock("react-native-purchases", () => ({
     return mockPurchases;
   },
 }));
+let mockMoments: Record<string, unknown> = {};
+jest.mock("../../store/mmkv", () => ({
+  ...jest.requireActual("../../store/mmkv-keys"),
+  getMMKVObject: (key: string) => mockMoments[key] ?? null,
+  setMMKVObject: (key: string, value: unknown) => {
+    mockMoments[key] = value;
+  },
+  getMMKVString: () => "",
+  setMMKVString: jest.fn(),
+}));
+jest.mock("../../components/FeedbackForm/FeedbackForm", () => {
+  const { View } = jest.requireActual("react-native");
+  return function MockFeedbackForm({ isVisible }: { isVisible: boolean }) {
+    return isVisible ? <View testID="feedback-form" /> : null;
+  };
+});
 jest.mock("../../components/Premium/PremiumConstants", () => ({
   ENTITLEMENT_ID: "Premium",
 }));
@@ -40,7 +57,11 @@ import { en } from "../../i18n/supportedLanguages";
 import type { PaywallParams } from "../../util/paywall";
 import { syncTrialReminder } from "../../util/trial-reminder";
 import { trackEvent } from "../../util/vexo-tracking";
-import { renderWithAppProviders } from "../fixtures/app-providers";
+import {
+  renderWithAppProviders,
+  type AppProviderOverrides,
+} from "../fixtures/app-providers";
+import { makeExpense } from "../fixtures/expense";
 
 const pkg = (packageType: string, price: number, product = {}) => ({
   identifier: packageType,
@@ -74,12 +95,15 @@ const premium = (entitlement = {}) => ({
   entitlements: { active: { Premium: entitlement } },
 });
 
-async function openScreen(params: PaywallParams = {}) {
+async function openScreen(
+  params: PaywallParams = {},
+  overrides: AppProviderOverrides = {}
+) {
   const navigation = { goBack: jest.fn(), replace: jest.fn() };
   const checkPremium = jest.fn(async () => true);
   const screen = renderWithAppProviders(
     <PaywallScreen navigation={navigation} route={{ params }} />,
-    { user: { checkPremium } }
+    { ...overrides, user: { checkPremium, ...overrides.user } }
   );
   await waitFor(() => expect(screen.queryByTestId("paywall-loading")).toBeNull());
   return { screen, navigation, checkPremium };
@@ -88,6 +112,10 @@ async function openScreen(params: PaywallParams = {}) {
 describe("Premium page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockMoments = { premiumMoments: { isCloseAsked: true } };
+    mockPurchases.getCustomerInfo.mockResolvedValue({
+      entitlements: { active: {}, all: {} },
+    });
     mockPurchases.getOfferings.mockResolvedValue({
       current: { availablePackages: packages },
     });
@@ -238,5 +266,138 @@ describe("Premium page", () => {
 
     fireEvent.press(screen.getByTestId("paywall-retry"));
     expect(await screen.findByTestId("paywall-buy")).toBeTruthy();
+  });
+
+  describe("under the headline", () => {
+    const expenses = Array.from({ length: 12 }, (_, i) =>
+      makeExpense({
+        id: `e${i}`,
+        date: `2026-12-0${(i % 3) + 1}T12:00:00`,
+        country: i % 2 ? "Vietnam" : "Laos",
+        currency: "VND",
+      })
+    );
+
+    it("shows what someone has tracked, but not when a limit is the topic", async () => {
+      const { screen } = await openScreen({}, { expenses: { expenses } });
+      expect(screen.getByText("Japan 2026 so far")).toBeTruthy();
+      expect(screen.getByTestId("paywall-own-numbers")).toHaveTextContent(
+        /12expenses3days2countries$/
+      );
+      expect(screen.queryByText(en.paywallSubDefault)).toBeNull();
+      screen.unmount();
+
+      const limit = await openScreen(
+        { source: "budget_limit" },
+        { expenses: { expenses } }
+      );
+      expect(limit.screen.queryByTestId("paywall-own-numbers")).toBeNull();
+    });
+
+    it("talks about the goal of the first day", async () => {
+      mockMoments = { premiumMoments: { goal: "friends", isGoalAsked: true } };
+      const { screen } = await openScreen({ source: "first_day" });
+      expect(screen.getByText(en.paywallGoalFriendsTitle)).toBeTruthy();
+      expect(screen.getByText(en.paywallGoalFriendsText)).toBeTruthy();
+    });
+
+    it("welcomes someone back whose Premium ended", async () => {
+      mockPurchases.getCustomerInfo.mockResolvedValue({
+        entitlements: {
+          active: {},
+          all: {
+            Premium: {
+              isActive: false,
+              expirationDate: "2026-11-12T10:00:00.000Z",
+            },
+          },
+        },
+      });
+      mockMoments = {
+        categoryList: [
+          { cat: "food", icon: "a", catString: "Food" },
+          { cat: "Surf", icon: "b", catString: "Surf" },
+        ],
+      };
+      const { screen } = await openScreen(
+        {},
+        {
+          expenses: { expenses },
+          user: { tripHistory: ["t1", "t2", "t3"] },
+        }
+      );
+      expect(await screen.findByText(en.paywallBackTitle)).toBeTruthy();
+      expect(screen.getByTestId("paywall-welcome-back")).toHaveTextContent(
+        /November 12.*Own categories: 1\s+Budgets: 3/
+      );
+      expect(screen.queryByTestId("paywall-own-numbers")).toBeNull();
+    });
+  });
+
+  describe("on closing", () => {
+    beforeEach(() => {
+      mockMoments = {};
+    });
+
+    it("asks why once, and then simply closes", async () => {
+      const { screen, navigation } = await openScreen();
+      fireEvent.press(screen.getByTestId("paywall-close"));
+      expect(screen.getByTestId("paywall-close-question")).toBeTruthy();
+      expect(navigation.goBack).not.toHaveBeenCalled();
+      fireEvent.press(screen.getByTestId("paywall-close"));
+      expect(navigation.goBack).toHaveBeenCalledTimes(1);
+      screen.unmount();
+
+      const second = await openScreen();
+      fireEvent.press(second.screen.getByTestId("paywall-close"));
+      expect(second.navigation.goBack).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not ask on the first day or without plans", async () => {
+      const first = await openScreen({ source: "first_day" });
+      fireEvent.press(first.screen.getByTestId("paywall-close"));
+      expect(first.navigation.goBack).toHaveBeenCalledTimes(1);
+      first.screen.unmount();
+
+      mockPurchases.getOfferings.mockRejectedValueOnce(new Error("offline"));
+      const offline = await openScreen();
+      fireEvent.press(offline.screen.getByTestId("paywall-close"));
+      expect(offline.navigation.goBack).toHaveBeenCalledTimes(1);
+      expect(mockMoments).toEqual({});
+    });
+
+    it.each([
+      ["price", "monthly", "Start with a month"],
+      ["subscription", "lifetime", "Then pay once"],
+    ])("answers %s with the %s plan", async (reason, kind, headline) => {
+      const { screen, navigation } = await openScreen();
+      fireEvent.press(screen.getByTestId("paywall-close"));
+      fireEvent.press(screen.getByTestId(`paywall-reason-${reason}`));
+      expect(trackEvent).toHaveBeenCalledWith("paywall_close_reason", {
+        source: "settings",
+        reason,
+      });
+      expect(screen.getByText(headline)).toBeTruthy();
+      expect(
+        screen.getByTestId(`paywall-plan-${kind}`).props.accessibilityState
+          .checked
+      ).toBe(true);
+      expect(navigation.goBack).not.toHaveBeenCalled();
+    });
+
+    it("closes for someone who does not need it yet", async () => {
+      const { screen, navigation } = await openScreen();
+      fireEvent.press(screen.getByTestId("paywall-close"));
+      fireEvent.press(screen.getByTestId("paywall-reason-not_yet"));
+      expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the message when something is missing", async () => {
+      const { screen, navigation } = await openScreen();
+      fireEvent.press(screen.getByTestId("paywall-close"));
+      fireEvent.press(screen.getByTestId("paywall-reason-missing"));
+      expect(screen.getByTestId("feedback-form")).toBeTruthy();
+      expect(navigation.goBack).not.toHaveBeenCalled();
+    });
   });
 });

@@ -151,7 +151,7 @@ This document contains a comprehensive list of all user-facing buttons, switches
 
 ## Category Management (3 features)
 
-84. **Create Category Button** - Create custom expense category (`screens/ManageCategoryScreen.tsx`)
+84. **Create Category Button** - Create custom expense category, one per budget without Premium (`screens/ManageCategoryScreen.tsx`)
 85. **Edit Category Button** - Edit existing category (`screens/ManageCategoryScreen.tsx`)
 86. **Delete Category Button** - Delete custom category (`screens/ManageCategoryScreen.tsx`)
 

@@ -20,7 +20,10 @@ jest.mock("react-native-toast-message", () => ({
   __esModule: true,
   default: { show: jest.fn(), hide: jest.fn() },
 }));
-jest.mock("../../components/Premium/BlurPremium", () => () => null);
+jest.mock("../../components/Premium/BlurPremium", () => () => {
+  const { View } = require("react-native");
+  return <View testID="blur-premium" />;
+});
 jest.mock("../../components/UI/ToastComponent", () => () => null);
 
 const food = { cat: "food", icon: "fast-food-outline", catString: "Food" };
@@ -66,14 +69,15 @@ const ONLINE = { isConnected: true, strongConnection: true };
 
 function renderScreen(
   params: { deleteCat?: string; savedCat?: string } = {},
-  network = ONLINE
+  network = ONLINE,
+  isPremium = true
 ) {
   return renderWithAppProviders(
     <ManageCategoryScreen route={{ params }} navigation={navigation} />,
     {
       wrapNavigation: false,
       network,
-      user: { loadCatListFromAsyncInCtx: jest.fn(async () => {}) },
+      user: { isPremium, loadCatListFromAsyncInCtx: jest.fn(async () => {}) },
       trip: { tripid: "trip-1" },
     }
   );
@@ -210,5 +214,45 @@ describe("ManageCategoryScreen", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("manage-category-reset")).toBeNull()
     );
+  });
+
+  it("lets someone without Premium look after their one free category", async () => {
+    const screen = renderScreen({}, ONLINE, false);
+    const press = async (testID: string) =>
+      fireEvent.press(await screen.findByTestId(testID));
+    expect(screen.queryByTestId("blur-premium")).toBeNull();
+    expect(screen.queryByTestId("manage-category-reset")).toBeNull();
+
+    await press("manage-category-row-Scooter");
+    expect(navigation.navigate).toHaveBeenLastCalledWith("CategoryEditor", {
+      category: scooter,
+    });
+    for (const locked of ["manage-category-row-food", "manage-category-new"]) {
+      navigation.navigate.mockClear();
+      await press(locked);
+      expect(navigation.navigate.mock.calls).toEqual([
+        ["Paywall", { source: "custom_categories" }],
+      ]);
+    }
+  });
+
+  it("stays open without Premium after deleting the free category, for Undo", async () => {
+    const screen = renderScreen({ deleteCat: "Scooter" }, ONLINE, false);
+    await waitFor(() => expect(Toast.show).toHaveBeenCalled());
+
+    expect(screen.queryByTestId("manage-category-row-Scooter")).toBeNull();
+    expect(screen.queryByTestId("blur-premium")).toBeNull();
+    fireEvent.press(screen.getByTestId("manage-category-new"));
+    expect(navigation.navigate).toHaveBeenLastCalledWith("CategoryEditor", {
+      category: undefined,
+    });
+  });
+
+  it("is locked without Premium when there are more own categories", async () => {
+    const vet = { cat: "Vet", icon: "paw-outline", catString: "Vet" };
+    mockTripList = [food, scooter, vet];
+    mockCachedList = mockTripList;
+    const screen = renderScreen({}, ONLINE, false);
+    expect(await screen.findByTestId("blur-premium")).toBeTruthy();
   });
 });

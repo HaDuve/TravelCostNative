@@ -110,6 +110,7 @@ export const VexoEvents = {
   PAYWALL_BACK_PRESSED: "paywall_back_pressed",
   PAYWALL_CLOSE_REASON: "paywall_close_reason",
   FIRST_DAY_GOAL: "first_day_goal",
+  TRIAL_STEP_PRESSED: "trial_step_pressed",
   ABOUT_ME_PRESSED: "about_me_pressed",
   TIP_PRESSED: "tip_pressed",
   TIP_GIVEN: "tip_given",

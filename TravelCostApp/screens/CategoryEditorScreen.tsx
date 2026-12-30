@@ -14,7 +14,6 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
 import BlurPremium from "../components/Premium/BlurPremium";
-import { isFreeCategoryLeft, saveIdeasState } from "../util/premium-ideas";
 import FormFooter from "../components/UI/FormFooter";
 import ModalForm from "../components/UI/ModalForm";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
@@ -32,6 +31,8 @@ import {
   commitCategoryEdit,
   commitNewCategory,
   createCategoryListStore,
+  isCategoryFreeToEdit,
+  isNewCategoryFree,
 } from "../util/category-list";
 import safeLogError from "../util/error";
 import { layoutFor } from "../util/layout";
@@ -76,8 +77,13 @@ const CategoryEditorScreen = ({
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const nameRef = useRef<TextInput>(null);
-  // Kept while the screen is open: saving uses the free one up.
-  const [isFree] = useState(() => !category && isFreeCategoryLeft());
+  // Decided on opening: saving may use up the free one.
+  const [isFree] = useState(() => {
+    const list = categoryStore.getCached() ?? [];
+    return category
+      ? isCategoryFreeToEdit(list, category.cat)
+      : isNewCategoryFree(list);
+  });
 
   const icons = useMemo(() => {
     const own = category?.icon;
@@ -168,7 +174,6 @@ const CategoryEditorScreen = ({
         icon,
       });
     }
-    if (isFree && !userCtx.isPremium) saveIdeasState({ isFreeCategoryUsed: true });
     await userCtx.loadCatListFromAsyncInCtx("async");
     leaveWith(saved);
   }

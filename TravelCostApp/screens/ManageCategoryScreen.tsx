@@ -39,12 +39,16 @@ import {
   createCategoryListStore,
   defaultTripCategoryList,
   insertCategoryAt,
+  isCategoryFreeToEdit,
   isDefaultCategoryList,
+  isNewCategoryFree,
+  ownCategories,
   readCategoryList,
   removeCategoryAt,
   UNDO_DELETE_CATEGORY_WINDOW_MS,
 } from "../util/category-list";
 import safeLogError from "../util/error";
+import { openPaywall } from "../util/paywall";
 import { layoutFor } from "../util/layout";
 import { VexoEvents } from "../util/vexo-constants";
 import { trackEvent } from "../util/vexo-tracking";
@@ -86,6 +90,20 @@ const ManageCategoryScreen = ({
   const listRef = useRef<FlatList<Category>>(null);
   // Counts local changes, so a slower read cannot put an old list back.
   const changeCount = useRef(0);
+
+  // Someone with the one free category looks after it here. Deleting it must
+  // not lock the screen while Undo is still on it.
+  const list = categoryList ?? [];
+  const hasFreeCategory = ownCategories(list).some(({ cat }) =>
+    isCategoryFreeToEdit(list, cat)
+  );
+  const [isOpenForFree, setIsOpenForFree] = useState(hasFreeCategory);
+  if (hasFreeCategory && !isOpenForFree) setIsOpenForFree(true);
+  const isLocked = (category?: Category) =>
+    !userCtx.isPremium &&
+    !(category
+      ? isCategoryFreeToEdit(list, category.cat)
+      : isNewCategoryFree(list));
 
   const loadCategories = useCallback(async () => {
     const startedAt = changeCount.current;
@@ -208,6 +226,10 @@ const ManageCategoryScreen = ({
 
   function openEditor(category?: Category) {
     Toast.hide();
+    if (isLocked(category)) {
+      openPaywall(navigation, "custom_categories");
+      return;
+    }
     navigation.navigate("CategoryEditor", { category });
   }
 
@@ -241,7 +263,7 @@ const ManageCategoryScreen = ({
           {label}
         </Text>
         <Ionicons
-          name="chevron-forward"
+          name={isLocked(item) ? "lock-closed-outline" : "chevron-forward"}
           size={layout.type(18)}
           color={GlobalStyles.colors.gray600}
         />
@@ -279,7 +301,7 @@ const ManageCategoryScreen = ({
           onRefresh={() => void refresh()}
           onContentSizeChange={showSavedCategory}
           ListFooterComponent={
-            isDefaultCategoryList(categoryList) ? null : (
+            isDefaultCategoryList(categoryList) || !userCtx.isPremium ? null : (
               <Pressable
                 testID="manage-category-reset"
                 accessibilityRole="button"
@@ -330,7 +352,9 @@ const ManageCategoryScreen = ({
           onPress={() => openEditor()}
         />
       </View>
-      <BlurPremium canBack featureHintKey="paywallHintCustomCategories" />
+      {isOpenForFree ? null : (
+        <BlurPremium canBack featureHintKey="paywallHintCustomCategories" />
+      )}
       {/* This screen is an iOS sheet, which covers the root Toast and its Undo. */}
       <ToastComponent />
     </View>

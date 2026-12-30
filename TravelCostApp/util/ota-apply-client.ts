@@ -1,6 +1,5 @@
 import * as Updates from "expo-updates";
 
-import { reloadApp } from "./appState";
 import { fetchChangelog } from "./http";
 import type { OtaApplyClient } from "./check-and-fetch-ota-update";
 
@@ -16,6 +15,7 @@ export function createExpoOtaApplyClient(): OtaApplyClient {
       const source = await fetchChangelog();
       return source ?? null;
     },
-    reload: () => reloadApp(),
+    // Not reloadApp(): that one hides a failed reload from the caller.
+    reload: () => Updates.reloadAsync(),
   };
 }

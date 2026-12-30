@@ -37,6 +37,12 @@ export function _toShortFormat(dateTime: DateTime): string {
     year: "numeric",
   });
 }
+/** "Dec 28, 2026, 2:05 PM", in the app language and the phone's time zone. */
+export function toDateTimeLabel(iso: string): string {
+  return inAppLanguage(DateTime.fromISO(iso)).toLocaleString(
+    DateTime.DATETIME_MED
+  );
+}
 export function _toDayMonthString(dateTime: DateTime): string {
   // return localized day and month string
   return inAppLanguage(dateTime).toLocaleString({

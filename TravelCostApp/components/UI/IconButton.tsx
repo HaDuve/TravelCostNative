@@ -18,6 +18,8 @@ export type IconButtonProps = {
   buttonStyle?: any;
   onPressStyle?: ViewStyle;
   category?: string;
+  /** What the button does, for VoiceOver. */
+  accessibilityLabel?: string;
 };
 
 const IconButton = ({
@@ -34,6 +36,7 @@ const IconButton = ({
   buttonStyle = {},
   onPressStyle = {},
   category,
+  accessibilityLabel,
 }: IconButtonProps) => {
   const [overrideIcon, setCatSymbol] = useState(null);
   useEffect(() => {
@@ -58,6 +61,8 @@ const IconButton = ({
 
   return (
     <Pressable
+      accessibilityRole={accessibilityLabel ? "button" : undefined}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       onLongPress={onLongPress}
       onPressIn={onPressIn}

@@ -1,5 +1,4 @@
-import React, { createContext, useEffect, useState } from "react";
-import SplashScreenOverlay from "../components/UI/SplashScreenOverlay";
+import React, { createContext, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { secureStoreGetItem, secureStoreSetItem } from "./secure-storage";
 import safeLogError from "../util/error";
@@ -19,7 +18,11 @@ export interface Settings {
 
 export type SettingsContextType = {
   settings: Settings;
-  saveSettings: (settings: Settings) => Promise<void>;
+  /** Applies at once. Resolves to false, and takes it back, if it can't be stored. */
+  updateSetting: <Key extends keyof Settings>(
+    key: Key,
+    value: Settings[Key]
+  ) => Promise<boolean>;
 };
 
 const defaultSettings: Settings = {
@@ -36,9 +39,7 @@ const defaultSettings: Settings = {
 
 export const SettingsContext = createContext<SettingsContextType>({
   settings: defaultSettings,
-  saveSettings: async (_settings: Settings): Promise<void> => {
-    return Promise.resolve();
-  },
+  updateSetting: async () => true,
 });
 
 export const SettingsProvider = ({
@@ -47,37 +48,46 @@ export const SettingsProvider = ({
   children: React.ReactNode;
 }) => {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
+  // Ahead of the render, so two quick changes build on each other.
+  const latest = useRef(defaultSettings);
+  const lastWrite = useRef<Promise<unknown>>(Promise.resolve());
+
+  const apply = (next: Settings) => {
+    latest.current = next;
+    setSettings(next);
+  };
 
   useEffect(() => {
-    const loadSettingsAsync = async () => {
-      const settingsString = await secureStoreGetItem("settings");
-      if (settingsString) {
-        const loadedSettings: Settings = safelyParseJSON(settingsString);
-        loadedSettings &&
-          setSettings({ ...defaultSettings, ...loadedSettings });
-      } else setSettings(defaultSettings);
+    const loadSettings = async () => {
+      const stored = await secureStoreGetItem("settings");
+      const loaded = stored ? safelyParseJSON(stored) : null;
+      if (loaded) apply({ ...defaultSettings, ...loaded });
     };
-    loadSettingsAsync();
+    loadSettings();
   }, []);
 
-  const saveSettings = async (newSettings) => {
+  const updateSetting: SettingsContextType["updateSetting"] = async (
+    key,
+    value
+  ) => {
+    const previous = latest.current[key];
+    apply({ ...latest.current, [key]: value });
+    // One write after the other: the last change is also the last one stored.
+    const write = lastWrite.current.then(() =>
+      secureStoreSetItem("settings", JSON.stringify(latest.current))
+    );
+    lastWrite.current = write.catch(() => undefined);
     try {
-      const settingsString = JSON.stringify(newSettings);
-      await secureStoreSetItem("settings", settingsString);
-      setSettings(newSettings);
+      await write;
+      return true;
     } catch (error) {
       safeLogError(error);
+      apply({ ...latest.current, [key]: previous });
+      return false;
     }
   };
 
-  const value = {
-    settings: settings,
-    saveSettings: saveSettings,
-  };
-  if (settings === null) {
-    // show loading indicator or placeholder content while settings are being loaded
-    return <SplashScreenOverlay></SplashScreenOverlay>;
-  }
+  const value = { settings, updateSetting };
 
   return (
     <SettingsContext.Provider value={value}>

@@ -28,7 +28,6 @@ const en = {
   saveChanges: "Save changes",
   add: "Add",
   update: "Update",
-  sure: "Are you sure?",
   sureExt: "Are you sure you want to delete this expense?",
   resetBtn: "Reset password",
   yes: "Yes",
@@ -182,7 +181,6 @@ const en = {
   logoutLabel: "Logout",
   simplifySplitsLabel: "Balance summary",
   resetAppIntroductionLabel: "Reset App Introduction",
-  visitFoodForNomadsLabel: "Visit Food For Nomads",
   supportFeedbackLabel: "Feedback?",
   supportFeedbackHint: "Tell us what to improve",
 
@@ -404,14 +402,8 @@ const en = {
   confirmSettle: "Settle",
   sureSettleSplits:
     "Are you sure you want to settle the budget? Has everyone been paid back?",
-  sureDeleteAccount:
-    "This will unreversibly delete your Budget for Nomads Account!",
-  premiumNomad: "Premium Nomad",
-  premiumNomadActiveNow: "You are a premium Nomad now!",
-  youArePremium: "You are a Premium Nomad!",
-  becomePremium: "Become a Premium Nomad!",
+  becomePremium: "Become a Premium Nomad",
   premiumNomadInactive: "You are not a premium Nomad yet!",
-  premiumNomadError: "Something went wrong, could not activate premium nomad!",
   premiumStatusTitle: "You're a Premium Nomad!",
   premiumStatusSubtitle:
     "Thanks for supporting Budget for Nomads — every perk below is yours.",
@@ -427,57 +419,66 @@ const en = {
   premiumStatusManageHint: "Change or cancel in your store account",
   premiumStatusLoadError: "Could not load your premium status. Try again later.",
   settingsTitle: "Settings",
-  restorePurchases: "Restore Purchases",
   syncAllData: "Synchronize all data",
   syncAllDataHint: "Downloads your budgets again if something is missing",
   syncAllDataRunning: "Synchronizing…",
   syncAllDataDone: "Everything is up to date",
   syncAllDataUnsent: "Up to date. Some of your own changes are still waiting to be sent.",
   syncAllDataFailed: "Could not synchronize. Nothing was lost, please try again.",
-  deleteAccount: "Delete Account",
-  settingsVersionHeader: "Version",
-  settingsCurrentVersionLine: "Current version created at: %{createdAt}",
-  settingsLatestVersionLine: "Latest version available at: %{createdAt}",
-  settingsUpdatesDisabledLabel: "Updates disabled on this build",
-  settingsApplyUpdate: "Reload to update",
+  restorePurchases: "Restore purchases",
+  deleteAccount: "Delete account",
+  settingsApplyUpdate: "Restart to update",
   settingsApplyUpdateError: "Could not apply the update. Please try again.",
   criticalUpdateApplying: "Updating…",
-  settingsSkipCat: "Skip Category Picker",
-  settingsShowAdvanced: "Always Show More Options",
-  settingsShowFlags: "Show Flag Icons",
-  settingsShowInternetSpeed: "Show Internet Speed",
-  settingsDisableNumberAnimations: "Disable Number Animations",
-  settingsShowTravellerIcon: "Show Nomad Icons",
-  settingsTrafficLightBudgetColors: "Traffic Light Budget Colors",
+  settingsSkipCat: "Skip category picker",
+  settingsShowAdvanced: "Always show more options",
+  settingsShowFlags: "Country flags",
+  settingsShowInternetSpeed: "Internet speed",
+  settingsShowTravellerIcon: "Nomad icons",
+  settingsTrafficLightBudgetColors: "Traffic light colors",
   settingsAskAiForGoodPrices: "Ask AI for good prices",
-  settingsInfoButtonA11y: "More information about %{setting}",
-  trafficLightInfoTitle: "Traffic Light Budget Colors",
-  trafficLightInfoText:
-    "Budget colors now use a traffic light system:\n\n🟢 Green: Under budget\n🟠 Orange: Over budget, but average spending is under budget\n🔴 Red: Over budget AND average spending is over budget\n\nThe average is calculated from the current period plus the previous period (e.g., this week + last week for daily view).",
-  hideSpecialExpensesInfoTitle: "Hide special expenses",
-  hideSpecialExpensesInfoText:
-    "When turned on, expenses marked as special no longer appear in charts and spending summaries. They still count toward splits and balances between nomads.",
-  disableNumberAnimationsInfoTitle: "Disable number animations",
-  disableNumberAnimationsInfoText:
-    "When turned on, budget totals and other numbers update instantly instead of counting up or down.",
-  skipCategoryScreenInfoTitle: "Skip category picker",
-  skipCategoryScreenInfoText:
-    "When turned on, adding an expense skips the category picker and opens the form right away using your most recent category.",
-  alwaysShowAdvancedInfoTitle: "Always show more options",
-  alwaysShowAdvancedInfoText:
-    "When turned on, the full expense form is shown every time you add an expense — currency, dates, splits, and more. When off, you start with a quick form and can expand for extra options.",
-  showFlagsInfoTitle: "Show flag icons",
-  showFlagsInfoText:
-    "When turned on, a small country flag appears next to each expense in the list.",
-  showInternetSpeedInfoTitle: "Show internet speed",
-  showInternetSpeedInfoText:
-    "When turned on, your current connection speed is shown in the header on the overview and expense list screens.",
-  askAiForGoodPricesInfoTitle: "Ask AI for good prices",
-  askAiForGoodPricesInfoText:
-    "When turned on, you can ask AI whether a price is reasonable for your current location from your profile and on the expense form.",
-  showWhoPaidInfoTitle: "Show nomad icons",
-  showWhoPaidInfoText:
-    "When turned on, a small icon shows which nomad paid for each expense. Only applies when your budget has more than one nomad.",
+  settingsGroupAdding: "Adding expenses",
+  settingsGroupList: "Expense list",
+  settingsGroupBudget: "Budget and charts",
+  settingsGroupRate: "Exchange rate",
+  settingsGroupPremium: "Premium",
+  settingsGroupAccount: "Account",
+  settingsGroupAbout: "About",
+  settingsSkipCatHint: "The category is picked from your description",
+  settingsShowAdvancedHint:
+    "Opens the form with country, currency, dates and splits",
+  settingsAskAiHint: "Adds a price check to Profile and to the expense form",
+  settingsTravellerIconHint: "Who paid and who shares each expense",
+  settingsInternetSpeedHint: "Shown next to the date in Expenses and Overview",
+  settingsTrafficLightHint:
+    "Orange: over budget. Red: your average is over budget too.",
+  settingsHideSpecialHint: "They still count in splits and balances",
+  settingsAnimateNumbers: "Animate numbers",
+  settingsSaveFailed: "Could not save this setting. Please try again.",
+  settingsUpdatedAt: "Updated %{date}",
+  settingsRateRefresh: "Get the latest rate",
+  settingsRateRefreshPremium: "Get the latest rate with Premium",
+  settingsRateFailed: "Could not get a new rate. Please try again later.",
+  settingsRateUnavailable: "No rate yet",
+  settingsPremiumHint: "Unlimited budgets and expenses, your own categories",
+  settingsPremiumMember: "Premium Nomad",
+  settingsPremiumActive: "Active",
+  restoreDone: "Premium is active again.",
+  restoreNothing: "No purchase found for this Apple Account.",
+  restoreFailed:
+    "Could not reach the App Store. Check your connection and try again.",
+  deleteAccountTitle: "Delete your account?",
+  deleteAccountText:
+    "You lose access to your budgets for good. Shared budgets stay with the other nomads.",
+  deleteAccountPremium:
+    "Your Premium subscription keeps running until you cancel it in the App Store.",
+  deleteAccountFailed:
+    "Could not delete your account. Check your connection and try again.",
+  deleteAccountLoginAgain:
+    "Could not confirm that it is you. Log out, log in again, then delete your account.",
+  settingsVersion: "Version",
+  settingsUpdateReady: "A new version is ready",
+  foodForNomadsHint: "Our travel and food blog, in German",
   overBudgetButAverage: "Over budget, but your average daily spending is",
   underDailyBudget: "under your daily budget of",
   trafficLightUnderBudget: "Under budget",
@@ -542,8 +543,7 @@ const en = {
   toastNameError1: "No Name found",
   toastNameError2:
     "There might be a problem with the apple signin process. Please try again with a different method.",
-  toastAccDeleted1: "Account Deleted",
-  toastAccDeleted2: "Your account has been deleted successfully.",
+  toastAccDeleted: "Account deleted",
   toastErrorDeleteExp: "Could not delete Expense, please try again!",
   toastErrorRestoreExp: "Could not restore Expense, please try again!",
   toastErrorUpdateExp: "Could not update Expense, please try again!",
@@ -756,7 +756,6 @@ const de = {
   saveChanges: "Änderungen speichern",
   add: "Hinzufügen",
   update: "Aktualisieren",
-  sure: "Bist du sicher?",
   sureExt: "Bist du sicher, dass du diese Ausgabe löschen willst?",
   resetBtn: "Passwort zurücksetzen",
   yes: "Ja",
@@ -909,13 +908,12 @@ const de = {
   expensesTab: "Ausgaben",
   overviewTab: "Übersicht",
   profileTab: "Profil",
-  settingsTab: "Optionen",
+  settingsTab: "Einstellungen",
 
   // Settings Labels
   logoutLabel: "Ausloggen",
   simplifySplitsLabel: "Saldenübersicht",
   resetAppIntroductionLabel: "App Einführung wiederholen",
-  visitFoodForNomadsLabel: "Food For Nomads besuchen",
   supportFeedbackLabel: "Feedback?",
   supportFeedbackHint: "Sag uns, was wir verbessern können",
 
@@ -1152,15 +1150,8 @@ const de = {
   confirmSettle: "Begleichen",
   sureSettleSplits:
     "Bist du sicher, dass du das Budget abrechnen möchtest? Wurde allen zurückgezahlt?",
-  sureDeleteAccount:
-    "Dies löscht deinen Budget for Nomads Account unwiderruflich!",
-  premiumNomad: "Premium-Nomade",
-  premiumNomadActiveNow: "Du bist jetzt ein Premium-Nomade!",
-  youArePremium: "Du bist ein Premium-Nomade!",
-  becomePremium: "Werde ein Premium-Nomade!",
+  becomePremium: "Werde Premium-Nomade",
   premiumNomadInactive: "Du bist noch kein Premium-Nomade!",
-  premiumNomadError:
-    "Etwas ist schiefgegangen. Premium konnte nicht aktiviert werden!",
   premiumStatusTitle: "Du bist ein Premium-Nomade!",
   premiumStatusSubtitle:
     "Danke, dass du Budget for Nomads unterstützt — alle Vorteile unten gehören dir.",
@@ -1184,51 +1175,62 @@ const de = {
   syncAllDataDone: "Alles ist aktuell",
   syncAllDataUnsent: "Aktuell. Einige deiner eigenen Änderungen warten noch auf das Senden.",
   syncAllDataFailed: "Synchronisieren hat nicht geklappt. Es ging nichts verloren, bitte versuche es erneut.",
-  deleteAccount: "Account löschen",
-  settingsVersionHeader: "Version",
-  settingsCurrentVersionLine: "Aktuelle Version erstellt am: %{createdAt}",
-  settingsLatestVersionLine: "Neueste Version verfügbar ab: %{createdAt}",
-  settingsUpdatesDisabledLabel: "Updates sind in diesem Build deaktiviert",
-  settingsApplyUpdate: "Neu laden zum Aktualisieren",
+  deleteAccount: "Konto löschen",
+  settingsApplyUpdate: "Neu starten und aktualisieren",
   settingsApplyUpdateError:
     "Update konnte nicht angewendet werden. Bitte erneut versuchen.",
   criticalUpdateApplying: "Aktualisiere…",
   settingsSkipCat: "Kategorieauswahl überspringen",
-  settingsShowAdvanced: "Immer Optionen anzeigen",
-  settingsShowFlags: "Länderflaggen anzeigen",
-  settingsShowInternetSpeed: "Internetgeschwindigkeit anzeigen",
-  settingsDisableNumberAnimations: "Zahlenanimationen deaktivieren",
-  settingsShowTravellerIcon: "Nomaden-Icons anzeigen",
-  settingsTrafficLightBudgetColors: "Ampel-Budget-Farben",
+  settingsShowAdvanced: "Mehr Optionen immer zeigen",
+  settingsShowFlags: "Länderflaggen",
+  settingsShowInternetSpeed: "Internetgeschwindigkeit",
+  settingsShowTravellerIcon: "Nomaden-Icons",
+  settingsTrafficLightBudgetColors: "Ampelfarben",
   settingsAskAiForGoodPrices: "KI nach guten Preisen fragen",
-  settingsInfoButtonA11y: "Mehr Informationen zu %{setting}",
-  trafficLightInfoTitle: "Ampel-Budget-Farben",
-  trafficLightInfoText:
-    "Budget-Farben verwenden jetzt ein Ampelsystem:\n\n🟢 Grün: Unter Budget\n🟠 Orange: Über Budget, aber Durchschnittsausgaben sind unter Budget\n🔴 Rot: Über Budget UND Durchschnittsausgaben sind über Budget\n\nDer Durchschnitt wird aus der aktuellen Periode plus der vorherigen Periode berechnet (z.B. diese Woche + letzte Woche für Tagesansicht).",
-  hideSpecialExpensesInfoTitle: "Besondere Ausgaben ausblenden",
-  hideSpecialExpensesInfoText:
-    "Wenn aktiviert, erscheinen als besonders markierte Ausgaben nicht mehr in Diagrammen und Ausgabenübersichten. Sie zählen weiterhin für Aufteilungen und Salden zwischen Nomaden.",
-  disableNumberAnimationsInfoTitle: "Zahlenanimationen deaktivieren",
-  disableNumberAnimationsInfoText:
-    "Wenn aktiviert, aktualisieren sich Budgetsummen und andere Zahlen sofort, anstatt hoch- oder runterzuzählen.",
-  skipCategoryScreenInfoTitle: "Kategorieauswahl überspringen",
-  skipCategoryScreenInfoText:
-    "Wenn aktiviert, wird beim Hinzufügen einer Ausgabe die Kategorieauswahl übersprungen und das Formular direkt mit deiner zuletzt verwendeten Kategorie geöffnet.",
-  alwaysShowAdvancedInfoTitle: "Immer Optionen anzeigen",
-  alwaysShowAdvancedInfoText:
-    "Wenn aktiviert, wird bei jeder neuen Ausgabe das vollständige Formular angezeigt — Währung, Datum, Aufteilungen und mehr. Wenn deaktiviert, startest du mit einem Schnellformular und kannst es bei Bedarf erweitern.",
-  showFlagsInfoTitle: "Länderflaggen anzeigen",
-  showFlagsInfoText:
-    "Wenn aktiviert, erscheint neben jeder Ausgabe in der Liste eine kleine Länderflagge.",
-  showInternetSpeedInfoTitle: "Internetgeschwindigkeit anzeigen",
-  showInternetSpeedInfoText:
-    "Wenn aktiviert, wird deine aktuelle Verbindungsgeschwindigkeit in der Kopfzeile auf der Übersichts- und Ausgabenlistenseite angezeigt.",
-  askAiForGoodPricesInfoTitle: "KI nach guten Preisen fragen",
-  askAiForGoodPricesInfoText:
-    "Wenn aktiviert, kannst du über dein Profil und im Ausgabenformular die KI fragen, ob ein Preis für deinen aktuellen Standort angemessen ist.",
-  showWhoPaidInfoTitle: "Nomaden-Icons anzeigen",
-  showWhoPaidInfoText:
-    "Wenn aktiviert, zeigt ein kleines Icon an, welcher Nomade für jede Ausgabe bezahlt hat. Gilt nur, wenn dein Budget mehr als einen Nomaden hat.",
+  settingsGroupAdding: "Ausgaben hinzufügen",
+  settingsGroupList: "Ausgabenliste",
+  settingsGroupBudget: "Budget und Diagramme",
+  settingsGroupRate: "Wechselkurs",
+  settingsGroupPremium: "Premium",
+  settingsGroupAccount: "Konto",
+  settingsGroupAbout: "Über die App",
+  settingsSkipCatHint: "Die Kategorie ergibt sich aus deiner Beschreibung",
+  settingsShowAdvancedHint:
+    "Öffnet das Formular mit Land, Währung, Datum und Aufteilung",
+  settingsAskAiHint: "Preischeck im Profil und im Ausgabenformular",
+  settingsTravellerIconHint: "Wer bezahlt hat und wer sich beteiligt",
+  settingsInternetSpeedHint: "Steht neben dem Datum in Ausgaben und Übersicht",
+  settingsTrafficLightHint:
+    "Orange: über dem Budget. Rot: auch dein Durchschnitt liegt darüber.",
+  settingsHideSpecialHint: "Bei Aufteilungen und Salden zählen sie weiter mit",
+  settingsAnimateNumbers: "Zahlen animieren",
+  settingsSaveFailed:
+    "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  settingsUpdatedAt: "Aktualisiert: %{date}",
+  settingsRateRefresh: "Neuesten Kurs abrufen",
+  settingsRateRefreshPremium: "Neuesten Kurs mit Premium abrufen",
+  settingsRateFailed:
+    "Kein neuer Kurs verfügbar. Bitte versuche es später erneut.",
+  settingsRateUnavailable: "Noch kein Kurs",
+  settingsPremiumHint: "Unbegrenzt Budgets und Ausgaben, eigene Kategorien",
+  settingsPremiumMember: "Premium-Nomade",
+  settingsPremiumActive: "Aktiv",
+  restoreDone: "Premium ist wieder aktiv.",
+  restoreNothing: "Kein Kauf für diesen Apple Account gefunden.",
+  restoreFailed:
+    "Der App Store ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+  deleteAccountTitle: "Konto löschen?",
+  deleteAccountText:
+    "Du verlierst den Zugriff auf deine Budgets für immer. Geteilte Budgets bleiben für die anderen Nomaden bestehen.",
+  deleteAccountPremium:
+    "Dein Premium-Abo läuft weiter, bis du es im App Store kündigst.",
+  deleteAccountFailed:
+    "Dein Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut.",
+  deleteAccountLoginAgain:
+    "Wir konnten nicht bestätigen, dass du es bist. Melde dich ab und wieder an und lösche dann dein Konto.",
+  settingsVersion: "Version",
+  settingsUpdateReady: "Eine neue Version ist bereit",
+  foodForNomadsHint: "Unser Blog über Reisen und Essen",
   overBudgetButAverage:
     "Über Budget, aber deine durchschnittlichen Tagesausgaben sind",
   underDailyBudget: "unter deinem Tagesbudget von",
@@ -1300,8 +1302,7 @@ const de = {
   toastNameError1: "Kein Name gefunden",
   toastNameError2:
     "Es könnte ein Problem mit dem Apple-Anmeldevorgang geben. Bitte versuche es erneut mit einer anderen Methode.",
-  toastAccDeleted1: "Konto gelöscht",
-  toastAccDeleted2: "Dein Konto wurde erfolgreich gelöscht.",
+  toastAccDeleted: "Konto gelöscht",
   toastErrorDeleteExp:
     "Ausgabe konnte nicht gelöscht werden, bitte versuche es erneut!",
   toastErrorRestoreExp:
@@ -1524,7 +1525,6 @@ const fr = {
   saveChanges: "Enregistrer les modifications",
   add: "Ajouter",
   update: "Mettre à jour",
-  sure: "Êtes-vous sûr(e) ?",
   sureExt: "Êtes-vous sûr(e) de vouloir supprimer cette dépense ?",
   resetBtn: "Réinitialiser le mot de passe",
   yes: "Oui",
@@ -1681,7 +1681,6 @@ const fr = {
   logoutLabel: "Déconnexion",
   simplifySplitsLabel: "Résumé des soldes",
   resetAppIntroductionLabel: "Réinitialiser l'introduction de l'application",
-  visitFoodForNomadsLabel: "Visitez Food For Nomads",
   supportFeedbackLabel: "Commentaires?",
   supportFeedbackHint: "Dites-nous quoi améliorer",
 
@@ -1916,15 +1915,8 @@ const fr = {
   confirmSettle: "Régler",
   sureSettleSplits:
     "Êtes-vous sûr de vouloir régler le budget ? Tout le monde a-t-il été remboursé ?",
-  sureDeleteAccount:
-    "Cela supprimera définitivement votre compte Budget for Nomads !",
-  premiumNomad: "Nomade Premium",
-  premiumNomadActiveNow: "Vous êtes maintenant un nomade premium !",
-  youArePremium: "Vous êtes un nomade Premium !",
-  becomePremium: "Devenir un nomade Premium !",
+  becomePremium: "Devenir Nomade Premium",
   premiumNomadInactive: "Vous n'êtes pas encore un nomade Premium !",
-  premiumNomadError:
-    "Une erreur s'est produite, impossible d'activer le nomade premium !",
   premiumStatusTitle: "Vous êtes un Nomade Premium !",
   premiumStatusSubtitle:
     "Merci de soutenir Budget for Nomads — tous les avantages ci-dessous sont à vous.",
@@ -1949,50 +1941,64 @@ const fr = {
   syncAllDataUnsent: "À jour. Certaines de vos modifications attendent encore d'être envoyées.",
   syncAllDataFailed: "La synchronisation a échoué. Rien n'est perdu, veuillez réessayer.",
   deleteAccount: "Supprimer le compte",
-  settingsVersionHeader: "Version",
-  settingsCurrentVersionLine: "Version actuelle créée le : %{createdAt}",
-  settingsLatestVersionLine: "Dernière version disponible le : %{createdAt}",
-  settingsUpdatesDisabledLabel: "Mises à jour désactivées sur ce build",
-  settingsApplyUpdate: "Recharger pour mettre à jour",
+  settingsApplyUpdate: "Redémarrer pour mettre à jour",
   settingsApplyUpdateError:
     "Impossible d'appliquer la mise à jour. Réessayez.",
   criticalUpdateApplying: "Mise à jour…",
-  settingsSkipCat: "Passer la sélection de catégorie",
+  settingsSkipCat: "Passer le choix de la catégorie",
   settingsShowAdvanced: "Toujours afficher plus d'options",
-  settingsShowFlags: "Afficher les icônes de drapeau",
-  settingsShowInternetSpeed: "Afficher la vitesse d'Internet",
-  settingsDisableNumberAnimations: "Désactiver les animations de nombres",
-  settingsShowTravellerIcon: "Afficher les icônes de nomades",
-  settingsTrafficLightBudgetColors: "Couleurs de budget feux de circulation",
+  settingsShowFlags: "Drapeaux des pays",
+  settingsShowInternetSpeed: "Vitesse d'Internet",
+  settingsShowTravellerIcon: "Icônes des nomades",
+  settingsTrafficLightBudgetColors: "Couleurs de feu tricolore",
   settingsAskAiForGoodPrices: "Demander à l'IA de bons prix",
-  settingsInfoButtonA11y: "Plus d'informations sur %{setting}",
-  trafficLightInfoTitle: "Couleurs de budget feux de circulation",
-  trafficLightInfoText:
-    "Les couleurs du budget utilisent maintenant un système de feux de circulation:\n\n🟢 Vert: Sous le budget\n🟠 Orange: Au-dessus du budget, mais les dépenses moyennes sont sous le budget\n🔴 Rouge: Au-dessus du budget ET les dépenses moyennes sont au-dessus du budget\n\nLa moyenne est calculée à partir de la période actuelle plus la période précédente (par exemple, cette semaine + la semaine dernière pour la vue quotidienne).",
-  hideSpecialExpensesInfoTitle: "Masquer les dépenses spéciales",
-  hideSpecialExpensesInfoText:
-    "Lorsque activé, les dépenses marquées comme spéciales n'apparaissent plus dans les graphiques et les résumés de dépenses. Elles comptent toujours pour les répartitions et les soldes entre nomades.",
-  disableNumberAnimationsInfoTitle: "Désactiver les animations de nombres",
-  disableNumberAnimationsInfoText:
-    "Lorsque activé, les totaux du budget et les autres chiffres se mettent à jour instantanément au lieu de compter de haut en bas.",
-  skipCategoryScreenInfoTitle: "Passer la sélection de catégorie",
-  skipCategoryScreenInfoText:
-    "Lorsque activé, l'ajout d'une dépense ignore le sélecteur de catégorie et ouvre directement le formulaire avec votre catégorie la plus récente.",
-  alwaysShowAdvancedInfoTitle: "Toujours afficher plus d'options",
-  alwaysShowAdvancedInfoText:
-    "Lorsque activé, le formulaire complet s'affiche à chaque ajout de dépense — devise, dates, répartitions, etc. Lorsque désactivé, vous commencez avec un formulaire rapide que vous pouvez développer si besoin.",
-  showFlagsInfoTitle: "Afficher les icônes de drapeau",
-  showFlagsInfoText:
-    "Lorsque activé, un petit drapeau du pays apparaît à côté de chaque dépense dans la liste.",
-  showInternetSpeedInfoTitle: "Afficher la vitesse d'Internet",
-  showInternetSpeedInfoText:
-    "Lorsque activé, votre vitesse de connexion actuelle s'affiche dans l'en-tête des écrans de vue d'ensemble et de liste des dépenses.",
-  askAiForGoodPricesInfoTitle: "Demander à l'IA de bons prix",
-  askAiForGoodPricesInfoText:
-    "Lorsque activé, vous pouvez demander à l'IA si un prix est raisonnable pour votre emplacement actuel depuis votre profil et dans le formulaire de dépense.",
-  showWhoPaidInfoTitle: "Afficher les icônes de nomades",
-  showWhoPaidInfoText:
-    "Lorsque activé, une petite icône indique quel nomade a payé chaque dépense. S'applique uniquement lorsque votre budget compte plus d'un nomade.",
+  settingsGroupAdding: "Ajout de dépenses",
+  settingsGroupList: "Liste des dépenses",
+  settingsGroupBudget: "Budget et graphiques",
+  settingsGroupRate: "Taux de change",
+  settingsGroupPremium: "Premium",
+  settingsGroupAccount: "Compte",
+  settingsGroupAbout: "À propos",
+  settingsSkipCatHint: "La catégorie est déduite de votre description",
+  settingsShowAdvancedHint:
+    "Ouvre le formulaire avec pays, devise, dates et répartition",
+  settingsAskAiHint:
+    "Vérifiez les prix depuis le Profil et le formulaire de dépense",
+  settingsTravellerIconHint: "Qui a payé et qui partage chaque dépense",
+  settingsInternetSpeedHint:
+    "Affichée à côté de la date dans Dépenses et Vue d'ensemble",
+  settingsTrafficLightHint:
+    "Orange : budget dépassé. Rouge : votre moyenne le dépasse aussi.",
+  settingsHideSpecialHint:
+    "Elles comptent toujours dans les répartitions et les soldes",
+  settingsAnimateNumbers: "Animer les nombres",
+  settingsSaveFailed:
+    "Impossible d'enregistrer ce paramètre. Veuillez réessayer.",
+  settingsUpdatedAt: "Mis à jour : %{date}",
+  settingsRateRefresh: "Obtenir le dernier taux",
+  settingsRateRefreshPremium: "Obtenir le dernier taux avec Premium",
+  settingsRateFailed:
+    "Impossible d'obtenir un nouveau taux. Réessayez plus tard.",
+  settingsRateUnavailable: "Pas encore de taux",
+  settingsPremiumHint: "Budgets et dépenses illimités, vos propres catégories",
+  settingsPremiumMember: "Nomade Premium",
+  settingsPremiumActive: "Actif",
+  restoreDone: "Premium est de nouveau actif.",
+  restoreNothing: "Aucun achat trouvé pour ce compte Apple.",
+  restoreFailed:
+    "L'App Store est injoignable. Vérifiez votre connexion et réessayez.",
+  deleteAccountTitle: "Supprimer votre compte ?",
+  deleteAccountText:
+    "Vous perdez définitivement l'accès à vos budgets. Les budgets partagés restent disponibles pour les autres nomades.",
+  deleteAccountPremium:
+    "Votre abonnement Premium continue jusqu'à ce que vous le résiliiez dans l'App Store.",
+  deleteAccountFailed:
+    "Impossible de supprimer votre compte. Vérifiez votre connexion et réessayez.",
+  deleteAccountLoginAgain:
+    "Impossible de confirmer votre identité. Déconnectez-vous, reconnectez-vous, puis supprimez votre compte.",
+  settingsVersion: "Version",
+  settingsUpdateReady: "Une nouvelle version est prête",
+  foodForNomadsHint: "Notre blog de voyage et de cuisine, en allemand",
   overBudgetButAverage:
     "Au-dessus du budget, mais vos dépenses quotidiennes moyennes sont",
   underDailyBudget: "sous votre budget quotidien de",
@@ -2061,8 +2067,7 @@ const fr = {
   toastNameError1: "Aucun nom trouvé",
   toastNameError2:
     "Il pourrait y avoir un problème avec le processus de connexion Apple. Veuillez réessayer avec une méthode différente.",
-  toastAccDeleted1: "Compte supprimé",
-  toastAccDeleted2: "Votre compte a été supprimé avec succès.",
+  toastAccDeleted: "Compte supprimé",
   toastErrorDeleteExp:
     "Impossible de supprimer la dépense, veuillez réessayer !",
   toastErrorRestoreExp:
@@ -2286,7 +2291,6 @@ const ru = {
   saveChanges: "Сохранить изменения",
   add: "Добавить",
   update: "Обновить",
-  sure: "Вы уверены?",
   sureExt: "Вы уверены, что хотите удалить эту статью расходов?",
   resetBtn: "Сбросить пароль",
   yes: "Да",
@@ -2441,7 +2445,6 @@ const ru = {
   logoutLabel: "Выйти",
   simplifySplitsLabel: "Сводка балансов",
   resetAppIntroductionLabel: "Сбросить введение в приложение",
-  visitFoodForNomadsLabel: "Посетить Food For Nomads",
   supportFeedbackLabel: "Отзыв?",
   supportFeedbackHint: "Расскажите, что улучшить",
 
@@ -2631,7 +2634,7 @@ const ru = {
   overBudget: "Больше бюджета на",
   exceededBudgetByX1: "Вы превысили бюджет на ",
   slowConnection: "Медленное подключение",
-  megaBytePerSecond: "Мб/с",
+  megaBytePerSecond: "Мбит/с",
   offlineMode: "Офлайн режим",
   notPaidLabel: "Еще не оплачено",
   paidLabel: "Оплачено",
@@ -2667,19 +2670,13 @@ const ru = {
   confirmSettle: "Закрыть",
   sureSettleSplits:
     "Вы уверены, что хотите рассчитать бюджет? Всем ли вернули долги?",
-  sureDeleteAccount: "Это безвозвратно удалит ваш аккаунт в Budget for Nomads!",
-  premiumNomad: "Премиум-намбад",
-  premiumNomadActiveNow: "Теперь вы являетесь премиум-намбадом!",
-  youArePremium: "Вы являетесь премиум-намбадом!",
-  becomePremium: "Станьте премиум-намбадом!",
-  premiumNomadInactive: "Вы еще не являетесь премиум-намбадом!",
-  premiumNomadError:
-    "Что-то пошло не так, не удалось активировать премиум-намбад!",
-  premiumStatusTitle: "Вы — премиум-намбад!",
+  becomePremium: "Стать премиум-номадом",
+  premiumNomadInactive: "Вы еще не являетесь премиум-номадом!",
+  premiumStatusTitle: "Вы — премиум-номад!",
   premiumStatusSubtitle:
     "Спасибо, что поддерживаете Budget for Nomads — все привилегии ниже ваши.",
   premiumStatusPersonalNote:
-    "Привет! Это Hannes. Спасибо, что стали Premium — вы помогаете мне развивать приложение, которое действительно нужно намбедам. Наслаждайтесь всеми привилегиями ниже. Счастливого пути!",
+    "Привет! Это Hannes. Спасибо, что стали Premium — вы помогаете мне развивать приложение, которое действительно нужно номадам. Наслаждайтесь всеми привилегиями ниже. Счастливого пути!",
   premiumStatusPersonalSignature: "Hannes",
   premiumStatusFeaturesTitle: "Ваши премиум-привилегии",
   premiumStatusMemberSince: "Участник с",
@@ -2699,50 +2696,60 @@ const ru = {
   syncAllDataUnsent: "Актуально. Некоторые ваши изменения ещё ожидают отправки.",
   syncAllDataFailed: "Не удалось синхронизировать. Ничего не потеряно, попробуйте ещё раз.",
   deleteAccount: "Удалить аккаунт",
-  settingsVersionHeader: "Версия",
-  settingsCurrentVersionLine: "Текущая версия создана: %{createdAt}",
-  settingsLatestVersionLine: "Последняя версия доступна: %{createdAt}",
-  settingsUpdatesDisabledLabel: "Обновления отключены в этом билде",
-  settingsApplyUpdate: "Перезагрузить для обновления",
+  settingsApplyUpdate: "Перезапустить и обновить",
   settingsApplyUpdateError:
     "Не удалось применить обновление. Попробуйте ещё раз.",
   criticalUpdateApplying: "Обновление…",
-  settingsSkipCat: "Пропустить выбор категории",
-  settingsShowAdvanced: "Всегда показывать дополнительные опции",
-  settingsShowFlags: "Показывать значки флагов",
-  settingsShowInternetSpeed: "Показывать скорость интернета",
-  settingsDisableNumberAnimations: "Отключить анимацию чисел",
-  settingsShowTravellerIcon: "Показывать иконки номадов",
-  settingsTrafficLightBudgetColors: "Цвета бюджета светофора",
+  settingsSkipCat: "Пропускать выбор категории",
+  settingsShowAdvanced: "Всегда показывать больше опций",
+  settingsShowFlags: "Флаги стран",
+  settingsShowInternetSpeed: "Скорость интернета",
+  settingsShowTravellerIcon: "Иконки номадов",
+  settingsTrafficLightBudgetColors: "Цвета светофора",
   settingsAskAiForGoodPrices: "Спросить ИИ о хороших ценах",
-  settingsInfoButtonA11y: "Подробнее о %{setting}",
-  trafficLightInfoTitle: "Цвета бюджета светофора",
-  trafficLightInfoText:
-    "Цвета бюджета теперь используют систему светофора:\n\n🟢 Зеленый: В пределах бюджета\n🟠 Оранжевый: Превышен бюджет, но средние расходы в пределах бюджета\n🔴 Красный: Превышен бюджет И средние расходы превышают бюджет\n\nСреднее значение рассчитывается из текущего периода плюс предыдущий период (например, эта неделя + прошлая неделя для дневного просмотра).",
-  hideSpecialExpensesInfoTitle: "Скрыть специальные расходы",
-  hideSpecialExpensesInfoText:
-    "Когда включено, расходы, отмеченные как специальные, больше не отображаются на диаграммах и в сводках расходов. Они по-прежнему учитываются при разделении и балансах между номадами.",
-  disableNumberAnimationsInfoTitle: "Отключить анимацию чисел",
-  disableNumberAnimationsInfoText:
-    "Когда включено, итоги бюджета и другие числа обновляются мгновенно, без анимации счёта.",
-  skipCategoryScreenInfoTitle: "Пропустить выбор категории",
-  skipCategoryScreenInfoText:
-    "Когда включено, при добавлении расхода пропускается выбор категории и сразу открывается форма с вашей последней категорией.",
-  alwaysShowAdvancedInfoTitle: "Всегда показывать дополнительные опции",
-  alwaysShowAdvancedInfoText:
-    "Когда включено, при каждом добавлении расхода показывается полная форма — валюта, даты, разделение и др. Когда выключено, вы начинаете с быстрой формы и можете развернуть дополнительные опции.",
-  showFlagsInfoTitle: "Показывать значки флагов",
-  showFlagsInfoText:
-    "Когда включено, рядом с каждым расходом в списке отображается маленький флаг страны.",
-  showInternetSpeedInfoTitle: "Показывать скорость интернета",
-  showInternetSpeedInfoText:
-    "Когда включено, текущая скорость соединения отображается в заголовке на экранах обзора и списка расходов.",
-  askAiForGoodPricesInfoTitle: "Спросить ИИ о хороших ценах",
-  askAiForGoodPricesInfoText:
-    "Когда включено, вы можете спросить ИИ, разумна ли цена для вашего текущего местоположения, с экрана профиля и в форме расхода.",
-  showWhoPaidInfoTitle: "Показывать иконки номадов",
-  showWhoPaidInfoText:
-    "Когда включено, маленькая иконка показывает, какой номад оплатил каждый расход. Применяется только если в бюджете больше одного номада.",
+  settingsGroupAdding: "Добавление расходов",
+  settingsGroupList: "Список расходов",
+  settingsGroupBudget: "Бюджет и графики",
+  settingsGroupRate: "Курс валют",
+  settingsGroupPremium: "Премиум",
+  settingsGroupAccount: "Аккаунт",
+  settingsGroupAbout: "О приложении",
+  settingsSkipCatHint: "Категория определяется по описанию",
+  settingsShowAdvancedHint:
+    "Открывает форму со страной, валютой, датами и разделением",
+  settingsAskAiHint: "Проверка цен в профиле и в форме расхода",
+  settingsTravellerIconHint: "Кто заплатил и кто участвует в расходе",
+  settingsInternetSpeedHint: "Показывается рядом с датой в расходах и обзоре",
+  settingsTrafficLightHint:
+    "Оранжевый: бюджет превышен. Красный: средние расходы тоже выше бюджета.",
+  settingsHideSpecialHint:
+    "Они по-прежнему учитываются в разделении и балансах",
+  settingsAnimateNumbers: "Анимация чисел",
+  settingsSaveFailed: "Не удалось сохранить настройку. Попробуйте ещё раз.",
+  settingsUpdatedAt: "Обновлено: %{date}",
+  settingsRateRefresh: "Получить свежий курс",
+  settingsRateRefreshPremium: "Получить свежий курс с Премиум",
+  settingsRateFailed: "Не удалось получить новый курс. Попробуйте позже.",
+  settingsRateUnavailable: "Курса пока нет",
+  settingsPremiumHint: "Неограниченно бюджетов и расходов, свои категории",
+  settingsPremiumMember: "Премиум-номад",
+  settingsPremiumActive: "Активен",
+  restoreDone: "Премиум снова активен.",
+  restoreNothing: "Для этого аккаунта Apple покупок не найдено.",
+  restoreFailed:
+    "App Store недоступен. Проверьте подключение и попробуйте ещё раз.",
+  deleteAccountTitle: "Удалить аккаунт?",
+  deleteAccountText:
+    "Вы навсегда потеряете доступ к своим бюджетам. Общие бюджеты останутся у других номадов.",
+  deleteAccountPremium:
+    "Подписка Премиум продолжит действовать, пока вы не отмените её в App Store.",
+  deleteAccountFailed:
+    "Не удалось удалить аккаунт. Проверьте подключение и попробуйте ещё раз.",
+  deleteAccountLoginAgain:
+    "Не удалось подтвердить, что это вы. Выйдите, войдите снова и затем удалите аккаунт.",
+  settingsVersion: "Версия",
+  settingsUpdateReady: "Новая версия готова",
+  foodForNomadsHint: "Наш блог о путешествиях и еде, на немецком",
   overBudgetButAverage:
     "Превышен бюджет, но ваши средние дневные расходы составляют",
   underDailyBudget: "ниже вашего дневного бюджета",
@@ -2824,8 +2831,7 @@ const ru = {
   toastNameError1: "Имя не найдено",
   toastNameError2:
     "Возможна проблема с процессом входа через Apple. Пожалуйста, попробуйте еще раз с другим методом.",
-  toastAccDeleted1: "Аккаунт удален",
-  toastAccDeleted2: "Ваш аккаунт успешно удален.",
+  toastAccDeleted: "Аккаунт удален",
   toastErrorDeleteExp:
     "Не удалось удалить расход, пожалуйста, попробуйте снова!",
   toastErrorRestoreExp:

@@ -11,6 +11,8 @@ __Newest Changes:
 - New layout for Mac and large iPads: sidebar, expenses and charts side by side
 - Finder shows results while you type on Mac and large iPads
 - Return key saves an expense on Mac
+- Premium page lists exactly what Premium unlocks
+- Chart amounts look like everywhere else in the app
 - Bugfixes and performance improvements
 
 __Other Changes:

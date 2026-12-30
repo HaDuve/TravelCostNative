@@ -8,6 +8,10 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 __Newest Changes:
 
 1.3.007!
+- New Settings screen: clear groups, short explanations, better on iPad and Mac
+- Exchange rates refresh every 48 hours again
+- Deleting your account now signs you out
+- Restore purchases says what it found
 - New expenses show up on all your devices, not only the first one
 - Fixed leaving a shared budget on a bad connection: it stays for everyone else
 - A bad connection no longer empties the list or signs you out

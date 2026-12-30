@@ -7,7 +7,11 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 
 __Newest Changes:
 
-1.3.007
+1.3.007!
+- New expenses show up on all your devices, not only the first one
+- Fixed leaving a shared budget on a bad connection: it stays for everyone else
+- A bad connection no longer empties the list or signs you out
+- New in Settings: Synchronize all data
 - Date headers with sums in the lists of a category or period, and in Finder
 - Tidier expense lists and charts on Mac and iPad
 - Fixed the order of expenses in lists on iPad

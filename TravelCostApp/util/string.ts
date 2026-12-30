@@ -76,6 +76,19 @@ export function formatExpenseWithCurrency(
   }
 }
 
+/** What formatExpenseWithCurrency puts before and after the number: "€" + "" in English, "" + " €" in German. */
+export function getCurrencyAffixes(currency?: string): {
+  prefix: string;
+  suffix: string;
+} {
+  if (!currency) return { prefix: "", suffix: "" };
+  const match = /^(\D*)\d[\d.,]*(.*)$/.exec(
+    formatExpenseWithCurrency(0, currency),
+  );
+  if (!match) return { prefix: "", suffix: ` ${getCurrencySymbol(currency)}` };
+  return { prefix: match[1], suffix: match[2] };
+}
+
 export function processTitleStringFilteredPiecharts(
   periodName: string,
   tripCurrency: string,

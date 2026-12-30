@@ -112,15 +112,7 @@ const PaywallScreen = ({ navigation }) => {
         <Text style={styles.featureText}>
           {i18n.t("paywallFeature0") +
             "\n" +
-            i18n.t("paywallFeature1") +
-            "\n" +
-            i18n.t("paywallFeature2") +
-            "\n" +
-            // i18n.t("paywallFeature3") +
-            // "\n" +
-            // i18n.t("paywallFeature4") +
-            // "\n" +
-            i18n.t("paywallFeature5")}
+            i18n.t("paywallFeature1")}
         </Text>
         {/*  +
           "\n\n" +

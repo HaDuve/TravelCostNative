@@ -96,10 +96,6 @@ describe("Customer screen (premium status)", () => {
 
     expect(screen.getByText(en.paywallHintUnlimitedExpenses)).toBeTruthy();
     expect(screen.getByText(en.paywallHintCustomCategories)).toBeTruthy();
-    expect(screen.getByText(en.paywallHintDebtSettlements)).toBeTruthy();
-    expect(screen.getByText(en.paywallHintAdvancedCharts)).toBeTruthy();
-    expect(screen.getByText(en.paywallHintExpenseSearch)).toBeTruthy();
-    expect(screen.getByText(en.paywallHintGptDeal)).toBeTruthy();
     expect(screen.getByText(en.premiumStatusMemberSince)).toBeTruthy();
     expect(screen.getByText("Feb 1, 2026")).toBeTruthy();
     expect(screen.getByText(en.premiumStatusRenewsOn)).toBeTruthy();

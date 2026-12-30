@@ -23,7 +23,9 @@ export interface ChartOptions {
   showLegend?: boolean;
   enableZoom?: boolean;
   dateFormat?: boolean;
-  currency?: string;
+  /** Text around every amount, in the app's own format (see getCurrencyAffixes) */
+  amountPrefix?: string;
+  amountSuffix?: string;
 }
 
 export const generateHTMLTemplate = (
@@ -31,6 +33,8 @@ export const generateHTMLTemplate = (
   options: ChartOptions = {}
 ): string => {
   const xAxisType = options.dateFormat ? "'datetime'" : "'category'";
+  const amountPrefix = JSON.stringify(options.amountPrefix ?? "");
+  const amountSuffix = JSON.stringify(options.amountSuffix ?? "");
   return `
     <!DOCTYPE html>
     <html>
@@ -129,9 +133,7 @@ export const generateHTMLTemplate = (
               },
               labels: {
                 formatter: function() {
-                  return this.value + '${
-                    options.currency ? " " + options.currency : ""
-                  }';
+                  return ${amountPrefix} + this.value + ${amountSuffix};
                 }
               }
             },
@@ -163,9 +165,7 @@ export const generateHTMLTemplate = (
                     textOutline: '1px contrast'
                   },
                   formatter: function() {
-                    return this.y.toFixed(2) + '${
-                      options.currency ? " " + options.currency : "€"
-                    }';
+                    return ${amountPrefix} + this.y.toFixed(2) + ${amountSuffix};
                   }
                 }
               }

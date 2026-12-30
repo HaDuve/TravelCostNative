@@ -11,8 +11,8 @@ import { useLayoutProfile } from "../../store/layout-context";
 type TipButtonProps = {
   label: string;
   icon: React.ComponentProps<typeof Ionicons>["name"];
-  /** From the App Store, in the buyer's currency. Missing while it loads. */
-  price?: string;
+  /** From the App Store, in the buyer's currency. */
+  price: string;
   /** Next to each other, or one below the other for large system text. */
   isStacked?: boolean;
   isBusy?: boolean;
@@ -38,7 +38,7 @@ const TipButton = ({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={[label, price].filter(Boolean).join(", ")}
+      accessibilityLabel={`${label}, ${price}`}
       accessibilityState={{ busy: isBusy, disabled }}
       disabled={disabled}
       onPress={() => {
@@ -85,7 +85,7 @@ const TipButton = ({
         adjustsFontSizeToFit
         style={[styles.price, { fontSize: layout.type(17) }]}
       >
-        {price ?? "…"}
+        {price}
       </Text>
     </Pressable>
   );
@@ -96,7 +96,7 @@ export default TipButton;
 TipButton.propTypes = {
   label: PropTypes.string.isRequired,
   icon: PropTypes.string.isRequired,
-  price: PropTypes.string,
+  price: PropTypes.string.isRequired,
   isStacked: PropTypes.bool,
   isBusy: PropTypes.bool,
   disabled: PropTypes.bool,

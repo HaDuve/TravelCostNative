@@ -95,6 +95,7 @@ export const VexoEvents = {
   PACKAGE_YEARLY_PURCHASED: "package_yearly_purchased",
   PACKAGE_LIFETIME_PURCHASED: "package_lifetime_purchased",
   RESTORE_PURCHASES_PRESSED: "restore_purchases_pressed",
+  SYNC_ALL_DATA_PRESSED: "sync_all_data_pressed",
   VIEW_PAYWALL_PRESSED: "view_paywall_pressed",
   PREMIUM_BLUR_CARD_PRESSED: "premium_blur_card_pressed",
   CUSTOMER_SCREEN_PRESSED: "customer_screen_pressed",

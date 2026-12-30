@@ -62,6 +62,7 @@ import CategoryPickScreen from "./screens/CategoryPickScreen";
 import CategoryEditorScreen from "./screens/CategoryEditorScreen";
 import SplitSummaryScreen from "./screens/SplitSummaryScreen";
 import SettingsScreen from "./screens/SettingsScreen";
+import AboutMeScreen from "./screens/AboutMeScreen";
 import {
   asyncStoreGetObject,
   asyncStoreSafeClear,
@@ -337,6 +338,14 @@ function AuthenticatedStack() {
           <Stack.Screen
             name="Settings"
             component={SettingsScreen}
+            options={{
+              headerShown: false,
+              presentation: "modal",
+            }}
+          />
+          <Stack.Screen
+            name="AboutMe"
+            component={AboutMeScreen}
             options={{
               headerShown: false,
               presentation: "modal",

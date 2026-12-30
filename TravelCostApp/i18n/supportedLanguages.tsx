@@ -479,6 +479,31 @@ const en = {
   settingsVersion: "Version",
   settingsUpdateReady: "A new version is ready",
   foodForNomadsHint: "Our travel and food blog, in German",
+  aboutMeRow: "Who makes this app",
+  aboutMeRowHint: "A short hello from Hannes",
+  aboutMeTitle: "About me",
+  aboutMePhoto: "Photo of Hannes",
+  aboutMeGreeting: "Hi, I'm Hannes!",
+  aboutMeWho:
+    "I'm a developer from Bremen in Germany, and I build Budget for Nomads.",
+  aboutMeWhy:
+    "It's here so you can enjoy your trip instead of doing math at the dinner table. You type in what you paid, and the app keeps an eye on the budget, the currencies and who owes whom.",
+  aboutMeLove:
+    "I simply love developing. Fiddling with a tiny detail until it finally feels right is my kind of fun.",
+  aboutMeBye: "Lovely to have you here. Safe travels!",
+  aboutMeTipTitle: "Buy me a coffee?",
+  aboutMeTipText:
+    "If the app makes your trip easier, you can leave me a tip. It's completely voluntary and unlocks nothing, but it makes me really happy.",
+  aboutMeTipSmall: "Coffee",
+  aboutMeTipMedium: "Street food",
+  aboutMeTipLarge: "Hostel bed",
+  aboutMeTipThanksTitle: "Thank you so much!",
+  aboutMeTipThanks:
+    "Your tip just made my day. Now back to the code, with a big smile.",
+  aboutMeTipPending: "Your tip is waiting for approval. Thank you already!",
+  aboutMeTipFailed:
+    "The App Store did not confirm your tip. Please try again later.",
+  aboutMeTipsLoadFailed: "Could not reach the App Store.",
   overBudgetButAverage: "Over budget, but your average daily spending is",
   underDailyBudget: "under your daily budget of",
   trafficLightUnderBudget: "Under budget",
@@ -1231,6 +1256,31 @@ const de = {
   settingsVersion: "Version",
   settingsUpdateReady: "Eine neue Version ist bereit",
   foodForNomadsHint: "Unser Blog über Reisen und Essen",
+  aboutMeRow: "Wer diese App macht",
+  aboutMeRowHint: "Ein kurzes Hallo von Hannes",
+  aboutMeTitle: "Über mich",
+  aboutMePhoto: "Foto von Hannes",
+  aboutMeGreeting: "Hi, ich bin Hannes!",
+  aboutMeWho: "Ich bin Entwickler aus Bremen und baue Budget for Nomads.",
+  aboutMeWhy:
+    "Die App ist dafür da, dass du deine Reise genießt, statt beim Abendessen zu rechnen. Du tippst ein, was du bezahlt hast, und sie behält Budget, Währungen und Schulden im Blick.",
+  aboutMeLove:
+    "Ich liebe es einfach, zu entwickeln. An einem winzigen Detail zu tüfteln, bis es sich endlich richtig anfühlt, macht mich glücklich.",
+  aboutMeBye: "Schön, dass du dabei bist. Gute Reise!",
+  aboutMeTipTitle: "Gibst du mir einen Kaffee aus?",
+  aboutMeTipText:
+    "Wenn dir die App das Reisen leichter macht, kannst du mir ein Trinkgeld geben. Das ist völlig freiwillig und schaltet nichts frei, aber ich freue mich riesig.",
+  aboutMeTipSmall: "Kaffee",
+  aboutMeTipMedium: "Streetfood",
+  aboutMeTipLarge: "Hostelbett",
+  aboutMeTipThanksTitle: "Vielen, vielen Dank!",
+  aboutMeTipThanks:
+    "Du hast mir gerade den Tag versüßt. Jetzt geht es mit einem breiten Grinsen zurück an den Code.",
+  aboutMeTipPending:
+    "Dein Trinkgeld wartet noch auf die Freigabe. Danke schon mal!",
+  aboutMeTipFailed:
+    "Der App Store hat dein Trinkgeld nicht bestätigt. Bitte versuche es später noch einmal.",
+  aboutMeTipsLoadFailed: "Der App Store ist gerade nicht erreichbar.",
   overBudgetButAverage:
     "Über Budget, aber deine durchschnittlichen Tagesausgaben sind",
   underDailyBudget: "unter deinem Tagesbudget von",
@@ -1999,6 +2049,32 @@ const fr = {
   settingsVersion: "Version",
   settingsUpdateReady: "Une nouvelle version est prête",
   foodForNomadsHint: "Notre blog de voyage et de cuisine, en allemand",
+  aboutMeRow: "Qui crée cette app",
+  aboutMeRowHint: "Un petit bonjour de Hannes",
+  aboutMeTitle: "À propos de moi",
+  aboutMePhoto: "Photo de Hannes",
+  aboutMeGreeting: "Bonjour, moi c'est Hannes !",
+  aboutMeWho:
+    "Je suis développeur, je viens de Brême en Allemagne et je crée Budget for Nomads.",
+  aboutMeWhy:
+    "L'app est là pour que vous profitiez du voyage au lieu de faire des calculs à table. Vous notez ce que vous avez payé, et elle garde un œil sur le budget, les devises et qui doit combien à qui.",
+  aboutMeLove:
+    "J'adore développer, tout simplement. Peaufiner un minuscule détail jusqu'à ce qu'il soit enfin parfait, ça me rend heureux.",
+  aboutMeBye: "Ravi de vous compter parmi nous. Bon voyage !",
+  aboutMeTipTitle: "Vous m'offrez un café ?",
+  aboutMeTipText:
+    "Si l'app vous simplifie le voyage, vous pouvez me laisser un pourboire. C'est entièrement facultatif et cela ne débloque rien, mais ça me fait très plaisir.",
+  aboutMeTipSmall: "Un café",
+  aboutMeTipMedium: "Street food",
+  aboutMeTipLarge: "Lit d'auberge",
+  aboutMeTipThanksTitle: "Un grand merci !",
+  aboutMeTipThanks:
+    "Votre pourboire illumine ma journée. Je retourne au code avec un grand sourire.",
+  aboutMeTipPending:
+    "Votre pourboire attend une autorisation. Merci d'avance !",
+  aboutMeTipFailed:
+    "L'App Store n'a pas confirmé votre pourboire. Veuillez réessayer plus tard.",
+  aboutMeTipsLoadFailed: "Impossible de joindre l'App Store.",
   overBudgetButAverage:
     "Au-dessus du budget, mais vos dépenses quotidiennes moyennes sont",
   underDailyBudget: "sous votre budget quotidien de",
@@ -2750,6 +2826,29 @@ const ru = {
   settingsVersion: "Версия",
   settingsUpdateReady: "Новая версия готова",
   foodForNomadsHint: "Наш блог о путешествиях и еде, на немецком",
+  aboutMeRow: "Кто делает это приложение",
+  aboutMeRowHint: "Небольшой привет от Hannes",
+  aboutMeTitle: "Обо мне",
+  aboutMePhoto: "Фото: Hannes",
+  aboutMeGreeting: "Привет, я Hannes!",
+  aboutMeWho: "Я разработчик из Бремена в Германии и делаю Budget for Nomads.",
+  aboutMeWhy:
+    "Приложение нужно для того, чтобы вы наслаждались поездкой, а не считали за ужином. Вы вводите, сколько заплатили, а оно следит за бюджетом, валютами и тем, кто кому должен.",
+  aboutMeLove:
+    "Я просто люблю разрабатывать. Возиться с крошечной деталью, пока она наконец не станет такой, как надо, для меня настоящая радость.",
+  aboutMeBye: "Здорово, что вы с нами. Счастливого пути!",
+  aboutMeTipTitle: "Угостите меня кофе?",
+  aboutMeTipText:
+    "Если приложение облегчает вам поездку, можете оставить мне чаевые. Это совершенно добровольно и ничего не открывает, но мне будет очень приятно.",
+  aboutMeTipSmall: "Кофе",
+  aboutMeTipMedium: "Уличная еда",
+  aboutMeTipLarge: "Ночь в хостеле",
+  aboutMeTipThanksTitle: "Огромное спасибо!",
+  aboutMeTipThanks:
+    "Вы сделали мой день. Возвращаюсь к коду с широкой улыбкой.",
+  aboutMeTipPending: "Ваши чаевые ждут подтверждения. Уже спасибо!",
+  aboutMeTipFailed: "App Store не подтвердил чаевые. Попробуйте позже.",
+  aboutMeTipsLoadFailed: "Не удалось связаться с App Store.",
   overBudgetButAverage:
     "Превышен бюджет, но ваши средние дневные расходы составляют",
   underDailyBudget: "ниже вашего дневного бюджета",

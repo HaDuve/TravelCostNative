@@ -503,7 +503,6 @@ const en = {
   aboutMeTipPending: "Your tip is waiting for approval. Thank you already!",
   aboutMeTipFailed:
     "The App Store did not confirm your tip. Please try again later.",
-  aboutMeTipsLoadFailed: "Could not reach the App Store.",
   overBudgetButAverage: "Over budget, but your average daily spending is",
   underDailyBudget: "under your daily budget of",
   trafficLightUnderBudget: "Under budget",
@@ -1280,7 +1279,6 @@ const de = {
     "Dein Trinkgeld wartet noch auf die Freigabe. Danke schon mal!",
   aboutMeTipFailed:
     "Der App Store hat dein Trinkgeld nicht bestätigt. Bitte versuche es später noch einmal.",
-  aboutMeTipsLoadFailed: "Der App Store ist gerade nicht erreichbar.",
   overBudgetButAverage:
     "Über Budget, aber deine durchschnittlichen Tagesausgaben sind",
   underDailyBudget: "unter deinem Tagesbudget von",
@@ -2074,7 +2072,6 @@ const fr = {
     "Votre pourboire attend une autorisation. Merci d'avance !",
   aboutMeTipFailed:
     "L'App Store n'a pas confirmé votre pourboire. Veuillez réessayer plus tard.",
-  aboutMeTipsLoadFailed: "Impossible de joindre l'App Store.",
   overBudgetButAverage:
     "Au-dessus du budget, mais vos dépenses quotidiennes moyennes sont",
   underDailyBudget: "sous votre budget quotidien de",
@@ -2848,7 +2845,6 @@ const ru = {
     "Вы сделали мой день. Возвращаюсь к коду с широкой улыбкой.",
   aboutMeTipPending: "Ваши чаевые ждут подтверждения. Уже спасибо!",
   aboutMeTipFailed: "App Store не подтвердил чаевые. Попробуйте позже.",
-  aboutMeTipsLoadFailed: "Не удалось связаться с App Store.",
   overBudgetButAverage:
     "Превышен бюджет, но ваши средние дневные расходы составляют",
   underDailyBudget: "ниже вашего дневного бюджета",

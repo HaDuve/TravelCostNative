@@ -124,25 +124,16 @@ describe("AboutMeScreen", () => {
     );
   });
 
-  it("shows only the letter while the App Store sells no tips", async () => {
-    jest.mocked(Purchases.getProducts).mockResolvedValue([]);
+  it.each([
+    ["is still asked", () => new Promise(() => undefined)],
+    ["sells no tips", async () => []],
+    ["can't be reached", () => Promise.reject(new Error("offline"))],
+  ])("shows only the letter while the App Store %s", async (_name, answer) => {
+    jest.mocked(Purchases.getProducts).mockImplementation(answer as never);
     const screen = await renderAboutMe();
 
     expect(screen.getByText(i18n.t("aboutMeGreeting"))).toBeTruthy();
     expect(screen.queryByTestId("about-me-tips")).toBeNull();
-  });
-
-  it("loads the tips again after a failure", async () => {
-    jest
-      .mocked(Purchases.getProducts)
-      .mockRejectedValueOnce(new Error("offline"));
-    const screen = await renderAboutMe();
-    expect(screen.getByText(i18n.t("aboutMeTipsLoadFailed"))).toBeTruthy();
-
-    await press(screen, "about-me-tips-retry");
-
-    expect(screen.getByText(PRICES[0])).toBeTruthy();
-    expect(screen.queryByTestId("about-me-tips-failed")).toBeNull();
   });
 });
 

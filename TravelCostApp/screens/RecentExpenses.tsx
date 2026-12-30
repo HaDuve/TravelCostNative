@@ -50,6 +50,7 @@ import { getMMKVObject, MMKV_KEYS } from "../store/mmkv";
 import { constantScale, dynamicScale } from "../util/scalingUtil";
 import { OrientationContext } from "../store/orientation-context";
 import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
+import { useFirstExpensesOffer } from "../hooks/useFirstExpensesOffer";
 import { useLayoutProfile } from "../store/layout-context";
 import { refreshWithToast } from "../util/refreshWithToast";
 import {
@@ -222,6 +223,7 @@ function RecentExpenses({ navigation }) {
 
   const [loadedOnce, setLoadedOnce] = useState(false);
   const tripExpenseCount = expensesCtx.expenses?.length ?? 0;
+  useFirstExpensesOffer(navigation, tripExpenseCount);
   const [namingBannerDismissed, setNamingBannerDismissed] = useState(() =>
     isNamingBannerDismissed(tripid),
   );

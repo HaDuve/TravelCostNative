@@ -312,13 +312,65 @@ const en = {
   duplicateExpenses: "Duplicate",
   splitUpExpenses: "Split Up",
 
-  paywallTitle: "Become a Premium Nomad!",
-  paywallSubtitle: "Make tracking even easier with additional features:",
-  paywallFeature0: "✓ Create infinite budgets and expenses",
-  paywallFeature1: "✓ Create your own categories",
-  paywallFeature6: "Start your 1-week trial subscription now.",
-  paywallLegal1:
-    "At the end of the 1-week trial period, your iTunes account will be charged $2. The subscription will automatically renew unless canceled within 24 hours before the end of the current period. You can cancel anytime through your iTunes account. Any unused portion of a free trial will be forfeited upon subscription purchase. For more information, please refer to our terms and conditions and privacy policy.",
+  paywallHeadDefault: "Every budget, no limits",
+  paywallSubDefault: "Premium works on your iPhone, iPad and Mac.",
+  paywallHeadBudgets: "Your %{count} free budgets are in use",
+  paywallSubBudgets: "With Premium you create as many as you like.",
+  paywallHeadExpenses: "This budget is full",
+  paywallSubExpenses:
+    "It has %{count} expenses, and they all stay. With Premium you keep adding.",
+  paywallHeadCategories: "Categories that fit your life",
+  paywallSubCategories: "With Premium you add, rename and sort your own.",
+  paywallHeadRates: "New rates whenever you want",
+  paywallSubRates:
+    "Free rates refresh every %{hours} hours. With Premium you decide when.",
+  paywallFree: "Free",
+  paywallUnlimited: "Unlimited",
+  paywallRowBudgets: "Budgets",
+  paywallRowExpenses: "Expenses per budget",
+  paywallRowCategories: "Your own categories",
+  paywallRowRates: "New exchange rates",
+  paywallRatesFree: "Every %{hours} h",
+  paywallRatesPremium: "Any time",
+  paywallYearly: "Yearly",
+  paywallMonthly: "Monthly",
+  paywallLifetime: "Lifetime",
+  paywallPerYear: "%{price} per year",
+  paywallPerMonth: "%{price} per month",
+  paywallOnce: "%{price} once",
+  paywallPerMonthNote: "That is %{price} a month",
+  paywallLifetimeNote: "Pay once, keep it forever",
+  paywallSave: "Save %{percent}%",
+  paywallTrialTag: "%{days} days free",
+  paywallTimelineToday: "Today",
+  paywallTimelineStart: "Everything is unlocked. You pay nothing.",
+  paywallTimelineReminder:
+    "We remind you that the trial ends, if you allow notifications.",
+  paywallTimelineCharge:
+    "First payment: %{price}. Cancel at least 24 hours before and you pay nothing.",
+  paywallTryFree: "Try %{days} days free",
+  paywallBuy: "Get Premium",
+  paywallTermsRenew:
+    "%{price}. Renews until you cancel, any time in your App Store account.",
+  paywallTermsTrial:
+    "%{days} days free, then %{price}. Renews until you cancel, any time in your App Store account.",
+  paywallTermsLifetime: "%{price}. No subscription.",
+  paywallPending:
+    "Waiting for approval. Premium switches on as soon as the purchase is approved.",
+  paywallInactive:
+    "The App Store took the purchase, but Premium is not on yet. Tap Restore purchases.",
+  paywallBuyFailed:
+    "The App Store did not finish the purchase. Please try again.",
+  paywallWelcomeText:
+    "Unlimited budgets and expenses, your own categories and new exchange rates any time.",
+  paywallWelcomeTrial: "Free until %{date}.",
+  paywallWelcomeReminder: "We remind you on %{date}.",
+  trialReminderTitle: "Your free trial ends on %{date}",
+  trialReminderBody:
+    "Keep Premium and do nothing, or cancel in your App Store account.",
+  freeLimitBudgets: "Your %{count} free budgets are in use",
+  freeLimitExpenses: "Free expenses left in this budget: %{count}",
+  freeLimitHint: "Premium has no limit",
   paywallToS: "Terms of Service",
   paywallPP: "Privacy Policy",
   paywallHintCustomCategories: "Create your own categories",
@@ -536,10 +588,6 @@ const en = {
   sorry: "Sorry!",
   sorrySplitList:
     "I could not calculate a valid split. Please check your input. \n\nYou can also press the recalculate button to reset all splits!",
-  errorPurchasePackage: "Error purchasing package",
-  errorPurchasePackageText: "Please restart the app or try again later.",
-  errorGetOffers: "Error getting offers",
-  errorGetOffersText: "Please restart the app or try again later.",
   errorShareTrip: "Error sharing the budget",
   errorShareTripText: "Please restart the app or try again later.",
   inviteTraveller: "Invite other nomads",
@@ -560,8 +608,6 @@ const en = {
   error2: "Please try again later.",
   toastSaving1: "Saving Changes",
   toastSaving2: "Please leave the app open...",
-  toastPurchaseSuccess1: "Purchase successful",
-  toastPurchaseSuccess2: "You are now a Premium Nomad Member",
   toastPremiumFetchError: "Error fetching premium status",
   toastSavingError1: "Could not save data",
   toastNameError1: "No Name found",
@@ -602,10 +648,6 @@ const en = {
     "When using the \"Get Local Price\" feature, our AI performs real-time web searches to find current local prices and seasonal data for your specific location and product. GPT-4.1 analyzes your costs using up-to-date market information, seasonal trends, and current pricing data from multiple sources. The system searches for both current market prices and seasonal factors that affect pricing in your area. Keep in mind, while GPT-4.1 is a powerful AI with access to current data, it's not a certified financial advisor. Use its analysis as a guide, not definitive advice. For accurate analysis, provide as much detail as possible about your expenses. Your feedback helps enhance the system's accuracy and usefulness.",
   owes: "owes",
 
-  perYear: "yearly",
-  perMonth: "monthly",
-  popular: "popular",
-  freeTrial: "free trial",
   bannerText1: "Keep a better overview",
   bannerText2:
     "With Premium: your own categories, unlimited budgets and expenses.",
@@ -1075,20 +1117,66 @@ const de = {
   splitUpExpenses: "Aufsplitten",
 
   // Paywall and Premium
-  paywallTitle: "Werde Premium Nomade!",
-  paywallSubtitle:
-    "Mach das Tracken noch einfacher mit zusätzlichen Funktionen:",
-  paywallFeature0: "✓ Unbegrenzt Budgets und Ausgaben erstellen",
-  paywallFeature1: "✓ Erstelle eigene Kategorien",
-  paywallFeature6: "Beginne jetzt dein 1-wöchiges Probeabo. ",
-  paywallLegal1:
-    "Am Ende der 1-wöchigen Testphase wird dein iTunes-Konto mit einem " +
-    "Betrag von 2$ belastet. Das Abonnement verlängert sich automatisch, " +
-    "wenn es nicht innerhalb von 24 Stunden vor Ablauf der aktuellen Periode" +
-    " gekündigt wird. Du kannst jederzeit über deinen iTunes-Account kündigen. " +
-    "Jeder ungenutzte Teil einer kostenlosen Testversion verfällt, wenn du ein " +
-    "Abonnement erwirbst. Weitere Informationen findest du in unseren AGBs und " +
-    "Datenschutzrichtlinien.",
+  paywallHeadDefault: "Alle Budgets, keine Limits",
+  paywallSubDefault: "Premium gilt auf iPhone, iPad und Mac.",
+  paywallHeadBudgets: "Deine %{count} kostenlosen Budgets sind belegt",
+  paywallSubBudgets: "Mit Premium erstellst du so viele, wie du willst.",
+  paywallHeadExpenses: "Dieses Budget ist voll",
+  paywallSubExpenses:
+    "Es hat %{count} Ausgaben, und alle bleiben. Mit Premium machst du einfach weiter.",
+  paywallHeadCategories: "Kategorien, die zu dir passen",
+  paywallSubCategories:
+    "Mit Premium legst du eigene an, benennst sie um und sortierst sie.",
+  paywallHeadRates: "Neue Kurse, wann du willst",
+  paywallSubRates:
+    "Kostenlos gibt es alle %{hours} Stunden neue Kurse. Mit Premium entscheidest du, wann.",
+  paywallFree: "Gratis",
+  paywallUnlimited: "Unbegrenzt",
+  paywallRowBudgets: "Budgets",
+  paywallRowExpenses: "Ausgaben pro Budget",
+  paywallRowCategories: "Eigene Kategorien",
+  paywallRowRates: "Neue Wechselkurse",
+  paywallRatesFree: "Alle %{hours} Std.",
+  paywallRatesPremium: "Jederzeit",
+  paywallYearly: "Jährlich",
+  paywallMonthly: "Monatlich",
+  paywallLifetime: "Für immer",
+  paywallPerYear: "%{price} pro Jahr",
+  paywallPerMonth: "%{price} pro Monat",
+  paywallOnce: "Einmalig %{price}",
+  paywallPerMonthNote: "Das sind %{price} im Monat",
+  paywallLifetimeNote: "Einmal zahlen, für immer behalten",
+  paywallSave: "%{percent} % sparen",
+  paywallTrialTag: "%{days} Tage gratis",
+  paywallTimelineToday: "Heute",
+  paywallTimelineStart: "Alles ist freigeschaltet. Du zahlst nichts.",
+  paywallTimelineReminder:
+    "Wir erinnern dich an das Ende der Testphase, wenn du Mitteilungen erlaubst.",
+  paywallTimelineCharge:
+    "Erste Zahlung: %{price}. Kündigst du mindestens 24 Stunden vorher, zahlst du nichts.",
+  paywallTryFree: "%{days} Tage gratis testen",
+  paywallBuy: "Premium holen",
+  paywallTermsRenew:
+    "%{price}. Verlängert sich, bis du kündigst, jederzeit in deinem App-Store-Account.",
+  paywallTermsTrial:
+    "%{days} Tage gratis, dann %{price}. Verlängert sich, bis du kündigst, jederzeit in deinem App-Store-Account.",
+  paywallTermsLifetime: "%{price}. Kein Abo.",
+  paywallPending:
+    "Warten auf Genehmigung. Premium schaltet sich ein, sobald der Kauf genehmigt ist.",
+  paywallInactive:
+    "Der App Store hat den Kauf angenommen, aber Premium ist noch nicht aktiv. Tippe auf „Käufe wiederherstellen“.",
+  paywallBuyFailed:
+    "Der App Store hat den Kauf nicht abgeschlossen. Bitte versuche es noch einmal.",
+  paywallWelcomeText:
+    "Unbegrenzt Budgets und Ausgaben, eigene Kategorien und jederzeit neue Wechselkurse.",
+  paywallWelcomeTrial: "Kostenlos bis %{date}.",
+  paywallWelcomeReminder: "Wir erinnern dich am %{date}.",
+  trialReminderTitle: "Deine Testphase endet am %{date}",
+  trialReminderBody:
+    "Behalte Premium und tu nichts, oder kündige in deinem App-Store-Account.",
+  freeLimitBudgets: "Deine %{count} kostenlosen Budgets sind belegt",
+  freeLimitExpenses: "Noch kostenlose Ausgaben in diesem Budget: %{count}",
+  freeLimitHint: "Premium hat kein Limit",
   paywallToS: "Nutzungsbedingungen",
   paywallPP: "Datenschutzbestimmungen",
   paywallHintCustomCategories: "Eigene Kategorien erstellen",
@@ -1315,12 +1403,6 @@ const de = {
   sorry: "Entschuldigung!",
   sorrySplitList:
     "Ich konnte keine gültige Aufteilung berechnen. Bitte überprüfe deine Eingabe.\n\nDu kannst auch auf die Neuberechnen-Schaltfläche drücken, um alle Aufteilungen zurückzusetzen!",
-  errorPurchasePackage: "Fehler beim Kauf des Pakets",
-  errorPurchasePackageText:
-    "Bitte starte die App neu oder versuche es später erneut.",
-  errorGetOffers: "Fehler beim Abrufen von Angeboten",
-  errorGetOffersText:
-    "Bitte starte die App neu oder versuche es später erneut.",
   errorShareTrip: "Fehler beim Teilen des Budgets",
   errorShareTripText:
     "Bitte starte die App neu oder versuche es später erneut.",
@@ -1343,8 +1425,6 @@ const de = {
   error2: "Bitte versuche es später erneut.",
   toastSaving1: "Änderungen speichern",
   toastSaving2: "Bitte lasse die App geöffnet...",
-  toastPurchaseSuccess1: "Kauf erfolgreich",
-  toastPurchaseSuccess2: "Du bist jetzt ein Premium-Nomadenmitglied",
   toastPremiumFetchError: "Fehler beim Abrufen des Premium-Status",
   toastSavingError1: "Daten konnten nicht gespeichert werden",
   toastNameError1: "Kein Name gefunden",
@@ -1391,10 +1471,6 @@ const de = {
     'Wenn du die Funktion "Lokale Preise Anzeigen" nutzt, führt unsere KI Echtzeit-Websuchen durch, um aktuelle lokale Preise und saisonale Daten für deinen spezifischen Standort und dein Produkt zu finden. GPT-4.1 analysiert deine Kosten mit aktuellen Marktinformationen, saisonalen Trends und aktuellen Preisdaten aus mehreren Quellen. Das System sucht sowohl nach aktuellen Marktpreisen als auch nach saisonalen Faktoren, die die Preise in deiner Region beeinflussen. Denk daran, dass GPT-4.1 eine leistungsstarke KI mit Zugang zu aktuellen Daten ist, aber kein zertifizierter Finanzexperte. Verwende seine Bewertung als Referenz, nicht als professionellen Rat. Um genaue Bewertungen zu erhalten, solltest du so viele relevante Informationen wie möglich in deine Ausgabenbeschreibung aufnehmen. Dein Feedback ist wertvoll, um die Genauigkeit und Nützlichkeit des Systems zu verbessern.',
   owes: "schuldet",
 
-  perYear: "jährlich",
-  perMonth: "monatlich",
-  popular: "beliebt",
-  freeTrial: "kostenlose Testzeit",
   bannerText1: "Behalte besser den Überblick",
   bannerText2:
     "Mit Premium: eigene Kategorien, unbegrenzt Budgets und Ausgaben.",
@@ -1869,15 +1945,66 @@ const fr = {
   duplicateExpenses: "Dupliquer",
   splitUpExpenses: "Séparer",
 
-  paywallTitle: "Devenez un Nomade Premium !",
-  paywallSubtitle:
-    "Rendez le suivi encore plus facile avec des fonctionnalités supplémentaires :",
-  paywallFeature0: "✓ Créer des budgets et des dépenses illimités",
-  paywallFeature1: "✓ Créez vos propres catégories",
-  paywallFeature6:
-    "Commencez votre essai gratuit d'une semaine dès maintenant.",
-  paywallLegal1:
-    "À la fin de la période d'essai d'une semaine, votre compte iTunes sera facturé 2 $. L'abonnement se renouvellera automatiquement sauf s'il est annulé dans les 24 heures précédant la fin de la période en cours. Vous pouvez annuler à tout moment via votre compte iTunes. Toute partie inutilisée de l'essai gratuit sera perdue lors de l'achat de l'abonnement. Pour plus d'informations, veuillez consulter nos conditions générales et notre politique de confidentialité.",
+  paywallHeadDefault: "Tous vos budgets, sans limite",
+  paywallSubDefault: "Premium fonctionne sur iPhone, iPad et Mac.",
+  paywallHeadBudgets: "Vos %{count} budgets gratuits sont utilisés",
+  paywallSubBudgets: "Avec Premium, vous en créez autant que vous voulez.",
+  paywallHeadExpenses: "Ce budget est plein",
+  paywallSubExpenses:
+    "Il contient %{count} dépenses, et elles restent toutes. Avec Premium, vous continuez.",
+  paywallHeadCategories: "Des catégories qui vous ressemblent",
+  paywallSubCategories:
+    "Avec Premium, vous ajoutez, renommez et triez les vôtres.",
+  paywallHeadRates: "De nouveaux taux quand vous voulez",
+  paywallSubRates:
+    "Les taux gratuits changent toutes les %{hours} heures. Avec Premium, vous choisissez quand.",
+  paywallFree: "Gratuit",
+  paywallUnlimited: "Illimité",
+  paywallRowBudgets: "Budgets",
+  paywallRowExpenses: "Dépenses par budget",
+  paywallRowCategories: "Vos propres catégories",
+  paywallRowRates: "Nouveaux taux de change",
+  paywallRatesFree: "Toutes les %{hours} h",
+  paywallRatesPremium: "À tout moment",
+  paywallYearly: "Annuel",
+  paywallMonthly: "Mensuel",
+  paywallLifetime: "À vie",
+  paywallPerYear: "%{price} par an",
+  paywallPerMonth: "%{price} par mois",
+  paywallOnce: "%{price} une seule fois",
+  paywallPerMonthNote: "Soit %{price} par mois",
+  paywallLifetimeNote: "Payez une fois, gardez-le pour toujours",
+  paywallSave: "−%{percent} %",
+  paywallTrialTag: "%{days} jours gratuits",
+  paywallTimelineToday: "Aujourd'hui",
+  paywallTimelineStart: "Tout est débloqué. Vous ne payez rien.",
+  paywallTimelineReminder:
+    "Nous vous rappelons la fin de l'essai, si vous autorisez les notifications.",
+  paywallTimelineCharge:
+    "Premier paiement : %{price}. Résiliez au moins 24 heures avant et vous ne payez rien.",
+  paywallTryFree: "Essayer %{days} jours gratuitement",
+  paywallBuy: "Obtenir Premium",
+  paywallTermsRenew:
+    "%{price}. Renouvelé jusqu'à résiliation, à tout moment dans votre compte App Store.",
+  paywallTermsTrial:
+    "%{days} jours gratuits, puis %{price}. Renouvelé jusqu'à résiliation, à tout moment dans votre compte App Store.",
+  paywallTermsLifetime: "%{price}. Sans abonnement.",
+  paywallPending:
+    "En attente d'approbation. Premium s'active dès que l'achat est approuvé.",
+  paywallInactive:
+    "L'App Store a accepté l'achat, mais Premium n'est pas encore actif. Touchez « Restaurer les achats ».",
+  paywallBuyFailed:
+    "L'App Store n'a pas terminé l'achat. Veuillez réessayer.",
+  paywallWelcomeText:
+    "Budgets et dépenses illimités, vos propres catégories et de nouveaux taux de change à tout moment.",
+  paywallWelcomeTrial: "Gratuit jusqu'au %{date}.",
+  paywallWelcomeReminder: "Nous vous le rappelons le %{date}.",
+  trialReminderTitle: "Votre essai gratuit se termine le %{date}",
+  trialReminderBody:
+    "Gardez Premium sans rien faire, ou résiliez dans votre compte App Store.",
+  freeLimitBudgets: "Vos %{count} budgets gratuits sont utilisés",
+  freeLimitExpenses: "Dépenses gratuites restantes dans ce budget : %{count}",
+  freeLimitHint: "Premium est sans limite",
   paywallToS: "Conditions d'utilisation",
   paywallPP: "Politique de confidentialité",
   paywallHintCustomCategories: "Créez vos propres catégories",
@@ -2105,12 +2232,6 @@ const fr = {
   sorry: "Désolé !",
   sorrySplitList:
     "Je n'ai pas pu calculer une répartition valide. Veuillez vérifier vos données. \n\n Vous pouvez également appuyer sur le bouton de recalcul pour réinitialiser toutes les répartitions !",
-  errorPurchasePackage: "Erreur lors de l'achat du package",
-  errorPurchasePackageText:
-    "Veuillez redémarrer l'application ou réessayer ultérieurement.",
-  errorGetOffers: "Erreur lors de l'obtention des offres",
-  errorGetOffersText:
-    "Veuillez redémarrer l'application ou réessayer ultérieurement.",
   errorShareTrip: "Erreur lors du partage du budget",
   errorShareTripText:
     "Veuillez redémarrer l'application ou réessayer ultérieurement.",
@@ -2133,8 +2254,6 @@ const fr = {
   error2: "Veuillez réessayer ultérieurement.",
   toastSaving1: "Enregistrement des modifications",
   toastSaving2: "Veuillez laisser l'application ouverte...",
-  toastPurchaseSuccess1: "Achat réussi",
-  toastPurchaseSuccess2: "Vous êtes maintenant membre Premium Nomad",
   toastPremiumFetchError: "Erreur lors de la récupération du statut premium",
   toastSavingError1: "Impossible d'enregistrer les données",
   toastNameError1: "Aucun nom trouvé",
@@ -2181,10 +2300,6 @@ const fr = {
     "Si tu utilises la fonction \"Obtenir le Prix Local\", notre IA effectue des recherches web en temps réel pour trouver les prix locaux actuels et les données saisonnières pour votre emplacement et produit spécifiques. GPT-4.1 analyse vos coûts en utilisant des informations de marché à jour, des tendances saisonnières et des données de prix actuelles provenant de plusieurs sources. Le système recherche à la fois les prix de marché actuels et les facteurs saisonniers qui affectent les prix dans votre région. N'oublie pas que GPT-4.1 est une IA puissante avec accès aux données actuelles, mais ce n'est pas un expert financier certifié. Utilise son évaluation comme référence, pas comme un conseil professionnel. Pour obtenir des évaluations précises, tu dois inclure autant d'informations pertinentes que possible dans la description de tes dépenses. Ton feedback est précieux pour améliorer la précision et l'utilité du système",
   owes: "doit à",
 
-  perYear: "annuel",
-  perMonth: "mensuel",
-  popular: "populaire",
-  freeTrial: "essai gratuit",
   bannerText1: "Gardez une meilleure vue d'ensemble",
   bannerText2:
     "Avec Premium : vos propres catégories, budgets et dépenses illimités.",
@@ -2654,13 +2769,65 @@ const ru = {
   duplicateExpenses: "Дублировать",
   splitUpExpenses: "Разделить",
 
-  paywallTitle: "Станьте Премиум-Номадом!",
-  paywallSubtitle: "Сделайте учёт ещё проще с дополнительными функциями:",
-  paywallFeature0: "✓ Создавайте неограниченно бюджетов и расходов",
-  paywallFeature1: "✓ Создавайте собственные категории",
-  paywallFeature6: "Начните пробный период на 1 неделю сейчас,",
-  paywallLegal1:
-    "По истечении 1-недельного пробного периода ваш аккаунт iTunes будет списан на $2. Подписка автоматически продлится, если не будет отменена в течение 24 часов перед окончанием текущего периода. Вы можете отменить подписку в любое время через свой аккаунт iTunes. Любая неиспользованная часть бесплатного пробного периода будет аннулирована при покупке подписки. Дополнительную информацию можно найти в наших условиях использования и политике конфиденциальности.",
+  paywallHeadDefault: "Все бюджеты без ограничений",
+  paywallSubDefault: "Премиум работает на iPhone, iPad и Mac.",
+  paywallHeadBudgets: "Бесплатные бюджеты использованы: %{count}",
+  paywallSubBudgets: "С Премиум создавайте сколько угодно.",
+  paywallHeadExpenses: "Этот бюджет заполнен",
+  paywallSubExpenses:
+    "Расходов в нём: %{count}, и все они останутся. С Премиум можно добавлять дальше.",
+  paywallHeadCategories: "Категории, которые подходят вам",
+  paywallSubCategories:
+    "С Премиум добавляйте, переименовывайте и сортируйте свои.",
+  paywallHeadRates: "Новые курсы, когда захотите",
+  paywallSubRates:
+    "Бесплатно курсы обновляются раз в %{hours} ч. С Премиум вы сами решаете когда.",
+  paywallFree: "Базовый",
+  paywallUnlimited: "Без ограничений",
+  paywallRowBudgets: "Бюджеты",
+  paywallRowExpenses: "Расходы в бюджете",
+  paywallRowCategories: "Свои категории",
+  paywallRowRates: "Новые курсы валют",
+  paywallRatesFree: "Раз в %{hours} ч",
+  paywallRatesPremium: "Всегда",
+  paywallYearly: "На год",
+  paywallMonthly: "На месяц",
+  paywallLifetime: "Навсегда",
+  paywallPerYear: "%{price} в год",
+  paywallPerMonth: "%{price} в месяц",
+  paywallOnce: "%{price} один раз",
+  paywallPerMonthNote: "Это %{price} в месяц",
+  paywallLifetimeNote: "Один платёж, и Премиум ваш навсегда",
+  paywallSave: "Выгода %{percent} %",
+  paywallTrialTag: "%{days} дн. бесплатно",
+  paywallTimelineToday: "Сегодня",
+  paywallTimelineStart: "Всё открыто. Вы ничего не платите.",
+  paywallTimelineReminder:
+    "Мы напомним об окончании пробного периода, если вы разрешите уведомления.",
+  paywallTimelineCharge:
+    "Первый платёж: %{price}. Отмените минимум за 24 часа, и платить не придётся.",
+  paywallTryFree: "Попробовать %{days} дн. бесплатно",
+  paywallBuy: "Получить Премиум",
+  paywallTermsRenew:
+    "%{price}. Продлевается, пока вы не отмените, в любой момент в аккаунте App Store.",
+  paywallTermsTrial:
+    "%{days} дн. бесплатно, затем %{price}. Продлевается, пока вы не отмените, в любой момент в аккаунте App Store.",
+  paywallTermsLifetime: "%{price}. Без подписки.",
+  paywallPending:
+    "Ждём одобрения. Премиум включится, как только покупку одобрят.",
+  paywallInactive:
+    "App Store принял покупку, но Премиум ещё не включился. Нажмите «Восстановить покупки».",
+  paywallBuyFailed: "App Store не завершил покупку. Попробуйте ещё раз.",
+  paywallWelcomeText:
+    "Бюджеты и расходы без ограничений, свои категории и новые курсы валют в любой момент.",
+  paywallWelcomeTrial: "Бесплатно до %{date}.",
+  paywallWelcomeReminder: "Мы напомним %{date}.",
+  trialReminderTitle: "Пробный период заканчивается %{date}",
+  trialReminderBody:
+    "Оставьте Премиум и ничего не делайте или отмените в аккаунте App Store.",
+  freeLimitBudgets: "Бесплатные бюджеты использованы: %{count}",
+  freeLimitExpenses: "Осталось бесплатных расходов в этом бюджете: %{count}",
+  freeLimitHint: "В Премиум ограничений нет",
   paywallToS: "Условия использования",
   paywallPP: "Политика конфиденциальности",
   paywallHintCustomCategories: "Создавайте собственные категории",
@@ -2887,15 +3054,9 @@ const ru = {
   sorrySplitList:
     'Не удалось рассчитать допустимое разделение. Пожалуйста, проверьте введенные данные. \n\nТакже вы можете нажать кнопку "Пересчитать", чтобы сбросить все разделения!',
 
-  errorPurchasePackage: "Ошибка при покупке пакета",
 
-  errorPurchasePackageText:
-    "Пожалуйста, перезапустите приложение или попробуйте позже.",
 
-  errorGetOffers: "Ошибка при получении предложений",
 
-  errorGetOffersText:
-    "Пожалуйста, перезапустите приложение или попробуйте позже.",
 
   errorShareTrip: "Ошибка при отправке бюджета",
   errorShareTripText:
@@ -2919,8 +3080,6 @@ const ru = {
   error2: "Пожалуйста, попробуйте позже.",
   toastSaving1: "Сохранение изменений",
   toastSaving2: "Пожалуйста, не закрывайте приложение...",
-  toastPurchaseSuccess1: "Покупка успешна",
-  toastPurchaseSuccess2: "Теперь вы являетесь премиум-пользователем Nomad",
   toastPremiumFetchError: "Ошибка получения статуса премиума",
   toastSavingError1: "Не удалось сохранить данные",
   toastNameError1: "Имя не найдено",
@@ -2966,10 +3125,6 @@ const ru = {
     'Когда вы используете функцию "Получить Местную Цену", наш ИИ выполняет поиск в интернете в реальном времени, чтобы найти актуальные местные цены и сезонные данные для вашего конкретного местоположения и продукта. GPT-4.1 анализирует ваши расходы, используя актуальную рыночную информацию, сезонные тенденции и текущие данные о ценах из множества источников. Система ищет как текущие рыночные цены, так и сезонные факторы, которые влияют на цены в вашем регионе. Помните, что GPT-4.1 - это мощный ИИ с доступом к актуальным данным, но не сертифицированный финансовый эксперт. Используйте его оценку как справочник, а не как профессиональный совет. Чтобы получить точные рейтинги, вы должны включить как можно больше релевантной информации в описание ваших расходов. Ваши отзывы ценны для повышения точности и полезности системы',
   owes: "должен",
 
-  perYear: "ежегодно",
-  perMonth: "ежемесячно",
-  popular: "популярный",
-  freeTrial: "бесплатная пробная версия",
   bannerText1: "Держите расходы под контролем",
   bannerText2:
     "С Premium: собственные категории, неограниченное число бюджетов и расходов.",

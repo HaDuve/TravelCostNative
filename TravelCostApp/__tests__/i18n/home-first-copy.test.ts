@@ -24,7 +24,7 @@ const P1_BUDGET_KEYS = [
   "inviteTraveller",
   "inviteTravellers",
   "budgetPerTraveller",
-  "paywallFeature0",
+  "freeLimitBudgets",
   "shareTripDescription",
   "pleaseCreateTrip",
   "trips",
@@ -56,8 +56,8 @@ describe("home-first P1 copy sweep (issue #357)", () => {
       expect(en.inviteTraveller).toBe("Invite other nomads");
       expect(en.inviteTravellers).toBe("Invite other nomads");
       expect(en.budgetPerTraveller).toBe("Budget per nomad");
-      expect(en.paywallFeature0).toMatch(/budgets/i);
-      expect(en.paywallFeature0).not.toMatch(tripAsContainerEn);
+      expect(en.freeLimitBudgets).toMatch(/budgets/i);
+      expect(en.freeLimitBudgets).not.toMatch(tripAsContainerEn);
       expect(en.shareTripDescription).toMatch(/budget/i);
       expect(en.shareTripDescription).toMatch(/nomads/i);
       expect(en.shareTripDescription).not.toMatch(tripAsContainerEn);
@@ -77,7 +77,7 @@ describe("home-first P1 copy sweep (issue #357)", () => {
       expect(en.onb2).not.toMatch(/travel/i);
       expect(en.onb2t).not.toMatch(/travel/i);
       expect(en.onb3t).not.toMatch(/journey/i);
-      expect(en.paywallSubtitle).not.toMatch(/journey/i);
+      expect(en.paywallSubDefault).not.toMatch(/journey/i);
       expect(en.catFoodString).toBe("Food");
       expect(en.catIntTravString).toBe("Flights");
       expect(en.catAccoString).toBe("Accommodation");
@@ -106,7 +106,7 @@ describe("home-first P1 copy sweep (issue #357)", () => {
         "leaveTrip",
         "setActive",
         "pleaseCreateTrip",
-        "paywallFeature0",
+        "freeLimitBudgets",
         "shareTripDescription",
         "tripSettledAllExpensesPaid",
       ] as const) {
@@ -129,7 +129,7 @@ describe("home-first P1 copy sweep (issue #357)", () => {
         "leaveTrip",
         "enterNameAlert",
         "pleaseCreateTrip",
-        "paywallFeature0",
+        "freeLimitBudgets",
         "shareTripDescription",
       ] as const) {
         expect(fr[key]).not.toMatch(tripAsContainerFr);
@@ -151,7 +151,7 @@ describe("home-first P1 copy sweep (issue #357)", () => {
         "leaveTrip",
         "enterNameAlert",
         "pleaseCreateTrip",
-        "paywallFeature0",
+        "freeLimitBudgets",
         "shareTripDescription",
       ] as const) {
         expect(ru[key]).not.toMatch(tripAsContainerRu);

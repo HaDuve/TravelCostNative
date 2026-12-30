@@ -3,7 +3,7 @@ import type { CustomerInfo } from "react-native-purchases";
 
 import { ENTITLEMENT_ID } from "../components/Premium/PremiumConstants";
 
-/** What Premium really unlocks. The paywall, the App Store text and the website name the same two. */
+/** What Premium really unlocks. The App Store text and the website name the same two; the Premium page adds new exchange rates. */
 export const PREMIUM_STATUS_FEATURE_KEYS = [
   "paywallHintUnlimitedExpenses",
   "paywallHintCustomCategories",

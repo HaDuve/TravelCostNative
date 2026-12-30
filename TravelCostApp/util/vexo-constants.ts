@@ -86,7 +86,15 @@ export const VexoEvents = {
   FEEDBACK_BUTTON_PRESSED: "feedback_button_pressed",
 
   // Premium & Monetization
+  // The funnel, all with the `source` that opened the Premium page:
+  // viewed > plan selected > purchase started > purchased, cancelled, pending or failed.
   PAYWALL_VIEWED: "paywall_viewed",
+  PAYWALL_LOAD_FAILED: "paywall_load_failed",
+  PAYWALL_PLAN_SELECTED: "paywall_plan_selected",
+  PURCHASE_STARTED: "purchase_started",
+  PURCHASE_CANCELLED: "purchase_cancelled",
+  PURCHASE_PENDING: "purchase_pending",
+  PURCHASE_FAILED: "purchase_failed",
   SUBSCRIPTION_STARTED: "subscription_started",
   TRIAL_STARTED: "trial_started",
   FEATURE_BLOCKED: "feature_blocked",

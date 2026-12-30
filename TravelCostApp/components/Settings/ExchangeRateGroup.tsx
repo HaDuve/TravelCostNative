@@ -9,6 +9,7 @@ import { i18n } from "../../i18n/i18n";
 import { getMMKVString, MMKV_KEYS } from "../../store/mmkv";
 import { TripContext } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
+import { openPaywall } from "../../util/paywall";
 import { getRate } from "../../util/currencyExchange";
 import { toDateTimeLabel } from "../../util/dateTime";
 import { exchangeRateLine } from "../../util/exchange-rate-line";
@@ -69,7 +70,7 @@ const ExchangeRateGroup = () => {
 
   const refresh = async () => {
     if (!canRefresh) {
-      navigation.navigate("Paywall");
+      openPaywall(navigation, "exchange_rate");
       return;
     }
     setMessage(null);

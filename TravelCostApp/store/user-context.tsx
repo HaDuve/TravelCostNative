@@ -36,6 +36,7 @@ import { isConnectionFastEnough } from "../util/connectionSpeed";
 import { RangeString } from "./expenses-context";
 import Purchases from "react-native-purchases";
 import safeLogError from "../util/error";
+import { syncTrialReminder } from "../util/trial-reminder";
 import set from "react-native-reanimated";
 import type { Category } from "../util/category";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "./mmkv";
@@ -218,6 +219,7 @@ function UserContextProvider({ children }) {
       } else {
         setIsPremium(false);
       }
+      void syncTrialReminder(info);
     });
   }, []);
 

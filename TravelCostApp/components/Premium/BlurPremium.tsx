@@ -12,7 +12,7 @@ import { sleep } from "../../util/appState";
 import { NetworkContext } from "../../store/network-context";
 import { UserContext } from "../../store/user-context";
 import PropTypes from "prop-types";
-import { shouldShowOnboarding } from "../Rating/firstStartUtil";
+import { openPaywall } from "../../util/paywall";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { blurPremiumLayoutStyles as styles } from "../../styles/blur-premium-layout";
@@ -25,28 +25,15 @@ const BLUR_FADE_STEP_MS = 30;
 const BlurPremium = ({ canBack = false, featureHintKey }) => {
   const netCtx = useContext(NetworkContext);
   const userCtx = useContext(UserContext);
-  const [isPremium, setIsPremium] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [isOnboarding, setIsOnboarding] = useState(false);
   const [blurIntensity, setBlurIntensity] = useState(0);
   const navigation = useNavigation();
   const isAndroid = Platform.OS === "android";
   useEffect(() => {
-    async function checkOnboardingState() {
-      // Check if user is in onboarding state
-      const shouldShowOnboardingFlow = await shouldShowOnboarding();
-      const isFreshlyCreated = userCtx.freshlyCreated;
-
-      // Suppress popup if user is in any onboarding state
-      return shouldShowOnboardingFlow || isFreshlyCreated;
-    }
-    async function checkPremium() {
-      const checkPremi = await userCtx.checkPremium();
-      const isOnboarding = await checkOnboardingState();
-      setIsPremium(checkPremi && !isOnboarding);
-    }
-    checkPremium();
-  }, [userCtx.isPremium, userCtx.freshlyCreated]);
+    // Updates userCtx.isPremium, which lifts the blur as soon as Premium is on.
+    void userCtx.checkPremium();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isConnected = netCtx.isConnected && netCtx.strongConnection;
 
@@ -82,7 +69,7 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
           <Card elevation={1} style={styles.overlayCard}>
             <ActionRow
               tier="gradient"
-              label={i18n.t("paywallTitle")}
+              label={i18n.t("becomePremium")}
               hint={featureHintKey ? i18n.t(featureHintKey) : undefined}
               icon="diamond-outline"
               showChevron={false}
@@ -95,7 +82,7 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
                   return;
                 }
                 trackEvent(VexoEvents.PREMIUM_BLUR_CARD_PRESSED);
-                navigation.navigate("Paywall");
+                openPaywall(navigation as never, "custom_categories");
               }}
             />
             {canBack && (
@@ -114,7 +101,7 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
     </BlurView>
   );
 
-  return <>{!isPremium && showBlurredCardJSX}</>;
+  return <>{!userCtx.isPremium && showBlurredCardJSX}</>;
 };
 
 export default BlurPremium;

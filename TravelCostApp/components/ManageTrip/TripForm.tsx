@@ -69,11 +69,13 @@ import {
   type TripFormValues,
 } from "../../util/trip-form";
 import { updateTripNameInAllTripsCache } from "../../util/trip-summary-cache";
+import { openPaywall } from "../../util/paywall";
 import { VexoEvents } from "../../util/vexo-constants";
 import { trackEvent } from "../../util/vexo-tracking";
 import CurrencyPicker from "../Currency/CurrencyPicker";
 import { alertDestructive } from "../Errors/Alert";
 import Input from "../ManageExpense/Input";
+import FreeLimitNotice from "../Premium/FreeLimitNotice";
 import { isPremiumMember } from "../Premium/PremiumConstants";
 import { onShare } from "../ProfileOutput/ShareTrip";
 import ActionRow from "../UI/ActionRow";
@@ -121,6 +123,7 @@ const TripForm = ({ navigation, route }) => {
     []
   );
   const [error, setError] = useState<string | null>(null);
+  const [isAtFreeLimit, setIsAtFreeLimit] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const isSavingRef = useRef(false);
   const [hasEdits, setHasEdits] = useState(false);
@@ -318,6 +321,24 @@ const TripForm = ({ navigation, route }) => {
     return countableTripsTowardNonPremiumLimit(trips) >= MAX_TRIPS_NONPREMIUM;
   };
 
+  // Say it before the form is filled in, not after.
+  const isAddingAnother = formMode === "addAnother";
+  useEffect(() => {
+    if (!isAddingAnother || userCtx.isPremium) {
+      setIsAtFreeLimit(false);
+      return;
+    }
+    let isCurrent = true;
+    void isLimitedByPremium().then((isLimited) => {
+      if (isCurrent) setIsAtFreeLimit(isLimited);
+    });
+    return () => {
+      isCurrent = false;
+    };
+    // isLimitedByPremium is a new function on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAddingAnother, userCtx.isPremium]);
+
   /** Resolves to false when the paywall took over and nothing was saved. */
   async function saveOrShowPaywall(tripData: TripData): Promise<boolean> {
     if (isEditing) {
@@ -325,7 +346,7 @@ const TripForm = ({ navigation, route }) => {
       return true;
     }
     if (await isLimitedByPremium()) {
-      navigation.navigate("Paywall");
+      openPaywall(navigation, "budget_limit");
       return false;
     }
     await createTrip(tripData);
@@ -549,6 +570,14 @@ const TripForm = ({ navigation, route }) => {
           pointerEvents={isSaving ? "none" : "auto"}
           style={{ gap: layout.space(3) }}
         >
+          {isAtFreeLimit ? (
+            <FreeLimitNotice
+              source="budget_limit"
+              text={i18n.t("freeLimitBudgets", {
+                count: MAX_TRIPS_NONPREMIUM,
+              })}
+            />
+          ) : null}
           {formMode === "addAnother" ? (
             <Text
               testID="trip-form-subtitle"

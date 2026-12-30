@@ -10,7 +10,6 @@ import { Traveller } from "./traveler";
 import { DateOrDateTime } from "./date";
 
 import safeLogError from "./error";
-import { safelyParseJSON } from "./jsonParse";
 // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
 const Splitwise = require("splitwise-js-map");
 
@@ -550,48 +549,41 @@ export function rollupOpenBalances(
   return openSplits;
 }
 
+function compareNames(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function compareBalances(a: Split, b: Split) {
+  return (
+    compareNames(a.whoPaid ?? "", b.whoPaid ?? "") ||
+    compareNames(a.userName, b.userName) ||
+    Number(a.amount) - Number(b.amount)
+  );
+}
+
 export function simplifySplits(openSplits: Split[]) {
-  let tempSplits = [];
-  try {
-    tempSplits = safelyParseJSON(JSON.stringify(openSplits));
-  } catch (error) {
-    safeLogError(error);
-  }
-  const listOfSplits = [];
-  tempSplits.forEach((openSplit) => {
-    if (listOfSplits.some((e) => e.paidBy === openSplit.whoPaid)) {
-      /* list contains the element we're looking for */
-      const index = listOfSplits.findIndex((e) => {
-        return e.paidBy === openSplit.whoPaid;
-      });
-      if (index !== -1) {
-        listOfSplits[index].paidFor[openSplit.userName] = Number(
-          openSplit.amount
-        );
-      }
-    } else {
-      const newSplit = {
-        paidBy: openSplit.whoPaid,
-        paidFor: {},
-      };
-      newSplit.paidFor[openSplit.userName] = Number(openSplit.amount);
-      listOfSplits.push(newSplit);
-    }
-  });
   const simplifiedItems = [];
   try {
-    const splits = Splitwise(listOfSplits);
-    splits.forEach((simpleSplit) => {
-      const from = simpleSplit[0];
-      const to = simpleSplit[1];
-      const value = simpleSplit[2];
-      const item = {
-        amount: Number(value).toFixed(2),
-        userName: from,
-        whoPaid: to,
-      };
-      simplifiedItems.push(item);
-    });
+    // Splitwise breaks ties in Traveller insertion order. Sort a copy so the
+    // unsimplified view keeps its original order.
+    const transactions = [...openSplits]
+      .sort(compareBalances)
+      .map(({ whoPaid, userName, amount }) => ({
+        paidBy: whoPaid,
+        // Let Splitwise accumulate each Balance in whole cents.
+        paidFor: { [userName]: Math.round(Number(amount) * 100) },
+      }));
+
+    const payments: [string, string, number][] = Splitwise(transactions);
+    for (const [userName, whoPaid, cents] of payments) {
+      // Splitwise can match two Travellers whose nets are both zero.
+      if (cents === 0) continue;
+      simplifiedItems.push({
+        amount: (cents / 100).toFixed(2),
+        userName,
+        whoPaid,
+      });
+    }
   } catch (error) {
     safeLogError(error);
     const item = {
@@ -662,24 +654,11 @@ export function sameNumber(a: number, b: number, minDiff = 0.02) {
 }
 
 export function areSplitListsEqual(list1, list2) {
-  // Check if the lengths are the same
-  if (list1.length !== list2.length) {
-    return false;
-  }
-
-  // Iterate through the lists
-  for (let i = 0; i < list1.length; i++) {
-    const element1 = list1[i];
-    const element2 = list2[i];
-
-    // Compare elements (assuming elements are objects)
-    if (!areSplitObjectsEqual(element1, element2)) {
-      return false;
-    }
-  }
-
-  // If we reach this point, the lists are equal
-  return true;
+  if (list1.length !== list2.length) return false;
+  // A change in row order alone shouldn't enable Simplify.
+  const left = [...list1].sort(compareBalances);
+  const right = [...list2].sort(compareBalances);
+  return left.every((split, i) => areSplitObjectsEqual(split, right[i]));
 }
 
 export function areSplitObjectsEqual(obj1, obj2) {

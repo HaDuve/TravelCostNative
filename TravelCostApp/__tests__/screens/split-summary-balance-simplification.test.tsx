@@ -7,7 +7,7 @@ jest.mock("@react-navigation/native", () => {
 });
 jest.mock("../../util/vexo-tracking", () => ({ trackEvent: jest.fn() }));
 jest.mock("expo-haptics", () => ({
-  impactAsync: jest.fn(async () => {}),
+  impactAsync: jest.fn(async () => undefined),
   ImpactFeedbackStyle: { Light: "Light" },
 }));
 jest.mock("react-native-toast-message", () => ({
@@ -28,9 +28,7 @@ import {
 beforeEach(() => resetHarnessIds());
 
 describe("Split Summary screen: Balance simplification off / on", () => {
-  // Expense order matters here: with Bob's Expense added second, simplifySplits
-  // also returns a stray 0.00 Alice->Bob row (separate bug, not asserted here).
-  it("lists every open Balance when off; pressing Simplify collapses the chain to the same nets", async () => {
+  it.each([false, true])("simplifies the chain (reversed Expenses: %s)", async (reverse) => {
     const trip = makeTrip(["Alice", "Bob", "Carol"]);
     // Carol paid 20 shared by Bob+Carol: Bob owes Carol 10.
     addExpense(
@@ -61,10 +59,10 @@ describe("Split Summary screen: Balance simplification off / on", () => {
           tripCurrency: trip.tripCurrency,
           isPaid: "notPaid",
           isPaidTimestamp: trip.isPaidTimestamp,
-          fetchAndSettleCurrentTrip: jest.fn(async () => {}),
+          fetchAndSettleCurrentTrip: jest.fn(async () => undefined),
         },
         user: { userName: "Alice", freshlyCreated: false },
-        expenses: { expenses: trip.expenses },
+        expenses: { expenses: reverse ? [...trip.expenses].reverse() : trip.expenses },
         orientation: { isPortrait: true, isLandscape: false, isTablet: false },
       }
     );

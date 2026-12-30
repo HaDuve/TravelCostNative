@@ -18,7 +18,6 @@ import PropTypes from "prop-types";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import uniqBy from "lodash.uniqby";
-import { Switch } from "react-native-paper";
 
 import { MAX_TRIPS_NONPREMIUM } from "../../confAppConstants";
 import { GlobalStyles } from "../../constants/styles";
@@ -85,6 +84,7 @@ import InfoModal from "../UI/InfoModal";
 import LoadingBarOverlay from "../UI/LoadingBarOverlay";
 import ModalForm from "../UI/ModalForm";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
+import NativeSwitch from "../UI/NativeSwitch";
 
 type BudgetField = "totalBudget" | "dailyBudget";
 
@@ -641,11 +641,10 @@ const TripForm = ({ navigation, route }) => {
                   accessibilityLabel={i18n.t("infoDynamicBudgetTitle")}
                   onPress={() => openInfo("dynamicBudget")}
                 />
-                <Switch
+                <NativeSwitch
                   testID="trip-form-dynamic"
                   accessibilityLabel={i18n.t("tripFormDynamicLabel")}
                   value={values.isDynamicDailyBudget}
-                  color={GlobalStyles.colors.primary500}
                   onValueChange={(isDynamicDailyBudget) =>
                     changeValues({
                       isDynamicDailyBudget,

@@ -50,7 +50,7 @@ const en = {
     "There is no invite code in this text. Paste the whole message you got.",
   joinInviteNotFound: "There is no budget for this invite. Ask for a new one.",
   joinFull:
-    "This budget is full. When you or a nomad in it has Premium, everyone can join.",
+    "This budget is full. You can join with Premium, or when a nomad in it has Premium and has opened the latest version of the app.",
   joinFailed: "Could not join this budget. Please try again.",
   unnamedBudget: "Unnamed budget",
   addAnotherBudget: "Add another budget",
@@ -886,7 +886,7 @@ const de = {
   joinInviteNotFound:
     "Zu dieser Einladung gibt es kein Budget. Bitte um eine neue.",
   joinFull:
-    "Dieses Budget ist voll. Sobald du oder ein Nomade darin Premium hat, können alle beitreten.",
+    "Dieses Budget ist voll. Du kannst mit Premium beitreten, oder wenn ein Nomade darin Premium hat und die neueste Version der App geöffnet hat.",
   joinFailed: "Beitritt nicht möglich. Bitte versuche es erneut.",
   unnamedBudget: "Budget ohne Namen",
   addAnotherBudget: "Weiteres Budget hinzufügen",
@@ -1754,7 +1754,7 @@ const fr = {
   joinInviteNotFound:
     "Aucun budget pour cette invitation. Demandez-en une nouvelle.",
   joinFull:
-    "Ce budget est complet. Dès que vous ou un nomade du budget avez Premium, tout le monde peut le rejoindre.",
+    "Ce budget est complet. Vous pouvez le rejoindre avec Premium, ou quand un nomade du budget a Premium et a ouvert la dernière version de l'app.",
   joinFailed: "Impossible de rejoindre ce budget. Veuillez réessayer.",
   unnamedBudget: "Budget sans nom",
   addAnotherBudget: "Ajouter un autre budget",
@@ -2624,7 +2624,7 @@ const ru = {
     "В этом тексте нет кода приглашения. Вставьте всё полученное сообщение.",
   joinInviteNotFound: "По этому приглашению нет бюджета. Попросите новое.",
   joinFull:
-    "В этом бюджете нет мест. Если Премиум есть у вас или у номада в бюджете, присоединиться могут все.",
+    "В этом бюджете нет мест. Вы можете присоединиться с Премиум или когда номад с Премиум в этом бюджете откроет последнюю версию приложения.",
   joinFailed: "Не удалось присоединиться к бюджету. Попробуйте ещё раз.",
   unnamedBudget: "Бюджет без названия",
   addAnotherBudget: "Добавить другой бюджет",

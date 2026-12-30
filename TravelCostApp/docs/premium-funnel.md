@@ -36,7 +36,7 @@ Without Premium a budget takes `MAX_TRAVELLERS_NONPREMIUM` nomads (`util/nomad-l
 - **Joining:** the roster is only readable for members, so the app adds the membership, looks, and takes it back when the budget is full. The new nomad's own Premium counts too.
 - **Who has Premium:** each app writes `trips/<tripId>/premiumTravellers/<uid> = true` on its own budgets and removes it after Premium ended (`useSyncPremiumTrips`).
 
-The app applies the limit, not the database: rules cannot count children. Older app versions do not know it.
+The app applies the limit, not the database: rules cannot count children. Older app versions do not know it. A nomad with Premium counts for others only after opening a version that writes the note, so the message on joining says so.
 
 ## Moments
 

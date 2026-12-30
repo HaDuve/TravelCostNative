@@ -103,7 +103,7 @@ export class ChartController {
   static createExpenseChartOptions(
     budget?: number,
     colors?: { primary: string; error: string; gray: string; budget: string },
-    currency?: string
+    amountAffixes?: { prefix: string; suffix: string }
   ): ChartOptions {
     return {
       type: "column",
@@ -112,7 +112,8 @@ export class ChartController {
       yAxisTitle: "",
       showLegend: false,
       dateFormat: true,
-      currency: currency,
+      amountPrefix: amountAffixes?.prefix,
+      amountSuffix: amountAffixes?.suffix,
       colors: colors ? [colors.primary] : undefined,
     };
   }

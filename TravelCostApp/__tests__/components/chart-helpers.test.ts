@@ -2,6 +2,7 @@ import {
   createBarChartData,
   createPieChartData,
   formatDataForHighcharts,
+  generateHTMLTemplate,
 } from "../../components/charts/chartHelpers";
 
 describe("Highcharts column point payload", () => {
@@ -88,5 +89,22 @@ describe("Highcharts pie point payload", () => {
     });
     expect(point).not.toHaveProperty("originalData");
     expect(Object.keys(point).sort()).toEqual(["color", "name", "y"]);
+  });
+});
+
+describe("Chart axis amounts", () => {
+  const axisLabel = (options: Parameters<typeof generateHTMLTemplate>[1]) => {
+    const html = generateHTMLTemplate("c", options);
+    const body = /formatter: function\(\) \{\s*(return [^;]+;)/.exec(html)?.[1];
+    return new Function(body ?? "").call({ value: 125 });
+  };
+
+  it("puts the currency where the rest of the app puts it", () => {
+    expect(axisLabel({ amountPrefix: "€", amountSuffix: "" })).toBe("€125");
+    expect(axisLabel({ amountPrefix: "", amountSuffix: " €" })).toBe("125 €");
+  });
+
+  it("shows the plain number without a currency", () => {
+    expect(axisLabel({})).toBe("125");
   });
 });

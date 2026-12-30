@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { GlobalStyles } from "../../constants/styles";
 import PropTypes from "prop-types";
-import { getCurrencySymbol } from "../../util/currencySymbol";
+import { getCurrencyAffixes } from "../../util/string";
 import { TripContext } from "../../store/trip-context";
 import { ExpensesContext } from "../../store/expenses-context";
 import { SettingsContext } from "../../store/settings-context";
@@ -107,7 +107,7 @@ const ExpenseChart: React.FC<ExpenseChartProps> = ({
     return ChartController.createExpenseChartOptions(
       budget,
       colors,
-      getCurrencySymbol(currency)
+      getCurrencyAffixes(currency)
     );
   }, [budget, colors, currency]);
 

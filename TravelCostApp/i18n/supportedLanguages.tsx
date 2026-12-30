@@ -318,20 +318,12 @@ const en = {
   paywallSubtitle: "Make tracking even easier with additional features:",
   paywallFeature0: "✓ Create infinite budgets and expenses",
   paywallFeature1: "✓ Create your own categories",
-  paywallFeature2: "✓ Simplify debt settlements",
-  paywallFeature3: "✓ Better overview with advanced charts",
-  paywallFeature4: "✓ Search expenses with filtering options",
-  paywallFeature5: "✓ Ask GPT-4 if you got a good deal",
   paywallFeature6: "Start your 1-week trial subscription now.",
   paywallLegal1:
     "At the end of the 1-week trial period, your iTunes account will be charged $2. The subscription will automatically renew unless canceled within 24 hours before the end of the current period. You can cancel anytime through your iTunes account. Any unused portion of a free trial will be forfeited upon subscription purchase. For more information, please refer to our terms and conditions and privacy policy.",
   paywallToS: "Terms of Service",
   paywallPP: "Privacy Policy",
   paywallHintCustomCategories: "Create your own categories",
-  paywallHintExpenseSearch: "Search and filter expenses",
-  paywallHintAdvancedCharts: "Advanced spending charts",
-  paywallHintGptDeal: "Ask AI if you got a good deal",
-  paywallHintDebtSettlements: "Simplify debt settlements",
   paywallHintUnlimitedExpenses: "Add unlimited budgets and expenses",
 
   //auth form
@@ -1060,10 +1052,6 @@ const de = {
     "Mach das Tracken noch einfacher mit zusätzlichen Funktionen:",
   paywallFeature0: "✓ Unbegrenzt Budgets und Ausgaben erstellen",
   paywallFeature1: "✓ Erstelle eigene Kategorien",
-  paywallFeature2: "✓ Vereinfache Schuldenbegleichungen",
-  paywallFeature3: "✓ Behalte mehr Überblick mit erweiterten Diagrammen",
-  paywallFeature4: "✓ Suche Ausgaben mit Filterfunktionen",
-  paywallFeature5: "✓ Frage GPT-4 ob du einen guten Deal gemacht hast",
   paywallFeature6: "Beginne jetzt dein 1-wöchiges Probeabo. ",
   paywallLegal1:
     "Am Ende der 1-wöchigen Testphase wird dein iTunes-Konto mit einem " +
@@ -1076,10 +1064,6 @@ const de = {
   paywallToS: "Nutzungsbedingungen",
   paywallPP: "Datenschutzbestimmungen",
   paywallHintCustomCategories: "Eigene Kategorien erstellen",
-  paywallHintExpenseSearch: "Ausgaben suchen und filtern",
-  paywallHintAdvancedCharts: "Erweiterte Ausgabendiagramme",
-  paywallHintGptDeal: "KI fragen, ob du einen guten Deal hast",
-  paywallHintDebtSettlements: "Schuldenbegleichungen vereinfachen",
   paywallHintUnlimitedExpenses: "Unbegrenzt Budgets und Ausgaben hinzufügen",
 
   // auth form
@@ -1831,11 +1815,6 @@ const fr = {
     "Rendez le suivi encore plus facile avec des fonctionnalités supplémentaires :",
   paywallFeature0: "✓ Créer des budgets et des dépenses illimités",
   paywallFeature1: "✓ Créez vos propres catégories",
-  paywallFeature2: "✓ Simplifiez le règlement des dettes",
-  paywallFeature3:
-    "✓ Gardez une meilleure vue d'ensemble avec des graphiques avancés",
-  paywallFeature4: "✓ Recherchez des dépenses avec des options de filtrage",
-  paywallFeature5: "✓ Demandez à GPT-4 si vous avez fait une bonne affaire",
   paywallFeature6:
     "Commencez votre essai gratuit d'une semaine dès maintenant.",
   paywallLegal1:
@@ -1843,10 +1822,6 @@ const fr = {
   paywallToS: "Conditions d'utilisation",
   paywallPP: "Politique de confidentialité",
   paywallHintCustomCategories: "Créez vos propres catégories",
-  paywallHintExpenseSearch: "Recherchez et filtrez les dépenses",
-  paywallHintAdvancedCharts: "Graphiques de dépenses avancés",
-  paywallHintGptDeal: "Demandez à l'IA si vous avez fait une bonne affaire",
-  paywallHintDebtSettlements: "Simplifiez le règlement des dettes",
   paywallHintUnlimitedExpenses: "Ajoutez des budgets et dépenses illimités",
 
   // auth form
@@ -2588,22 +2563,13 @@ const ru = {
   paywallTitle: "Станьте Премиум-Номадом!",
   paywallSubtitle: "Сделайте учёт ещё проще с дополнительными функциями:",
   paywallFeature0: "✓ Создавайте неограниченно бюджетов и расходов",
-  paywallFeature1: "✓ Создавайте собственные категории,",
-  paywallFeature2: "✓ Упрощайте расчеты по долгам,",
-  paywallFeature3:
-    "✓ Поддерживайте лучший обзор с помощью расширенных графиков,",
-  paywallFeature4: "✓ Ищите расходы с помощью функций фильтрации,",
-  paywallFeature5: "✓ Спросите у GPT-4, получили ли вы хорошую сделку,",
+  paywallFeature1: "✓ Создавайте собственные категории",
   paywallFeature6: "Начните пробный период на 1 неделю сейчас,",
   paywallLegal1:
     "По истечении 1-недельного пробного периода ваш аккаунт iTunes будет списан на $2. Подписка автоматически продлится, если не будет отменена в течение 24 часов перед окончанием текущего периода. Вы можете отменить подписку в любое время через свой аккаунт iTunes. Любая неиспользованная часть бесплатного пробного периода будет аннулирована при покупке подписки. Дополнительную информацию можно найти в наших условиях использования и политике конфиденциальности.",
   paywallToS: "Условия использования",
   paywallPP: "Политика конфиденциальности",
   paywallHintCustomCategories: "Создавайте собственные категории",
-  paywallHintExpenseSearch: "Ищите и фильтруйте расходы",
-  paywallHintAdvancedCharts: "Расширенные графики расходов",
-  paywallHintGptDeal: "Спросите ИИ, выгодная ли была сделка",
-  paywallHintDebtSettlements: "Упрощайте расчёты по долгам",
   paywallHintUnlimitedExpenses: "Добавляйте неограниченно бюджетов и расходов",
   // auth form
   nameInvalidInfoText: "Пожалуйста, введите имя!",

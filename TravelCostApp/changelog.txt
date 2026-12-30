@@ -8,6 +8,10 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 __Newest Changes:
 
 1.3.007!
+- New Premium page: Free and Premium side by side, with full prices
+- Free limits show up before you reach them
+- A reminder two days before a free trial ends
+- Premium page says when the App Store does not answer, with a retry button
 - New in Settings: a short hello from Hannes, who makes the app
 - New Settings screen: clear groups, short explanations, better on iPad and Mac
 - Exchange rates refresh every 48 hours again

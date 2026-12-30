@@ -2,7 +2,7 @@ import { StyleSheet, Text, View, ScrollView, Dimensions } from "react-native";
 
 import { GlobalStyles } from "../../constants/styles";
 import ExpensesList from "./ExpensesList";
-import FilteredExpensesGrid from "./FilteredExpensesGrid";
+import FilteredExpensesList from "./FilteredExpensesList";
 import React from "react-native";
 import Animated, { SlideOutLeft } from "react-native-reanimated";
 import LoadingOverlay from "../UI/LoadingOverlay";
@@ -64,7 +64,7 @@ function ExpensesOutput({
     if (expenses?.length > 0) {
       if (fallback) setFallback(false);
       if (isFiltered) {
-        return <FilteredExpensesGrid expenses={expenses} />;
+        return <FilteredExpensesList expenses={expenses} />;
       }
       return (
         <ExpensesList

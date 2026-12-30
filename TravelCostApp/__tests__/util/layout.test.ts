@@ -123,6 +123,14 @@ describe("desktop layout", () => {
     expect(layoutFor({ width: 1200, height: 834 }, false).hasSideColumn).toBe(false);
   });
 
+  it("counts iPads and Mac windows as large screens, but no phone on its side", () => {
+    expect(layoutFor({ width: 834, height: 1194 }, false).isLargeScreen).toBe(true);
+    expect(layoutFor({ width: 1194, height: 834 }, false).isLargeScreen).toBe(true);
+    expect(layoutFor({ width: 1200, height: 560 }, true).isLargeScreen).toBe(true);
+    expect(layoutFor({ width: 390, height: 844 }, false).isLargeScreen).toBe(false);
+    expect(layoutFor({ width: 932, height: 430 }, false).isLargeScreen).toBe(false);
+  });
+
   it("uses compact spacing and type instead of the enlarged tablet sizes", () => {
     const desktop = layoutFor({ width: 1512, height: 945 }, true);
     const tablet = layoutFor({ width: 1194, height: 834 }, false);

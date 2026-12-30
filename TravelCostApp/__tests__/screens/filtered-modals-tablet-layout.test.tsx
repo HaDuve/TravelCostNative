@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Dimensions, StyleSheet } from "react-native";
+import { fireEvent } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: jest.fn(), pop: jest.fn() }),
@@ -14,15 +15,28 @@ jest.mock("../../util/vexo-tracking", () => ({
   trackEvent: jest.fn(),
 }));
 
+jest.mock(
+  "../../components/ExpensesOutput/ExpenseStatistics/ExpenseCategories",
+  () => () => null
+);
+
 import FilteredExpenses from "../../screens/FilteredExpenses";
+import FilteredPieCharts from "../../screens/FilteredPieCharts";
+import { i18n } from "../../i18n/i18n";
 import LayoutContextProvider from "../../store/layout-context";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { toExpenseNavigationDtos } from "../../util/expense-navigation-dto";
 
+function expenseOn(id: string, description: string, calcAmount: number, date: Date) {
+  return makeExpense({ id, description, calcAmount, date, startDate: date, endDate: date });
+}
+
+// not sorted: the lists must come out newest first
 const expenses = [
-  makeExpense({ id: "e1", description: "Coffee", calcAmount: 5 }),
-  makeExpense({ id: "e2", description: "Lunch", calcAmount: 12 }),
+  expenseOn("e1", "Coffee", 5, new Date(2026, 4, 11, 9, 30)),
+  expenseOn("e2", "Lunch", 12, new Date(2026, 4, 12, 13, 0)),
+  expenseOn("e3", "Dinner", 20, new Date(2026, 4, 11, 19, 45)),
 ];
 
 function renderFilteredExpensesAt(width: number, height: number) {
@@ -70,17 +84,94 @@ describe("Filtered modal tablet layout", () => {
     expect(frame.alignSelf).toBe("center");
   });
 
-  it("uses a two-column expense grid once the modal breakpoint is wide", () => {
-    const screen = renderFilteredExpensesAt(700, 900);
+  it("shows the expenses in one card without the phone divider on iPad and Mac", () => {
+    const screen = renderFilteredExpensesAt(834, 1194);
 
-    expect(screen.getByTestId("filtered-expenses-grid")).toBeTruthy();
-    expect(screen.getAllByTestId("responsive-grid-column")).toHaveLength(2);
+    expect(screen.getByTestId("filtered-expenses-header")).toBeTruthy();
+    expect(screen.getByTestId("filtered-expenses-card")).toBeTruthy();
+    expect(screen.queryByTestId("filtered-expenses-divider")).toBeNull();
   });
 
-  it("keeps filtered expenses in one column on narrow phones", () => {
-    const screen = renderFilteredExpensesAt(390, 844);
+  it("wraps a long title instead of cutting off its amount", () => {
+    const screen = renderFilteredExpensesAt(834, 1194);
 
-    expect(screen.queryByTestId("filtered-expenses-grid")).toBeNull();
-    expect(screen.queryAllByTestId("responsive-grid-column")).toHaveLength(0);
+    expect(screen.getByText("Today").props.numberOfLines).toBe(2);
+  });
+
+  it.each([
+    ["an iPad", 834, 1194],
+    ["a phone", 390, 844],
+  ])("groups the expenses under date dividers, newest first, on %s", (_name, width, height) => {
+    const screen = renderFilteredExpensesAt(width, height);
+
+    expect(
+      screen
+        .getAllByText(/^(Coffee|Lunch|Dinner|Monday 11\.05|Tuesday 12\.05)$/)
+        .map((row) => row.props.children)
+    ).toEqual(["Tuesday 12.05", "Lunch", "Monday 11.05", "Dinner", "Coffee"]);
+    // the day is in the divider, with what was spent on it
+    expect(screen.getByLabelText(/^Monday 11\.05, .*25/)).toBeTruthy();
+    expect(screen.getByText("19:45")).toBeTruthy();
+  });
+
+  it.each([
+    ["upright", 390, 844],
+    ["on its side", 844, 390],
+  ])("keeps header and divider on a phone %s", (_name, width, height) => {
+    const screen = renderFilteredExpensesAt(width, height);
+
+    expect(screen.getByTestId("filtered-expenses-divider")).toBeTruthy();
+    expect(screen.queryByTestId("filtered-expenses-header")).toBeNull();
+    expect(screen.queryByTestId("filtered-expenses-card")).toBeNull();
+  });
+});
+
+describe("FilteredPieCharts on iPad and Mac", () => {
+  function renderPieChartsAt(width: number, height: number) {
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      width,
+      height,
+      scale: 2,
+      fontScale: 1,
+    });
+    const navigation = { navigate: jest.fn(), pop: jest.fn(), goBack: jest.fn() };
+    const screen = renderWithAppProviders(
+      <LayoutContextProvider>
+        <FilteredPieCharts
+          navigation={navigation as any}
+          route={
+            {
+              params: {
+                expenses: toExpenseNavigationDtos(expenses),
+                dayString: "May 2026",
+              },
+            } as any
+          }
+        />
+      </LayoutContextProvider>,
+      { wrapNavigation: false }
+    );
+    return { screen, navigation };
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("shows the title in the sheet header, which closes the sheet", () => {
+    const { screen, navigation } = renderPieChartsAt(1376, 1032);
+
+    expect(screen.getByText("May 2026")).toBeTruthy();
+    expect(screen.queryByTestId("filtered-pie-charts-divider")).toBeNull();
+
+    fireEvent.press(screen.getByLabelText(i18n.t("close")));
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps header and divider on a phone", () => {
+    const { screen } = renderPieChartsAt(390, 844);
+
+    expect(screen.getByTestId("filtered-pie-charts-divider")).toBeTruthy();
+    expect(screen.queryByTestId("filtered-pie-charts-header")).toBeNull();
   });
 });

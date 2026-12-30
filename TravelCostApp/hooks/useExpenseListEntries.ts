@@ -6,6 +6,7 @@ import type { ExpenseData } from "../util/expense";
 import {
   ExpenseListEntry,
   groupExpensesForList,
+  groupingPeriodFor,
 } from "../util/expense-list-sections";
 import { useRefreshOnReturn } from "./useRefreshOnReturn";
 
@@ -42,4 +43,18 @@ export function useExpenseListEntries(
     // expenses.length: shadow rows are pushed onto the same array
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expenses, expenses?.length, periodName, locale, returnsToScreen]);
+}
+
+/**
+ * Rows of a list that carries only its Expenses, such as those of one category
+ * or a search: same headers as the Expense list, picked from the dates.
+ */
+export function useDatedExpenseListEntries(
+  expenses: ExpenseData[],
+): ExpenseListEntry[] {
+  const listed = useMemo(
+    () => expenses.filter((item) => !isShadowExpense(item)),
+    [expenses],
+  );
+  return useExpenseListEntries(listed, groupingPeriodFor(listed, new Date()));
 }

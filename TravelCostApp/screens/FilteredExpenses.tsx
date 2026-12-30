@@ -7,6 +7,7 @@ import ExpensesOutput from "../components/ExpensesOutput/ExpensesOutput";
 import { GlobalStyles } from "../constants/styles";
 import PropTypes from "prop-types";
 import BackButton from "../components/UI/BackButton";
+import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import BlurPremium from "../components/Premium/BlurPremium";
 import ActionRowStack from "../components/UI/ActionRowStack";
 import ModalFrame from "../components/layout/ModalFrame";
@@ -35,6 +36,7 @@ const FilteredExpenses = ({ route, expensesAsArg, dayStringAsArg }) => {
   const withArgs = expensesAsArg ? true : false;
   const navigation = useNavigation();
   const layout = useLayoutProfile();
+  const { isLargeScreen } = layout;
   const earliestDate = getEarliestDate(
     expenses.map((exp: ExpenseData) => expenseDateToIsoString(exp.date))
   );
@@ -59,7 +61,16 @@ const FilteredExpenses = ({ route, expensesAsArg, dayStringAsArg }) => {
         testID="filtered-expenses-modal-frame"
         style={styles.modalFrame}
       >
-        {!withArgs && (
+        {!withArgs && isLargeScreen && (
+          <ModalScreenHeader
+            testID="filtered-expenses-header"
+            title={dayString}
+            titleLines={2}
+            leading="back"
+            onLeadingPress={() => navigation.goBack()}
+          />
+        )}
+        {!withArgs && !isLargeScreen && (
           <>
             <View style={styles.titleContainer}>
               <BackButton
@@ -68,7 +79,7 @@ const FilteredExpenses = ({ route, expensesAsArg, dayStringAsArg }) => {
               <Text style={styles.titleText}>{dayString}</Text>
             </View>
 
-            <View style={styles.shadow}></View>
+            <View testID="filtered-expenses-divider" style={styles.shadow}></View>
           </>
         )}
         <ExpensesOutput
@@ -78,7 +89,12 @@ const FilteredExpenses = ({ route, expensesAsArg, dayStringAsArg }) => {
         />
         {/* <BlurPremium canBack /> */}
         {!withArgs && (
-          <View style={styles.footerActions}>
+          <View
+            style={[
+              styles.footerActions,
+              isLargeScreen && { paddingTop: layout.space(3) },
+            ]}
+          >
             {addExpenseAction ? (
               <ActionRowStack
                 showChevron={false}

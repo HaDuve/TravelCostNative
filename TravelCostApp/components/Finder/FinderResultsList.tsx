@@ -3,10 +3,12 @@ import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import PropTypes from "prop-types";
 
-import ExpenseListRow from "../ExpensesOutput/ExpenseListRow";
+import ExpenseListEntryRow from "../ExpensesOutput/ExpenseListEntryRow";
 import { GlobalStyles } from "../../constants/styles";
+import { useDatedExpenseListEntries } from "../../hooks/useExpenseListEntries";
 import { i18n } from "../../i18n/i18n";
 import type { ExpenseData } from "../../util/expense";
+import type { ExpenseListEntry } from "../../util/expense-list-sections";
 
 type FinderResultsListProps = {
   expenses: ExpenseData[];
@@ -18,25 +20,27 @@ export default function FinderResultsList({
 }: FinderResultsListProps) {
   const navigation = useNavigation();
 
-  const renderItem = useCallback(
-    ({ item }: { item: ExpenseData }) => (
-      <ExpenseListRow
-        {...item}
-        onPress={() =>
-          (navigation as any).navigate("ManageExpense", { expenseId: item.id })
-        }
-      />
-    ),
+  const entries = useDatedExpenseListEntries(expenses);
+
+  const openExpense = useCallback(
+    (expenseId: string) =>
+      (navigation as any).navigate("ManageExpense", { expenseId }),
     [navigation]
+  );
+  const renderItem = useCallback(
+    ({ item }: { item: ExpenseListEntry }) => (
+      <ExpenseListEntryRow entry={item} onPressExpense={openExpense} />
+    ),
+    [openExpense]
   );
 
   return (
     <FlatList
       testID="finder-results-list"
       style={styles.list}
-      data={expenses}
+      data={entries}
       renderItem={renderItem}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(entry) => entry.key}
       keyboardShouldPersistTaps="handled"
       ListEmptyComponent={
         <View style={styles.empty}>

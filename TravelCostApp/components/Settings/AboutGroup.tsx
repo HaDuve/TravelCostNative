@@ -1,6 +1,11 @@
 import React, { useCallback, useContext, useState } from "react";
 import { Linking } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
+import {
+  type NavigationProp,
+  type ParamListBase,
+  useFocusEffect,
+  useNavigation,
+} from "@react-navigation/native";
 import Constants from "expo-constants";
 
 import { FOOD_FOR_NOMADS_URL, PRIVACY_POLICY_URL } from "../../constants/links";
@@ -17,8 +22,9 @@ import SettingsRow from "./SettingsRow";
 
 const openPage = (url: string) => Linking.openURL(url).catch(safeLogError);
 
-/** Version, a waiting update, and the two web pages that belong to the app. */
+/** Version, a waiting update, who makes the app, and the two web pages that belong to it. */
 const AboutGroup = () => {
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { isConnected, strongConnection } = useContext(NetworkContext);
   const { updateReady, requestCheckAndFetch, applyReload } = useCriticalOta();
   const checkForNewer = Boolean(isConnected && strongConnection);
@@ -71,6 +77,16 @@ const AboutGroup = () => {
           onPress={applyUpdate}
         />
       ) : null}
+      <SettingsRow
+        testID="settings-about-me"
+        label={i18n.t("aboutMeRow")}
+        hint={i18n.t("aboutMeRowHint")}
+        icon="chevron-forward-outline"
+        onPress={() => {
+          trackEvent(VexoEvents.ABOUT_ME_PRESSED);
+          navigation.navigate("AboutMe");
+        }}
+      />
       <SettingsRow
         testID="settings-version"
         label={i18n.t("settingsVersion")}

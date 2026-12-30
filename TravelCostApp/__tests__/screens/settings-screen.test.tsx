@@ -142,6 +142,14 @@ describe("SettingsScreen", () => {
     expect(goBack).toHaveBeenCalled();
   });
 
+  it("opens About me", async () => {
+    const screen = await renderSettings();
+
+    await press(screen, "settings-about-me");
+
+    expect(mockNavigate).toHaveBeenCalledWith("AboutMe");
+  });
+
   describe("exchange rate", () => {
     it("shows the rate and its age", async () => {
       const screen = await renderSettings();

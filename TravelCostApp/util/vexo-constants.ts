@@ -100,6 +100,9 @@ export const VexoEvents = {
   PREMIUM_BLUR_CARD_PRESSED: "premium_blur_card_pressed",
   CUSTOMER_SCREEN_PRESSED: "customer_screen_pressed",
   PAYWALL_BACK_PRESSED: "paywall_back_pressed",
+  ABOUT_ME_PRESSED: "about_me_pressed",
+  TIP_PRESSED: "tip_pressed",
+  TIP_GIVEN: "tip_given",
 
   // AI & Smart Features
   GPT_RECOMMENDATION_USED: "gpt_recommendation_used",

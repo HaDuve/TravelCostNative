@@ -223,7 +223,8 @@ const en = {
   tripFormAddDates: "Add dates",
   tripFormUseTotal: "Use %{amount} (daily budget for %{days} days)",
   tripFormUseDaily: "Use %{amount} per day (total budget over %{days} days)",
-  tripFormDynamicLabel: "Adapt daily budget to what is left",
+  // The last words stay together, so no word stands alone on the second line.
+  tripFormDynamicLabel: "Adapt daily budget to what\u00A0is\u00A0left",
   tripFormDynamicNeedsDates:
     "A dynamic daily budget needs an end date. Please add your dates.",
   tripNameLabel: "Budget name",
@@ -277,9 +278,9 @@ const en = {
   createUserLoadText: "Creating user...",
   noAccountText: "Don't have an account?",
   alreadyAccountText: "Already have an account?",
-  createNewUser: "Create a new user",
-  loginInstead: "Log in instead",
-  loginText: "Login",
+  createNewUser: "Create account",
+  loginInstead: "Log in",
+  loginText: "Log in",
   createAccountText: "Create account",
   welcomeSigninText:
     "Welcome back, sign in to continue using Budget for Nomads",
@@ -378,7 +379,8 @@ const en = {
   freeLimitNomads: "Free nomads per budget: %{count}",
   freeLimitExpenses: "Free expenses left in this budget: %{count}",
   freeLimitHint: "Premium has no limit",
-  paywallGoalQuestion: "What do you want to keep track of?",
+  // The last two words stay together: "of?" does not stand alone on a second line.
+  paywallGoalQuestion: "What do you want to keep track\u00A0of?",
   paywallGoalHint: "Next you see what is free and what Premium adds.",
   paywallGoalEveryday: "My everyday spending",
   paywallGoalEverydayTitle: "Every month under control",
@@ -1118,7 +1120,7 @@ const de = {
   tripFormUseTotal: "%{amount} übernehmen (Tagesbudget für %{days} Tage)",
   tripFormUseDaily:
     "%{amount} pro Tag übernehmen (Gesamtbudget auf %{days} Tage)",
-  tripFormDynamicLabel: "Tagesbudget an den Rest anpassen",
+  tripFormDynamicLabel: "Tagesbudget an den Rest\u00A0anpassen",
   tripFormDynamicNeedsDates:
     "Ein dynamisches Tagesbudget braucht ein Enddatum. Bitte füge den Zeitraum hinzu.",
   tripNameLabel: "Budgetname",
@@ -1176,8 +1178,8 @@ const de = {
   createUserLoadText: "Benutzer erstellen...",
   noAccountText: "Du hast noch kein Konto?",
   alreadyAccountText: "Hast du bereits ein Konto?",
-  createNewUser: "Neuen Benutzer erstellen",
-  loginInstead: "Stattdessen anmelden",
+  createNewUser: "Konto erstellen",
+  loginInstead: "Anmelden",
   loginText: "Anmelden",
   createAccountText: "Konto erstellen",
   welcomeSigninText:
@@ -1827,7 +1829,7 @@ const fr = {
   // standard strings
   signoutBtn: "Se déconnecter",
   signOutAlertTitle: "Annuler",
-  signOutAlertMess: "Êtes-vous sûr(e) de vouloir vous déconnecter ?",
+  signOutAlertMess: "Êtes-vous sûr(e) de vouloir vous déconnecter\u00A0?",
   confirm: "D'accord",
   confirm2: "Confirmer",
   done: "Terminé",
@@ -1839,7 +1841,7 @@ const fr = {
   saveChanges: "Enregistrer les modifications",
   add: "Ajouter",
   update: "Mettre à jour",
-  sureExt: "Êtes-vous sûr(e) de vouloir supprimer cette dépense ?",
+  sureExt: "Êtes-vous sûr(e) de vouloir supprimer cette dépense\u00A0?",
   resetBtn: "Réinitialiser le mot de passe",
   yes: "Oui",
   no: "Non",
@@ -1873,7 +1875,7 @@ const fr = {
   switchBudgetFailed: "Impossible de changer de budget",
   budgetLoadFailed: "Impossible de charger ce budget. Touchez pour réessayer.",
   implicitBudgetExpenseCount: "%{count} dépenses · appuyer pour nommer",
-  chooseAction: "Veuillez choisir une action :",
+  chooseAction: "Veuillez choisir une action\u00A0:",
   inviteTravellers: "Inviter d'autres nomades",
   calcOpenSplits: "Calculer les soldes",
   daily: "Quotidien",
@@ -1941,10 +1943,10 @@ const fr = {
   // Modal Titles
   editExp: "Modifier la dépense",
   addExp: "Ajouter une dépense",
-  addExpHereHint: "Ce jour-là : %{date}",
-  whoPaid: "Qui a payé ?",
-  howShared: "Comment les coûts sont-ils partagés ?",
-  whoShared: "Avec qui les coûts sont-ils partagés ?",
+  addExpHereHint: "Ce jour-là\u00A0: %{date}",
+  whoPaid: "Qui a payé\u00A0?",
+  howShared: "Comment les coûts sont-ils partagés\u00A0?",
+  whoShared: "Avec qui les coûts sont-ils partagés\u00A0?",
   paidSelf: "Payé pour soi-même",
   sharedEq: "Partagé également",
   sharedEx: "Partagé individuellement",
@@ -1957,13 +1959,13 @@ const fr = {
   totalLabel: "Total",
 
   // Error Messages
-  fetchError: "Impossible de récupérer les dépenses de la base de données !",
+  fetchError: "Impossible de récupérer les dépenses de la base de données\u00A0!",
   deleteError:
     "Impossible de supprimer la dépense. Veuillez réessayer plus tard.",
   profileError:
-    "Impossible d'enregistrer le profil - veuillez réessayer ultérieurement !",
+    "Impossible d'enregistrer le profil - veuillez réessayer ultérieurement\u00A0!",
   fallbackTextExpenses:
-    "Aucune dépense pour cette période. Ajoutez de nouvelles dépenses avec le bouton ci-dessous !",
+    "Aucune dépense pour cette période. Ajoutez de nouvelles dépenses avec le bouton ci-dessous\u00A0!",
   noExpensesInPeriod: "Aucune dépense pour cette période.",
   scrollToTop: "Revenir en haut",
   fallbackTimeFrame: "Veuillez choisir une période dans la barre de sélection.",
@@ -1972,19 +1974,19 @@ const fr = {
 
   // Walkthrough Texts
   walk1:
-    "Bienvenue sur Budget for Nomads ! 🎉 \n\nSuivez vos dépenses — seul ou à plusieurs.",
+    "Bienvenue sur Budget for Nomads\u00A0! 🎉 \n\nSuivez vos dépenses — seul ou à plusieurs.",
   walk2:
-    "Commencez par ajouter vos dépenses. 🛍️ \n\nAppuyez sur le symbole '+' et saisissez autant de détails que vous le souhaitez. Essayez maintenant !",
+    "Commencez par ajouter vos dépenses. 🛍️ \n\nAppuyez sur le symbole '+' et saisissez autant de détails que vous le souhaitez. Essayez maintenant\u00A0!",
   walk3:
     "Surveillez votre budget quotidiennement ou mensuellement. 📊 \n\nAppuyez sur la flèche vers le bas pour basculer entre les options. \n\nPour connaître le montant d'argent qu'il vous reste, appuyez sur le chiffre en haut à droite.",
   walk4:
     "Consultez vos dépenses par catégorie ou vue quotidienne. 📈 \n\nUtilisez le commutateur pour basculer entre les deux options.",
   walk5:
-    "Un autre budget ? 📒\n\nVous pouvez créer un nouveau budget ici.",
+    "Un autre budget\u00A0? 📒\n\nVous pouvez créer un nouveau budget ici.",
   walk6:
     "Consultez vos budgets. 📒 \n\nVotre budget actif sera surligné en vert.",
   walk7:
-    "Obtenez une vue d'ensemble ! \n\nAvec ce bouton, vous pouvez rapidement afficher le résumé d'un ou plusieurs budgets.",
+    "Obtenez une vue d'ensemble\u00A0! \n\nAvec ce bouton, vous pouvez rapidement afficher le résumé d'un ou plusieurs budgets.",
   walk8:
     "Vous êtes prêt. 🚀 \n\nSuivez vos dépenses — seul ou à plusieurs.",
   // Tabbar labels
@@ -2005,7 +2007,7 @@ const fr = {
   feedbackSubtitle:
     "Aidez-nous à améliorer Budget for Nomads en partageant vos pensées et suggestions.",
   feedbackPlaceholder: "Dites-nous ce que vous pensez...",
-  feedbackSuccessTitle: "Merci !",
+  feedbackSuccessTitle: "Merci\u00A0!",
   feedbackSuccessMessage: "Vos commentaires ont été soumis avec succès.",
   feedbackErrorMessage:
     "Impossible de soumettre les commentaires. Veuillez réessayer plus tard.",
@@ -2015,7 +2017,7 @@ const fr = {
   // Get Local Price Modal
   getLocalPriceModalTitle: "Obtenir le prix local",
   getLocalPriceModalSubtitle:
-    "Pour quel produit ou service aimerais-tu vérifier le prix ?",
+    "Pour quel produit ou service aimerais-tu vérifier le prix\u00A0?",
   getLocalPricePlaceholder:
     "ex. Café, Espace de coworking, Location d'appartement...",
   getLocalPriceError: "Veuillez entrer un nom de produit ou de service",
@@ -2032,14 +2034,14 @@ const fr = {
   tripFormSaveFailed:
     "Échec de l'enregistrement. Votre saisie est conservée, veuillez réessayer.",
   tripFormLoadFailed: "Impossible de charger ce budget.",
-  tripFormDiscardTitle: "Abandonner les modifications ?",
+  tripFormDiscardTitle: "Abandonner les modifications\u00A0?",
   tripFormDiscardText: "Elles ne sont pas encore enregistrées.",
   tripFormDiscard: "Abandonner",
   tripFormAddDates: "Ajouter des dates",
   tripFormUseTotal: "Utiliser %{amount} (budget quotidien sur %{days} jours)",
   tripFormUseDaily:
     "Utiliser %{amount} par jour (budget total sur %{days} jours)",
-  tripFormDynamicLabel: "Adapter le budget quotidien au reste",
+  tripFormDynamicLabel: "Adapter le budget quotidien au\u00A0reste",
   tripFormDynamicNeedsDates:
     "Un budget quotidien dynamique nécessite une date de fin. Veuillez ajouter vos dates.",
   tripNameLabel: "Nom du budget",
@@ -2053,10 +2055,10 @@ const fr = {
     "Veuillez sélectionner votre devise domicile pour ce budget",
   alertChangeHomeCurrencyTitle: "Changer la devise du domicile",
   alertChangeHomeCurrencyMessage:
-    "Voulez-vous vraiment changer la devise ? Choisissez la devise que vous utilisez habituellement chez vous.",
+    "Voulez-vous vraiment changer la devise\u00A0? Choisissez la devise que vous utilisez habituellement chez vous.",
   leaveTrip: "Quitter le budget",
   leaveTripSure:
-    "Voulez-vous vraiment quitter ce budget ? Vos dépenses passées restent pour les autres nomades.",
+    "Voulez-vous vraiment quitter ce budget\u00A0? Vos dépenses passées restent pour les autres nomades.",
   leaveTripPermanentDeleteSure:
     "Vous êtes le dernier nomade sur ce budget. Quitter le supprime définitivement avec toutes ses dépenses. Cette action est irréversible.",
   leaveTripOpenBalancesWarning:
@@ -2077,11 +2079,11 @@ const fr = {
 
   // Invite Screen
   inviteMessage:
-    "Salut !\n" +
+    "Salut\u00A0!\n" +
     "Rejoins notre budget partagé dans Budget for Nomads.\n\n" +
-    "1. Installe l'application : %{link}\n" +
-    "2. Ouvre « Mes budgets », touche « Rejoindre un budget » et colle tout ce message.\n\n" +
-    "Code d'invitation : %{code}",
+    "1. Installe l'application\u00A0: %{link}\n" +
+    "2. Ouvre «\u00A0Mes budgets\u00A0», touche «\u00A0Rejoindre un budget\u00A0» et colle tout ce message.\n\n" +
+    "Code d'invitation\u00A0: %{code}",
   tryAgain: "Veuillez réessayer ultérieurement.",
 
   // Login and Signup Screen
@@ -2094,13 +2096,13 @@ const fr = {
   createErrorText:
     "Impossible de créer l'utilisateur, veuillez vérifier vos informations et réessayer plus tard.",
   authErrorText:
-    "Échec de la connexion. Mot de passe ou nom d'utilisateur incorrect ? Veuillez réessayer plus tard.",
+    "Échec de la connexion. Mot de passe ou nom d'utilisateur incorrect\u00A0? Veuillez réessayer plus tard.",
   loginLoadText: "Connexion de l'utilisateur...",
   createUserLoadText: "Création de l'utilisateur...",
   noAccountText: "Vous n'avez pas de compte?",
   alreadyAccountText: "Vous avez déjà un compte?",
-  createNewUser: "Créer un nouvel utilisateur",
-  loginInstead: "Se connecter plutôt",
+  createNewUser: "Créer un compte",
+  loginInstead: "Se connecter",
   loginText: "Se connecter",
   createAccountText: "Créer un compte",
   welcomeSigninText:
@@ -2133,7 +2135,7 @@ const fr = {
   splitUpExpensesText: " - dépenses partagées",
   rangedDatesTitle: "Dépenses à long terme",
   rangedDatesText:
-    "Souhaitez-vous multiplier ou fractionner les coûts sur plusieurs jours ?",
+    "Souhaitez-vous multiplier ou fractionner les coûts sur plusieurs jours\u00A0?",
   duplicateExpenses: "Dupliquer",
   splitUpExpenses: "Séparer",
 
@@ -2178,7 +2180,7 @@ const fr = {
   paywallTimelineReminder:
     "Nous vous rappelons la fin de l'essai, si vous autorisez les notifications.",
   paywallTimelineCharge:
-    "Premier paiement : %{price}. Résiliez au moins 24 heures avant et vous ne payez rien.",
+    "Premier paiement\u00A0: %{price}. Résiliez au moins 24 heures avant et vous ne payez rien.",
   paywallTryFree: "Essayer %{days} jours gratuitement",
   paywallBuy: "Obtenir Premium",
   paywallTermsRenew:
@@ -2189,7 +2191,7 @@ const fr = {
   paywallPending:
     "En attente d'approbation. Premium s'active dès que l'achat est approuvé.",
   paywallInactive:
-    "L'App Store a accepté l'achat, mais Premium n'est pas encore actif. Touchez « Restaurer les achats ».",
+    "L'App Store a accepté l'achat, mais Premium n'est pas encore actif. Touchez «\u00A0Restaurer les achats\u00A0».",
   paywallBuyFailed:
     "L'App Store n'a pas terminé l'achat. Veuillez réessayer.",
   paywallWelcomeText:
@@ -2200,10 +2202,10 @@ const fr = {
   trialReminderBody:
     "Gardez Premium sans rien faire, ou résiliez dans votre compte App Store.",
   freeLimitBudgets: "Vos %{count} budgets gratuits sont utilisés",
-  freeLimitNomads: "Nomades gratuits par budget : %{count}",
-  freeLimitExpenses: "Dépenses gratuites restantes dans ce budget : %{count}",
+  freeLimitNomads: "Nomades gratuits par budget\u00A0: %{count}",
+  freeLimitExpenses: "Dépenses gratuites restantes dans ce budget\u00A0: %{count}",
   freeLimitHint: "Premium est sans limite",
-  paywallGoalQuestion: "Que voulez-vous suivre ?",
+  paywallGoalQuestion: "Que voulez-vous suivre\u00A0?",
   paywallGoalHint: "Ensuite, vous voyez ce qui est gratuit et ce que Premium ajoute.",
   paywallGoalEveryday: "Mes dépenses quotidiennes",
   paywallGoalEverydayTitle: "Chaque mois sous contrôle",
@@ -2222,7 +2224,7 @@ const fr = {
   paywallFreeTag: "%{count} gratuite",
   paywallHeadMonthly: "Commencez par un mois",
   paywallHeadLifetime: "Alors payez une seule fois",
-  paywallAskTitle: "Qu'est-ce qui vous retient ?",
+  paywallAskTitle: "Qu'est-ce qui vous retient\u00A0?",
   paywallAskHint: "Nous ne le demandons qu'une fois.",
   paywallAskPrice: "C'est trop cher",
   paywallAskSubscription: "Je ne veux pas d'abonnement",
@@ -2235,8 +2237,8 @@ const fr = {
   paywallBackTitle: "Bon retour",
   paywallBackEnded: "Votre Premium a pris fin le %{date}.",
   paywallBackKept: "Tout ce que vous avez créé est encore là.",
-  paywallBackCategories: "Vos catégories : %{count}",
-  paywallBackBudgets: "Budgets : %{count}",
+  paywallBackCategories: "Vos catégories\u00A0: %{count}",
+  paywallBackBudgets: "Budgets\u00A0: %{count}",
   paywallToS: "Conditions d'utilisation",
   paywallPP: "Politique de confidentialité",
   paywallHintCustomCategories: "Créez vos propres catégories",
@@ -2256,8 +2258,8 @@ const fr = {
   countryLabel: "Pays",
   countrySearchPlaceholder: "Rechercher un pays",
   currencySearchPlaceholder: "Rechercher une devise",
-  askChatGptPost: "Demander à GPT-4 : Est-ce une bonne affaire ?",
-  askChatGptPre: "Demander à GPT-4 : Est-ce que ce serait une bonne affaire ?",
+  askChatGptPost: "Demander à GPT-4\u00A0: Est-ce une bonne affaire\u00A0?",
+  askChatGptPre: "Demander à GPT-4\u00A0: Est-ce que ce serait une bonne affaire\u00A0?",
   askChatGptTitle: "Demander à GPT-4",
   askingChatGpt: "Demander à GPT-4 pour une bonne affaire...",
   gptSearchingWeb:
@@ -2267,11 +2269,11 @@ const fr = {
   getLocalPriceTitle: "Prix Local",
   getLocalPriceHint: "Vérifiez les prix avec l'IA en voyage",
   getLocalPriceExpenseHint:
-    'Obtenir le prix local pour « %{product} » en %{country}',
+    'Obtenir le prix local pour «\u00A0%{product}\u00A0» en %{country}',
   getLocalPriceExpenseDealHint:
-    'Est-ce que %{price} %{currency} est une bonne affaire pour « %{product} » en %{country} ?',
+    'Est-ce que %{price} %{currency} est une bonne affaire pour «\u00A0%{product}\u00A0» en %{country}\u00A0?',
   getLocalPriceExpenseDealHintRanged:
-    'Est-ce que %{price} %{currency} sur %{days} jours (somme %{sum} %{currency}) est une bonne affaire pour « %{product} » en %{country} ?',
+    'Est-ce que %{price} %{currency} sur %{days} jours (somme %{sum} %{currency}) est une bonne affaire pour «\u00A0%{product}\u00A0» en %{country}\u00A0?',
   gettingLocalPrice: "Obtention des informations sur les prix locaux...",
   day: "Jour",
   week: "Semaine",
@@ -2279,10 +2281,10 @@ const fr = {
   year: "Année",
   total: "Total",
   budget: "Budget",
-  noTotalBudget: "Pas de budget total !",
-  infinityLeftToSpend: "Il vous reste ∞ à dépenser !",
+  noTotalBudget: "Pas de budget total\u00A0!",
+  infinityLeftToSpend: "Il vous reste ∞ à dépenser\u00A0!",
   youHaveXLeftToSpend1: "Il vous reste ",
-  youHaveXLeftToSpend2: " à dépenser !",
+  youHaveXLeftToSpend2: " à dépenser\u00A0!",
   underBudget: "Sous le budget de",
   overBudget: "Au-dessus du budget de",
   exceededBudgetByX1: "Vous avez dépassé votre budget de ",
@@ -2296,7 +2298,7 @@ const fr = {
   currencies: "Devises",
   expenses: "Dépenses",
   welcomeToBudgetForNomads: "Bienvenue dans Budget for Nomads",
-  pleaseCreateTrip: "Veuillez créer ou rejoindre un budget pour commencer !",
+  pleaseCreateTrip: "Veuillez créer ou rejoindre un budget pour commencer\u00A0!",
   finderTitle: "Recherche",
   search: "Rechercher",
   finding: "Recherche en cours",
@@ -2309,7 +2311,7 @@ const fr = {
   yourMoneyBack: "On vous doit",
   youStillOwe: "Vous devez encore",
   error: "Erreur",
-  errorSplits: "Impossible de récupérer les soldes !",
+  errorSplits: "Impossible de récupérer les soldes\u00A0!",
   alertNoSplits: "Rien à simplifier",
   XowesYtoZ1: "doit",
   XowesYtoZ2: "à",
@@ -2321,14 +2323,14 @@ const fr = {
     "Marquez le budget comme réglé lorsque tout le monde a été remboursé.",
   confirmSettle: "Régler",
   sureSettleSplits:
-    "Êtes-vous sûr de vouloir régler le budget ? Tout le monde a-t-il été remboursé ?",
+    "Êtes-vous sûr de vouloir régler le budget\u00A0? Tout le monde a-t-il été remboursé\u00A0?",
   becomePremium: "Devenir Nomade Premium",
-  premiumNomadInactive: "Vous n'êtes pas encore un nomade Premium !",
-  premiumStatusTitle: "Vous êtes un Nomade Premium !",
+  premiumNomadInactive: "Vous n'êtes pas encore un nomade Premium\u00A0!",
+  premiumStatusTitle: "Vous êtes un Nomade Premium\u00A0!",
   premiumStatusSubtitle:
     "Merci de soutenir Budget for Nomads — tous les avantages ci-dessous sont à vous.",
   premiumStatusPersonalNote:
-    "Salut ! Hannes ici. Merci d'être passé Premium — vous m'aidez à continuer à construire l'app que les nomades veulent vraiment. Profitez de tous les avantages ci-dessous. Bon voyage !",
+    "Salut\u00A0! Hannes ici. Merci d'être passé Premium — vous m'aidez à continuer à construire l'app que les nomades veulent vraiment. Profitez de tous les avantages ci-dessous. Bon voyage\u00A0!",
   premiumStatusPersonalSignature: "Hannes",
   premiumStatusFeaturesTitle: "Vos avantages premium",
   premiumStatusMemberSince: "Membre depuis",
@@ -2375,13 +2377,13 @@ const fr = {
   settingsInternetSpeedHint:
     "Affichée à côté de la date dans Dépenses et Vue d'ensemble",
   settingsTrafficLightHint:
-    "Orange : budget dépassé. Rouge : votre moyenne le dépasse aussi.",
+    "Orange\u00A0: budget dépassé. Rouge\u00A0: votre moyenne le dépasse aussi.",
   settingsHideSpecialHint:
     "Elles comptent toujours dans les répartitions et les soldes",
   settingsAnimateNumbers: "Animer les nombres",
   settingsSaveFailed:
     "Impossible d'enregistrer ce paramètre. Veuillez réessayer.",
-  settingsUpdatedAt: "Mis à jour : %{date}",
+  settingsUpdatedAt: "Mis à jour\u00A0: %{date}",
   settingsRateRefresh: "Obtenir le dernier taux",
   settingsRateRefreshPremium: "Obtenir le dernier taux avec Premium",
   settingsRateFailed:
@@ -2394,7 +2396,7 @@ const fr = {
   restoreNothing: "Aucun achat trouvé pour ce compte Apple.",
   restoreFailed:
     "L'App Store est injoignable. Vérifiez votre connexion et réessayez.",
-  deleteAccountTitle: "Supprimer votre compte ?",
+  deleteAccountTitle: "Supprimer votre compte\u00A0?",
   deleteAccountText:
     "Vous perdez définitivement l'accès à vos budgets. Les budgets partagés restent disponibles pour les autres nomades.",
   deleteAccountPremium:
@@ -2410,25 +2412,25 @@ const fr = {
   aboutMeRowHint: "Un petit bonjour de Hannes",
   aboutMeTitle: "À propos de moi",
   aboutMePhoto: "Photo de Hannes",
-  aboutMeGreeting: "Bonjour, moi c'est Hannes !",
+  aboutMeGreeting: "Bonjour, moi c'est Hannes\u00A0!",
   aboutMeWho:
     "Je suis développeur, je viens de Brême en Allemagne et je crée Budget for Nomads.",
   aboutMeWhy:
     "L'app est là pour que vous profitiez du voyage au lieu de faire des calculs à table. Vous notez ce que vous avez payé, et elle garde un œil sur le budget, les devises et qui doit combien à qui.",
   aboutMeLove:
     "J'adore développer, tout simplement. Peaufiner un minuscule détail jusqu'à ce qu'il soit enfin parfait, ça me rend heureux.",
-  aboutMeBye: "Ravi de vous compter parmi nous. Bon voyage !",
-  aboutMeTipTitle: "Vous m'offrez un café ?",
+  aboutMeBye: "Ravi de vous compter parmi nous. Bon voyage\u00A0!",
+  aboutMeTipTitle: "Vous m'offrez un café\u00A0?",
   aboutMeTipText:
     "Si l'app vous simplifie le voyage, vous pouvez me laisser un pourboire. C'est entièrement facultatif et cela ne débloque rien, mais ça me fait très plaisir.",
   aboutMeTipSmall: "Un café",
   aboutMeTipMedium: "Street food",
   aboutMeTipLarge: "Lit d'auberge",
-  aboutMeTipThanksTitle: "Un grand merci !",
+  aboutMeTipThanksTitle: "Un grand merci\u00A0!",
   aboutMeTipThanks:
     "Votre pourboire illumine ma journée. Je retourne au code avec un grand sourire.",
   aboutMeTipPending:
-    "Votre pourboire attend une autorisation. Merci d'avance !",
+    "Votre pourboire attend une autorisation. Merci d'avance\u00A0!",
   aboutMeTipFailed:
     "L'App Store n'a pas confirmé votre pourboire. Veuillez réessayer plus tard.",
   overBudgetButAverage:
@@ -2444,26 +2446,26 @@ const fr = {
     "Vos propres catégories et noms seront supprimés pour tous les membres de ce budget. Les dépenses restent.",
   categoryNameDuplicate: "Une catégorie avec ce nom existe déjà",
   categoryAddMissingName: "Entrez un nom de catégorie",
-  toastDeletedCategory: "%{name} : supprimé",
+  toastDeletedCategory: "%{name}\u00A0: supprimé",
   toastErrorSaveCategories: "Échec de l'enregistrement. Veuillez réessayer.",
   editCategoryA11y: "Modifier %{name}",
   infoHomeCurrencyTitle: "Devise du domicile",
   infoHomeCurrencyText:
     "Configurez ici votre devise du domicile (par exemple, la monnaie du pays où vous vivez habituellement)." +
     "\n\nLe pays ne sera pas enregistré et sert uniquement à retrouver votre devise." +
-    "\n\nCette devise s'affiche dans l'application ; toutes les autres devises utilisées pendant le voyage y sont converties.",
+    "\n\nCette devise s'affiche dans l'application\u00A0; toutes les autres devises utilisées pendant le voyage y sont converties.",
   infoDynamicBudgetTitle: "Budget quotidien dynamique",
   infoDynamicBudgetText:
-    "Chaque dépense modifie votre budget quotidien : ce qui reste du budget total est réparti sur les jours restants." +
+    "Chaque dépense modifie votre budget quotidien\u00A0: ce qui reste du budget total est réparti sur les jours restants." +
     "\n\nIl faut un budget total et une date de fin.",
   comingSoon: "Bientôt disponible...",
   comingSoonRangedDates:
     "Il n'est pas encore possible de modifier les dates des dépenses avec une plage de dates.",
   comingSoonDuplOrSplit:
     "Il n'est pas encore possible de modifier la répartition des dépenses avec une plage de dates.",
-  sorry: "Désolé !",
+  sorry: "Désolé\u00A0!",
   sorrySplitList:
-    "Je n'ai pas pu calculer une répartition valide. Veuillez vérifier vos données. \n\n Vous pouvez également appuyer sur le bouton de recalcul pour réinitialiser toutes les répartitions !",
+    "Je n'ai pas pu calculer une répartition valide. Veuillez vérifier vos données. \n\n Vous pouvez également appuyer sur le bouton de recalcul pour réinitialiser toutes les répartitions\u00A0!",
   errorShareTrip: "Erreur lors du partage du budget",
   errorShareTripText:
     "Veuillez redémarrer l'application ou réessayer ultérieurement.",
@@ -2471,7 +2473,7 @@ const fr = {
   toastLoginError1: "Erreur de connexion",
   toastLoginError2: "Veuillez vous reconnecter.",
   toastAccountError1: "Compte introuvable",
-  toastAccountError2: "Veuillez d'abord créer un nouveau compte !",
+  toastAccountError2: "Veuillez d'abord créer un nouveau compte\u00A0!",
   toastEmailError1: "Aucun e-mail trouvé",
   toastEmailError2: "Veuillez réessayer avec une méthode différente.",
   toastAppleError1: "Erreur de connexion Apple",
@@ -2493,32 +2495,32 @@ const fr = {
     "Il pourrait y avoir un problème avec le processus de connexion Apple. Veuillez réessayer avec une méthode différente.",
   toastAccDeleted: "Compte supprimé",
   toastErrorDeleteExp:
-    "Impossible de supprimer la dépense, veuillez réessayer !",
+    "Impossible de supprimer la dépense, veuillez réessayer\u00A0!",
   toastErrorRestoreExp:
-    "Impossible de restaurer la dépense, veuillez réessayer !",
+    "Impossible de restaurer la dépense, veuillez réessayer\u00A0!",
   toastErrorUpdateExp:
-    "Impossible de mettre à jour la dépense, veuillez réessayer !",
+    "Impossible de mettre à jour la dépense, veuillez réessayer\u00A0!",
   toastErrorStoreExp:
-    "Impossible d'enregistrer la dépense, veuillez réessayer !",
+    "Impossible d'enregistrer la dépense, veuillez réessayer\u00A0!",
   toastSyncChanges1: "Synchronisation des modifications hors ligne",
   toastSyncChanges2: "Veuillez laisser l'application ouverte...",
-  toastSyncFinished1: "En ligne à nouveau !",
+  toastSyncFinished1: "En ligne à nouveau\u00A0!",
   toastSyncFinished21: "Synchronisé",
-  toastSyncFinished22: "modifications hors ligne !",
-  toastSyncSuccessUpToDate: "Votre budget est à jour !",
+  toastSyncFinished22: "modifications hors ligne\u00A0!",
+  toastSyncSuccessUpToDate: "Votre budget est à jour\u00A0!",
   toastSyncSuccessWithCount: "Synchronisé avec succès",
   toastSyncSuccessExpenses: "dépenses",
   toastSyncFailed: "Échec de la synchronisation, veuillez réessayer plus tard",
   toastSyncSuccessTitle: "Synchronisation réussie",
   toastSyncFailedTitle: "Échec de la synchronisation",
-  toastSettleSuccessTitle: "Budget réglé !",
+  toastSettleSuccessTitle: "Budget réglé\u00A0!",
   toastSettleSuccessMessage:
     "Tout le monde a été remboursé pour ce budget.",
   toastSettleFailedTitle: "Échec du règlement",
   toastSettleFailedMessage:
     "Impossible de régler le budget. Veuillez réessayer.",
   // rate modal
-  rateModalTitle: "Vous appréciez Budget for Nomads ?",
+  rateModalTitle: "Vous appréciez Budget for Nomads\u00A0?",
   rateModalSubTitle: "Une note aide d'autres nomades à trouver l'application.",
   rateModalButton: "Évaluer maintenant",
   never: "Ne plus demander",
@@ -2534,11 +2536,11 @@ const fr = {
 
   bannerText1: "Gardez une meilleure vue d'ensemble",
   bannerText2:
-    "Avec Premium : vos propres catégories, budgets et dépenses illimités.",
+    "Avec Premium\u00A0: vos propres catégories, budgets et dépenses illimités.",
   templateExpenses: "Modèles de dépenses",
   templateExpensesHelpTitle: "Comment fonctionnent les modèles de dépenses",
   templateExpensesHelpText:
-    "Appuyez longuement sur le bouton + pour partir d'une dépense passée au lieu d'un formulaire vide.\n\nReprise : description, montant, catégorie, devise et pays, qui a payé et le partage. La date est toujours aujourd'hui—modifiez-la si vous avez besoin d'un autre jour.\n\nCela crée une nouvelle dépense, pas une modification de l'ancienne. Vérifiez et ajustez tout avant d'enregistrer.",
+    "Appuyez longuement sur le bouton + pour partir d'une dépense passée au lieu d'un formulaire vide.\n\nReprise\u00A0: description, montant, catégorie, devise et pays, qui a payé et le partage. La date est toujours aujourd'hui—modifiez-la si vous avez besoin d'un autre jour.\n\nCela crée une nouvelle dépense, pas une modification de l'ancienne. Vérifiez et ajustez tout avant d'enregistrer.",
   mostUsedExpenses: "Dépenses les plus utilisées",
   lastUsedExpenses: "Dernières dépenses utilisées",
   budgetPerTraveller: "Budget par nomade",
@@ -2556,8 +2558,8 @@ const fr = {
   alertSameCurrencyTrips:
     "Veuillez sélectionner des budgets avec la même devise domicile",
   alertDeleteContextNotImplemented: "suppression du contexte non implémentée",
-  deleteRangeTitle: "Supprimer la dépense sur plusieurs jours ?",
-  deleteRangeMessage: "« %{description} » couvre plusieurs jours.",
+  deleteRangeTitle: "Supprimer la dépense sur plusieurs jours\u00A0?",
+  deleteRangeMessage: "«\u00A0%{description}\u00A0» couvre plusieurs jours.",
   deleteRangeOneDay: "Supprimer ce jour uniquement",
   deleteRangeAllDays: "Supprimer tous les jours",
   unsavedChanges: "Modifications non sauvegardées",
@@ -2582,7 +2584,7 @@ const fr = {
     "Les autres nomades reçoivent un message avec un code d'invitation. Une fois dans ce budget, vous suivez les dépenses ensemble.",
   shareTripSend: "Envoyer l'invitation",
   placeholderSharedExpense: "Dépense partagée?",
-  placeholderSharedBetween: "Partagé entre ... ?",
+  placeholderSharedBetween: "Partagé entre ...\u00A0?",
   devOfflineQueue: "File d'attente hors ligne",
   loadingChangelog: "Chargement du journal des modifications",
   appChanges: "Modifications de l'application",
@@ -2644,14 +2646,14 @@ const fr = {
   expenseMarkedPaidDueToSettlement:
     "Cette dépense est marquée comme payée suite au règlement du budget",
   splitSummaryTitleSimplified: "Résumé des dépenses",
-  overviewOfOwedAmounts: "Aperçu des montants dus dans le budget :\n  ",
+  overviewOfOwedAmounts: "Aperçu des montants dus dans le budget\u00A0:\n  ",
   simplifiedSummaryOptimalTransactions:
-    "Résumé simplifié des transactions optimales dans le budget :  ",
-  yourMoneyBackWithColon: "Votre argent est de retour :  ",
-  youStillOweWithColon: "Vous devez toujours : ",
+    "Résumé simplifié des transactions optimales dans le budget\u00A0:  ",
+  yourMoneyBackWithColon: "Votre argent est de retour\u00A0:  ",
+  youStillOweWithColon: "Vous devez toujours\u00A0: ",
   somethingWentWrongSorry: "Désolé, une erreur s'est produite.",
   sureSettleSplitsFullMessage:
-    "Êtes-vous sûr de vouloir régler le budget ? Tout le monde a-t-il été remboursé ? Cela marquera TOUTES les dépenses comme remboursées, quelle que soit leur date.",
+    "Êtes-vous sûr de vouloir régler le budget\u00A0? Tout le monde a-t-il été remboursé\u00A0? Cela marquera TOUTES les dépenses comme remboursées, quelle que soit leur date.",
   tripSettledAllExpensesPaid:
     "Budget réglé — toutes les dépenses marquées comme remboursées",
   noOpenSplitsAllSettled:
@@ -2722,10 +2724,10 @@ const fr = {
   changelogEarlier: "Versions précédentes",
   changelogEmptyTitle: "Rien à afficher pour l'instant",
   changelogEmptyText: "Connectez-vous à Internet pour charger les changements de l'app.",
-  selectionMoveTitle: "Déplacer vers un autre budget ?",
-  selectionMoveText: "Dépenses sélectionnées : %{count}. Choisissez le budget de destination.",
-  selectionDeleteTitle: "Supprimer les dépenses sélectionnées ?",
-  selectionDeleteText: "Dépenses sélectionnées : %{count}. Elles sont supprimées pour tous les nomades de ce budget.",
+  selectionMoveTitle: "Déplacer vers un autre budget\u00A0?",
+  selectionMoveText: "Dépenses sélectionnées\u00A0: %{count}. Choisissez le budget de destination.",
+  selectionDeleteTitle: "Supprimer les dépenses sélectionnées\u00A0?",
+  selectionDeleteText: "Dépenses sélectionnées\u00A0: %{count}. Elles sont supprimées pour tous les nomades de ce budget.",
   finderResultCount: "%{count} résultats",
   finderResultOne: "1 résultat",
   finderNoResultsHint: "Essayez un autre mot ou une période plus large.",
@@ -2962,7 +2964,7 @@ const ru = {
   tripFormAddDates: "Добавить даты",
   tripFormUseTotal: "Взять %{amount} (дневной бюджет на %{days} дн.)",
   tripFormUseDaily: "Взять %{amount} в день (общий бюджет на %{days} дн.)",
-  tripFormDynamicLabel: "Подстраивать дневной бюджет под остаток",
+  tripFormDynamicLabel: "Подстраивать дневной бюджет под\u00A0остаток",
   tripFormDynamicNeedsDates:
     "Динамическому дневному бюджету нужна дата окончания. Добавьте даты.",
   tripNameLabel: "Название бюджета",
@@ -3020,9 +3022,9 @@ const ru = {
   createUserLoadText: "Создание пользователя...",
   noAccountText: "У вас нет аккаунта?",
   alreadyAccountText: "У вас уже есть аккаунт?",
-  createNewUser: "Создать нового пользователя",
-  loginInstead: "Войти вместо этого",
-  loginText: "Вход",
+  createNewUser: "Создать аккаунт",
+  loginInstead: "Войти",
+  loginText: "Войти",
   createAccountText: "Создать аккаунт",
   welcomeSigninText:
     "Добро пожаловать, войдите, чтобы продолжить использование Expense Tracker",

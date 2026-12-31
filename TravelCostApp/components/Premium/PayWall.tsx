@@ -408,7 +408,8 @@ const PaywallScreen = ({ navigation, route }) => {
             contentContainerStyle={[
               styles.content,
               {
-                gap: layout.space(4),
+                // Close together: the three plans should show above the button.
+                gap: layout.space(3),
                 paddingHorizontal: layout.space(3),
                 paddingBottom: layout.space(4),
               },

@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   row: {
     alignItems: "center",
     flexDirection: "row",
-    paddingVertical: 4,
+    paddingVertical: 3,
   },
   divider: {
     borderTopColor: Colors.line,

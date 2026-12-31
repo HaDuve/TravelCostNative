@@ -116,7 +116,6 @@ const styles = StyleSheet.create({
   },
   texts: {
     flex: 1,
-    gap: 2,
   },
   labelRow: {
     alignItems: "center",

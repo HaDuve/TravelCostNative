@@ -28,7 +28,6 @@ export function makeExpenseFormSnapshot(
     isSoloTraveller: false,
     userName: "Alice",
     lastCountry: "DE",
-    lastCurrency: "EUR",
     ...overrides,
   };
 }

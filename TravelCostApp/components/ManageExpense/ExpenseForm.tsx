@@ -813,7 +813,6 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       isSoloTraveller: IsSoloTraveller,
       userName: userCtx.userName,
       lastCountry: userCtx.lastCountry,
-      lastCurrency: userCtx.lastCurrency,
       ...overrides,
     }),
     [
@@ -840,7 +839,6 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       pickedCat,
       IsSoloTraveller,
       userCtx.lastCountry,
-      userCtx.lastCurrency,
       userCtx.userName,
     ]
   );

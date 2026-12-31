@@ -2,7 +2,7 @@ import React from "react";
 import Svg, { Path } from "react-native-svg";
 import PropTypes from "prop-types";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 
 const WIDTH = 414;
 const HEIGHT = 100;
@@ -23,7 +23,7 @@ const Signature = ({ height }: { height: number }) => (
     accessibilityRole="text"
     accessibilityLabel="Hannes"
   >
-    <Path d={NAME} fill={GlobalStyles.colors.primary800} />
+    <Path d={NAME} fill={Colors.brand} />
   </Svg>
 );
 

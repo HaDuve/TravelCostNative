@@ -1,11 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import {
-  Alert,
-  Dimensions,
-  Platform,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
+import { Alert, Platform, StyleSheet, TouchableOpacity } from "react-native";
 
 import { MemoizedExpenseItem } from "./ExpenseItem";
 import React, {
@@ -19,7 +13,8 @@ import { View } from "react-native";
 
 import Swipeable from "react-native-gesture-handler/Swipeable";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { GlobalStyles, ListLayoutAnimation } from "../../constants/styles";
+import { ListLayoutAnimation } from "../../constants/styles";
+import { Colors, Radius, scaled, Type } from "../../constants/theme";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { fetchTripName } from "../../util/http";
 import { TripContext } from "../../store/trip-context";
@@ -29,13 +24,11 @@ import ExpenseSwipeDeleteAction from "./ExpenseSwipeDeleteAction";
 import Animated, {
   Easing,
   FadeIn,
-  FadeInLeft,
-  FadeInRight,
+  FadeInDown,
   FadeInUp,
-  FadeOutLeft,
-  FadeOutRight,
   FadeOutUp,
 } from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
 
 import { i18n } from "../../i18n/i18n";
 import { moveExpensesToTrip } from "../../util/move-expenses";
@@ -54,13 +47,18 @@ import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import { Text } from "react-native-paper";
 import { formatExpenseWithCurrency } from "../../util/string";
-import { addShadowItemsToExpenses, isShadowExpense } from "./ExpenseListUtil";
+import { isShadowExpense } from "./ExpenseListUtil";
 import ExpenseListSectionHeader from "./ExpenseListSectionHeader";
+import RowCard from "../UI/RowCard";
+import IconChip from "../UI/IconChip";
+import { categoryColor } from "../../util/category-color";
+import { getCatSymbolMMKV } from "../../util/category";
 import { useLayoutProfile } from "../../store/layout-context";
 import { expenseListMetrics } from "../../styles/expense-list-row-layout-tokens";
 import {
   ExpenseListEntry,
   expenseListItemLayouts,
+  expenseRowPositions,
   formatExpenseTimeOfDay,
 } from "../../util/expense-list-sections";
 import { UserContext } from "../../store/user-context";
@@ -76,25 +74,28 @@ import {
 } from "../../confAppConstants";
 import { TripAsObject } from "../../screens/TripSummaryScreen";
 import { Pressable } from "react-native";
-import {
-  constantScale,
-  dynamicScale,
-  usesDesktopSizes,
-} from "../../util/scalingUtil";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { confirmDeleteExpense } from "../../util/confirm-delete-expense";
 
-/** Fits the 20pt side padding of a tablet row. */
-const SELECT_TOGGLE_SIZE = 18;
+/** Room under the last row, so it can scroll out from under the add button. */
+const FOOTER_SPACE = 112;
+const FOOTER_SPACE_DESKTOP = 48;
 
-// Displays a list of all expenses.
+/**
+ * The Expense list of the Active trip: groups of Expenses under day, time of
+ * day or month headers. A long press on a row, or `isSelecting`, starts the
+ * selection of several Expenses, with a bar of actions above the list.
+ */
 function ExpensesList({
   expenses,
   showSumForTravellerName,
   isFiltered,
   refreshControl,
   refreshing,
+  header = undefined,
+  isSelecting = undefined,
+  onSelectingChange = undefined,
 }) {
   // GLOBALS across all expenseItems
   let tripID = "";
@@ -119,23 +120,35 @@ function ExpensesList({
   const multipleTripsInHistory =
     userCtx.tripHistory && userCtx.tripHistory.length > 1;
 
-  const [selectable, setSelectable] = useState(false);
+  // The screen can own the selection mode, to start it from its header.
+  const [ownSelectable, setOwnSelectable] = useState(false);
+  const selectable = isSelecting ?? ownSelectable;
+  const setSelectable = useCallback(
+    (next: boolean) => {
+      setOwnSelectable(next);
+      onSelectingChange?.(next);
+    },
+    [onSelectingChange]
+  );
   const [selected, setSelected] = useState<string[]>([]);
-  // autoscroll to the first item after the header
   const flatListRef = useRef(null);
   // for scroll to top
   const [contentVerticalOffset, setContentVerticalOffset] = useState(0);
   const CONTENT_OFFSET_THRESHOLD = 300;
   const showScrollToTop = contentVerticalOffset > CONTENT_OFFSET_THRESHOLD;
+  // What stands above the first row (the budget card on Expenses).
+  const [headerHeight, setHeaderHeight] = useState(0);
 
-  if (expenses?.length < 6) addShadowItemsToExpenses(expenses);
-  // Long lists use cheap rows and have no multi-select toolbar.
-  const hasListHeader = expenses?.length < MAX_EXPENSES_RENDER;
+  // Long lists use cheap rows and cannot be selected.
+  const canSelect = expenses?.length < MAX_EXPENSES_RENDER;
 
   const layout = useLayoutProfile();
-  const isTabletLayout = layout.breakpoint !== "narrow";
   const metrics = useMemo(() => expenseListMetrics(layout), [layout]);
   const listEntries = useExpenseListEntries(expenses, periodName);
+  const rowPositions = useMemo(
+    () => expenseRowPositions(listEntries),
+    [listEntries]
+  );
   const listItemLayouts = useMemo(
     () =>
       expenseListItemLayouts(listEntries, {
@@ -144,6 +157,15 @@ function ExpensesList({
       }),
     [listEntries, metrics]
   );
+
+  // Leaving the selection mode from outside drops what was selected.
+  const wasSelectable = useRef(selectable);
+  useEffect(() => {
+    if (!selectable) setSelected((prev) => (prev.length ? [] : prev));
+    if (wasSelectable.current === selectable) return;
+    wasSelectable.current = selectable;
+    trackEvent(VexoEvents.MULTI_SELECT_MODE_TOGGLED, { enabled: selectable });
+  }, [selectable]);
 
   const forceCloseRow = useCallback(
     (index) => {
@@ -223,7 +245,7 @@ function ExpensesList({
       isOnline: boolean,
       selectable: boolean,
       selected: string[],
-      selectItem: (item: ExpenseData, id: object) => void,
+      selectItem: (id: string) => void,
       setSelectable: (selectable: boolean) => void,
       expensesLength: number,
       listItemData: { item: ExpenseListEntry; index: number }
@@ -239,16 +261,10 @@ function ExpensesList({
         );
       const underDayHeader = entry.underDayHeader;
       const itemData = { item: entry.expense, index: listItemData.index };
-      if (isShadowExpense(itemData.item))
-        return (
-          <View
-            style={{
-              height: isTabletLayout ? metrics.rowHeight : dynamicScale(56, true),
-              width: "100%",
-            }}
-          ></View>
-        );
+      // blank rows that older lists were padded with
+      if (isShadowExpense(itemData.item)) return null;
       const index = itemData.index;
+      const position = rowPositions[index];
       const navigateToExpense = async () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         navigation.navigate("ManageExpense", {
@@ -259,31 +275,25 @@ function ExpensesList({
         const cheapDateLine = underDayHeader
           ? formatExpenseTimeOfDay(itemData.item)
           : toShortFormat(itemData.item?.date);
-        // show cheap JSX
+        // a long list draws plain rows: no swipe, Nomads or flag
         return (
-          <View>
+          <RowCard position={position}>
             <TouchableOpacity
-              style={[
-                styles.fastExpenseContainer,
-                {
-                  height: metrics.rowHeight,
-                  paddingLeft: metrics.paddingLeft,
-                  paddingRight: isTabletLayout
-                    ? metrics.paddingRight
-                    : dynamicScale(12),
-                },
-              ]}
+              style={[styles.fastExpenseContainer, { height: metrics.rowHeight }]}
               onPress={() => navigateToExpense()}
             >
-              <View>
-                {/* {selectable && cheapSelectableJSX} */}
-                <Text style={styles.descriptionText}>
+              <IconChip
+                icon={getCatSymbolMMKV(itemData.item?.category)}
+                color={categoryColor(itemData.item?.category)}
+              />
+              <View style={styles.fastExpenseMain}>
+                <Text numberOfLines={1} style={styles.descriptionText}>
                   {itemData.item?.description}
                 </Text>
                 {/* no time line (Ranged expense day): the row centers the description */}
                 {!!cheapDateLine && (
                   <Text testID="expense-item-date" style={styles.secondaryText}>
-                    {cheapDateLine}{" "}
+                    {cheapDateLine}
                   </Text>
                 )}
               </View>
@@ -294,53 +304,27 @@ function ExpensesList({
                 )}
               </Text>
             </TouchableOpacity>
-          </View>
+          </RowCard>
         );
       }
-      const selectableJSX = (
-        <Animated.View
-          entering={FadeInLeft}
-          exiting={FadeOutLeft}
-          style={[
-            styles.selectToggle,
-            isTabletLayout && [
-              styles.selectToggleTablet,
-              { height: metrics.rowHeight },
-            ],
-          ]}
-        >
-          <IconButton
-            icon={
-              selected.includes(itemData.item.id)
-                ? "checkmark-circle"
-                : "ellipse-outline"
-            }
-            color={
-              selected.includes(itemData.item.id)
-                ? GlobalStyles.colors.textColor
-                : GlobalStyles.colors.gray700
-            }
-            size={isTabletLayout ? SELECT_TOGGLE_SIZE : constantScale(16, 0.5)}
-            onPress={selectItem.bind(this, itemData.item.id)}
-            buttonStyle={
-              isTabletLayout
-                ? styles.selectToggleTabletButton
-                : { padding: dynamicScale(48, false, 0.5) }
-            }
-          ></IconButton>
-        </Animated.View>
+      const expenseRow = (
+        <MemoizedExpenseItem
+          showSumForTravellerName={travellerName}
+          filtered={filtered}
+          setSelectable={setSelectable}
+          selectItem={selectItem}
+          isSelecting={selectable}
+          isSelected={selectable && selected.includes(itemData.item.id)}
+          underDayHeader={underDayHeader}
+          {...itemData.item}
+        />
       );
       if (Platform.OS === "android")
         return (
-          <View
-            style={{
-              height: metrics.rowHeight,
-              width: "100%",
-              backgroundColor: GlobalStyles.colors.backgroundColor,
-            }}
-          >
+          <RowCard position={position}>
             <GestureHandlerRootView>
               <Swipeable
+                enabled={!selectable}
                 renderLeftActions={(progress, dragX) =>
                   renderRightActions(
                     progress,
@@ -352,23 +336,16 @@ function ExpensesList({
                 ref={(ref) => (row[index] = ref)}
                 overshootFriction={8}
               >
-                {selectable && selectableJSX}
-                <MemoizedExpenseItem
-                  showSumForTravellerName={travellerName}
-                  filtered={filtered}
-                  setSelectable={setSelectable}
-                  selectItem={selectItem}
-                  underDayHeader={underDayHeader}
-                  {...itemData.item}
-                />
+                {expenseRow}
               </Swipeable>
             </GestureHandlerRootView>
-          </View>
+          </RowCard>
         );
       //else platform ios
       return (
-        <View style={{ height: metrics.rowHeight, width: "100%" }}>
+        <RowCard position={position}>
           <Swipeable
+            enabled={!selectable}
             renderRightActions={(progress, dragX) =>
               renderRightActions(
                 progress,
@@ -382,38 +359,30 @@ function ExpensesList({
             disableLeftSwipe={true}
             overshootFriction={8}
           >
-            {selectable && selectableJSX}
-            <MemoizedExpenseItem
-              showSumForTravellerName={travellerName}
-              filtered={filtered}
-              setSelectable={setSelectable}
-              selectItem={selectItem}
-              underDayHeader={underDayHeader}
-              {...itemData.item}
-            />
+            {expenseRow}
           </Swipeable>
-        </View>
+        </RowCard>
       );
     },
-    [closeRow, travellerName, filtered, renderRightActions, onClick, row, tripCurrency, metrics]
+    [
+      closeRow,
+      travellerName,
+      filtered,
+      renderRightActions,
+      onClick,
+      row,
+      tripCurrency,
+      metrics,
+      rowPositions,
+    ]
   );
 
-  // The list header (multi-select toolbar) is one row tall, sits above the first
-  // row and is scrolled out of view at rest. Scroll by content offset rather than row
-  // index, because day headers make row offsets differ from index * height.
-  const firstRowScrollOffset = hasListHeader
-    ? metrics.rowOffset
-    : 0;
-  const initialContentOffset = useMemo(
-    () => ({ x: 0, y: firstRowScrollOffset }),
-    [firstRowScrollOffset]
-  );
   const scrollToOffset = useCallback((offset: number, animated = true) => {
     flatListRef.current?.scrollToOffset({ offset, animated });
   }, []);
   const scrollToFirstRow = useCallback(() => {
-    scrollToOffset(firstRowScrollOffset);
-  }, [scrollToOffset, firstRowScrollOffset, expenses?.length]);
+    scrollToOffset(0);
+  }, [scrollToOffset, expenses?.length]);
   const scrollToTopHandler = scrollToFirstRow;
 
   useEffect(() => {
@@ -581,8 +550,8 @@ function ExpensesList({
     });
     // TODO: fix this for android, we cant seem to have multiple buttons in alert
     Alert.alert(
-      `Move selected expenses to another trip?`,
-      `This will move them to another trip!`,
+      i18n.t("selectionMoveTitle"),
+      i18n.t("selectionMoveText", { count: selected.length }),
       [
         // add all the triplistbuttons
         ...buttonTripList,
@@ -594,17 +563,12 @@ function ExpensesList({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (selected?.length === 0) return;
     Alert.alert(
-      `Delete selected expenses?`,
-      `This will delete ${selected.length} selected entries!`,
+      i18n.t("selectionDeleteTitle"),
+      i18n.t("selectionDeleteText", { count: selected.length }),
       [
-        //i18n.t("deleteAllExpenses"), i18n.t("deleteAllExpensesExt")
-        // The "No" button
-        // Does nothing but dismiss the dialog when tapped
         {
           text: i18n.t("cancel"),
-          onPress: () => {
-            return;
-          },
+          style: "cancel",
         },
         // The "Yes" button
         {
@@ -645,201 +609,143 @@ function ExpensesList({
     );
   }, [expenses?.length, isOnline, selected?.length, tripID, splitHistory]);
 
-  const selectPressHandler = useCallback(() => {
+  const leaveSelection = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     requestAnimationFrame(() => {
-      if (selectable) {
-        setSelectable(false);
-        setSelected([]);
-        scrollToFirstRow();
-        trackEvent(VexoEvents.MULTI_SELECT_MODE_TOGGLED, {
-          enabled: false,
-        });
-      } else {
-        setSelectable(true);
-        scrollToOffset(0);
-        trackEvent(VexoEvents.MULTI_SELECT_MODE_TOGGLED, {
-          enabled: true,
-        });
-      }
+      setSelectable(false);
+      setSelected([]);
     });
-  }, [scrollToFirstRow, scrollToOffset, selectable]);
+  }, [setSelectable]);
 
-  const listHeaderJSX = useMemo(() => {
-    return (
-      hasListHeader && (
-        <View
-          style={{
-            paddingRight: metrics.toolbarPaddingRight,
-            marginTop: metrics.toolbarMarginTop,
-            alignItems: "center",
-            justifyContent: "flex-end",
-            flexDirection: "row",
-            height: metrics.rowOffset,
-          }}
-        >
-          {/* hide until production ready */}
-          {selectable && DEVELOPER_MODE && (
-            <Animated.View
-              style={styles.headerIconContainer}
-              entering={FadeInRight}
-              exiting={FadeOutRight}
-            >
-              <IconButton
-                icon={"document-outline"}
-                size={constantScale(24, 0.5)}
-                color={
-                  selected?.length > 0
-                    ? GlobalStyles.colors.gray700
-                    : GlobalStyles.colors.gray600
-                }
-                onPress={handleEditMultipleExpenses}
-              ></IconButton>
-            </Animated.View>
-          )}
-          {selectable && (
-            <Animated.View
-              style={styles.headerIconContainer}
-              entering={FadeInRight}
-              exiting={FadeOutRight}
-            >
-              <IconButton
-                icon={"trash-outline"}
-                size={constantScale(24, 0.5)}
-                color={
-                  selected?.length > 0
-                    ? GlobalStyles.colors.gray700
-                    : GlobalStyles.colors.gray600
-                }
-                onPress={deleteSelected}
-              ></IconButton>
-            </Animated.View>
-          )}
-          {selectable && !isFiltered && (
-            <Animated.View
-              style={styles.headerIconContainer}
-              entering={FadeInRight}
-              exiting={FadeOutRight}
-            >
-              <IconButton
-                icon={"pie-chart-outline"}
-                size={constantScale(24, 0.5)}
-                color={
-                  selected?.length > 0
-                    ? GlobalStyles.colors.gray700
-                    : GlobalStyles.colors.gray600
-                }
-                onPress={finderWithExpenses}
-              ></IconButton>
-            </Animated.View>
-          )}
-          {selectable && multipleTripsInHistory && (
-            <Animated.View
-              style={styles.headerIconContainer}
-              entering={FadeInRight}
-              exiting={FadeOutRight}
-            >
-              <IconButton
-                icon={"arrow-undo-outline"}
-                size={constantScale(24, 0.5)}
-                color={
-                  selected?.length > 0
-                    ? GlobalStyles.colors.gray700
-                    : GlobalStyles.colors.gray600
-                }
-                onPress={moveSelectedToTrip}
-              ></IconButton>
-            </Animated.View>
-          )}
-          {selectable && (
-            <Animated.View
-              style={styles.headerIconContainer}
-              entering={FadeInRight}
-              exiting={FadeOutRight}
-            >
-              <IconButton
-                icon={
-                  selected?.length ===
-                  expenses.filter((item) => !isShadowExpense(item)).length
-                    ? "close-outline"
-                    : "checkmark-done-outline"
-                }
-                size={constantScale(24, 0.5)}
-                color={GlobalStyles.colors.gray700}
-                onPress={selectAll}
-              ></IconButton>
-            </Animated.View>
-          )}
+  const selectableCount = useMemo(
+    () => expenses.filter((item) => !isShadowExpense(item)).length,
+    [expenses, expenses?.length]
+  );
+  const allSelected = selected.length > 0 && selected.length === selectableCount;
+  const actionColor = selected.length > 0 ? Colors.ink : Colors.ink4;
 
-          <IconButton
-            icon={"ellipsis-horizontal-circle-outline"}
-            size={constantScale(24, 0.5)}
-            color={GlobalStyles.colors.gray700}
-            onPress={selectPressHandler}
-          ></IconButton>
-        </View>
-      )
-    );
-  }, [
-    selectable,
-    selected?.length,
-    deleteSelected,
-    moveSelectedToTrip,
-    finderWithExpenses,
-    selectAll,
-    selectPressHandler,
-    isFiltered,
-    hasListHeader,
-    metrics,
-  ]);
+  const selectionBarJSX = selectable && canSelect && (
+    <Animated.View
+      testID="expense-selection-bar"
+      entering={FadeInDown.duration(160)}
+      style={[
+        styles.selectionBar,
+        {
+          minHeight: metrics.selectionBarHeight,
+          marginHorizontal: metrics.paddingLeft,
+        },
+      ]}
+    >
+      <IconButton
+        icon="close"
+        accessibilityLabel={i18n.t("done")}
+        size={scaled(22)}
+        color={Colors.ink}
+        onPress={leaveSelection}
+      />
+      <Text
+        testID="expense-selection-count"
+        numberOfLines={1}
+        style={styles.selectionCount}
+      >
+        {i18n.t("selectedCount", { count: selected.length })}
+      </Text>
+      {/* hide until production ready */}
+      {DEVELOPER_MODE && (
+        <IconButton
+          icon="document-outline"
+          size={scaled(22)}
+          color={actionColor}
+          onPress={handleEditMultipleExpenses}
+        />
+      )}
+      <IconButton
+        icon={allSelected ? "checkmark-done-circle" : "checkmark-done-outline"}
+        accessibilityLabel={i18n.t(allSelected ? "deselectAll" : "selectAll")}
+        size={scaled(22)}
+        color={allSelected ? Colors.brand : Colors.ink}
+        onPress={selectAll}
+      />
+      {!isFiltered && (
+        <IconButton
+          icon="pie-chart-outline"
+          accessibilityLabel={i18n.t("showCharts")}
+          size={scaled(22)}
+          color={actionColor}
+          onPress={finderWithExpenses}
+        />
+      )}
+      {multipleTripsInHistory && (
+        <IconButton
+          icon="arrow-undo-outline"
+          accessibilityLabel={i18n.t("moveToBudget")}
+          size={scaled(22)}
+          color={actionColor}
+          onPress={moveSelectedToTrip}
+        />
+      )}
+      <IconButton
+        icon="trash-outline"
+        accessibilityLabel={i18n.t("delete")}
+        size={scaled(22)}
+        color={selected.length > 0 ? Colors.negativeText : Colors.ink4}
+        onPress={deleteSelected}
+      />
+    </Animated.View>
+  );
 
-  // Runs on below the add button; the footer keeps the last row reachable.
-  const listHeight = usesDesktopSizes()
-    ? Dimensions.get("window").height
-    : dynamicScale(550, true);
+  const listHeaderJSX = header ? (
+    <View
+      testID="expense-list-header"
+      onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
+    >
+      {header}
+    </View>
+  ) : null;
 
   return (
     <Animated.View
       entering={FadeIn.delay(isFiltered ? 0 : EXPENSES_LOAD_TIMEOUT).duration(
         isFiltered ? 0 : 400
       )}
-      style={{
-        paddingLeft: 0,
-        backgroundColor: GlobalStyles.colors.backgroundColor,
-        ...(layout.isDesktop ? { flex: 1 } : { height: listHeight }),
-      }}
+      style={styles.container}
     >
+      {selectionBarJSX}
       <Animated.FlatList
         scrollEnabled={true}
         onScroll={(event) => {
           setContentVerticalOffset(event.nativeEvent.contentOffset.y);
         }}
+        scrollEventThrottle={32}
         refreshControl={refreshControl}
         refreshing={refreshing}
         data={listEntries}
         ref={flatListRef}
         layout={ListLayoutAnimation}
+        showsVerticalScrollIndicator={false}
         renderItem={renderExpenseItem.bind(
           this,
           isOnline,
-          selectable,
+          selectable && canSelect,
           selected,
           selectItem,
-          setSelectable,
+          canSelect ? setSelectable : undefined,
           expenses?.length
         )}
         ListFooterComponent={
           <View
-            style={{ height: layout.isDesktop ? 48 : dynamicScale(300, true) }}
+            style={{
+              height: layout.isDesktop ? FOOTER_SPACE_DESKTOP : FOOTER_SPACE,
+            }}
           ></View>
         }
         ListHeaderComponent={listHeaderJSX}
         keyExtractor={(entry: ExpenseListEntry) => entry.key}
         getItemLayout={(data, index) => ({
-          ...listItemLayouts[index],
+          length: listItemLayouts[index]?.length ?? 0,
+          offset: (listItemLayouts[index]?.offset ?? 0) + headerHeight,
           index,
         })}
-        contentOffset={initialContentOffset}
         windowSize={8}
       />
       {showScrollToTop && (
@@ -849,14 +755,17 @@ function ExpensesList({
           style={[styles.scrollToTopButton, shadowRegressionStyles.scrollToTopFab]}
         >
           <Pressable
-            style={({ pressed }) => [pressed && GlobalStyles.pressedWithShadow]}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.scrollToTopPressable,
+              pressed && styles.scrollToTopPressed,
+            ]}
             onPress={() => {
               scrollToTopHandler();
             }}
           >
-            <Text style={styles.scrollToTopText}>
-              ⬆️ {i18n.t("scrollToTop")}
-            </Text>
+            <Ionicons name="arrow-up" size={scaled(14)} color={Colors.brand} />
+            <Text style={styles.scrollToTopText}>{i18n.t("scrollToTop")}</Text>
           </Pressable>
         </Animated.View>
       )}
@@ -882,73 +791,76 @@ ExpensesList.propTypes = {
   refreshing: PropTypes.bool,
   showSumForTravellerName: PropTypes.string,
   isFiltered: PropTypes.bool,
+  /** Scrolls with the list, above the first group. */
+  header: PropTypes.node,
+  /** Set both to let the screen own the selection mode. */
+  isSelecting: PropTypes.bool,
+  onSelectingChange: PropTypes.func,
 };
 
 const styles = StyleSheet.create({
-  selectToggle: {
-    flex: 0,
-    position: "absolute",
-    top: -36,
-    left: -46,
-    zIndex: 1,
+  container: {
+    flex: 1,
+    backgroundColor: Colors.canvas,
   },
-  // sits in the row's left padding, centered on the row
-  selectToggleTablet: {
-    top: 0,
-    left: 0,
-    justifyContent: "center",
+  selectionBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    marginBottom: 8,
+    paddingHorizontal: 6,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.lineStrong,
   },
-  selectToggleTabletButton: {
-    paddingLeft: 0,
-    paddingRight: 28,
-    paddingVertical: 14,
+  selectionCount: {
+    ...Type.subheadStrong,
+    flex: 1,
+    marginLeft: 2,
   },
   scrollToTopButton: {
-    flex: 1,
     position: "absolute",
-    top: dynamicScale(10, true),
+    top: 8,
     alignSelf: "center",
-    paddingHorizontal: dynamicScale(8, false, 0.5),
-    paddingVertical: dynamicScale(4, false, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: 50,
-    borderColor: GlobalStyles.colors.primaryGrayed,
-    borderWidth: 1,
+    borderRadius: Radius.pill,
+  },
+  scrollToTopPressable: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: Radius.pill,
+  },
+  scrollToTopPressed: {
+    opacity: 0.6,
   },
   scrollToTopText: {
-    color: GlobalStyles.colors.primary700,
-    fontSize: dynamicScale(14, false, 0.5),
-    fontWeight: "bold",
-  },
-  headerIconContainer: {
-    marginRight: constantScale(24, 0.5),
+    ...Type.footnoteStrong,
+    color: Colors.brand,
   },
   fastExpenseContainer: {
-    width: "100%",
     flexDirection: "row",
-    alignContent: "center",
-    justifyContent: "space-between",
     alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 14,
+    backgroundColor: Colors.surface,
+  },
+  fastExpenseMain: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
   },
   fastExpenseText: {
-    color: GlobalStyles.colors.textColor,
-    fontSize: dynamicScale(14, false, 0.5),
-    fontWeight: "300",
-    paddingHorizontal: dynamicScale(10),
+    ...Type.calloutStrong,
+    ...Type.numeric,
   },
   descriptionText: {
-    // flex: 1,
-    // width: "110%",
-    fontStyle: "italic",
-    fontWeight: "300",
-    fontSize: dynamicScale(15, false, 0.5),
-    zIndex: 2,
-    flexWrap: "wrap",
-    flexDirection: "row",
+    ...Type.calloutStrong,
   },
   secondaryText: {
-    color: GlobalStyles.colors.gray700,
-    fontSize: dynamicScale(13, false, 0.5),
-    zIndex: 1,
+    ...Type.footnote,
+    color: Colors.ink2,
   },
 });

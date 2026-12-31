@@ -17,9 +17,15 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import PropTypes from "prop-types";
 import * as Haptics from "expo-haptics";
-import * as Progress from "react-native-progress";
 
-import { GlobalStyles } from "../../constants/styles";
+import {
+  cardStyle,
+  Colors,
+  Pressed,
+  Radius,
+  scaled,
+  Type,
+} from "../../constants/theme";
 import { useRefreshOnReturn } from "../../hooks/useRefreshOnReturn";
 import { i18n } from "../../i18n/i18n";
 import { ExpensesContext } from "../../store/expenses-context";
@@ -31,7 +37,6 @@ import {
 import { NetworkContext } from "../../store/network-context";
 import { SettingsContext } from "../../store/settings-context";
 import { TripContext } from "../../store/trip-context";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import {
   hasDailyBudget,
   hasTotalBudget,
@@ -41,11 +46,7 @@ import safeLogError from "../../util/error";
 import { getAllExpensesData } from "../../util/expense";
 import { fetchTripName, getTravellers } from "../../util/http";
 import { normalizeTravellers } from "../../util/normalize-travellers";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
-import {
-  formatExpenseWithCurrency,
-  truncateString,
-} from "../../util/string";
+import { formatExpenseWithCurrency } from "../../util/string";
 import type { Traveller } from "../../util/traveler";
 import { getTripData } from "../../util/trip";
 import {
@@ -55,6 +56,8 @@ import {
 } from "../../util/trip-card";
 import { VexoEvents } from "../../util/vexo-constants";
 import { trackEvent } from "../../util/vexo-tracking";
+import MeterBar from "../charts/MeterBar";
+import Avatar from "../UI/Avatar";
 import { FittingCurrencyAmountPair } from "../UI/FittingCurrencyAmount";
 
 type TripHistoryItemProps = {
@@ -186,15 +189,11 @@ function TripHistoryItem({
         if (event.nativeEvent.actionName === "switch") onSwitch?.(tripid);
       }}
       onPress={pressHandler}
-      style={({ pressed }) => pressed && GlobalStyles.pressedTripListItem}
+      style={({ pressed }) => pressed && Pressed.scale}
     >
       <View
         testID={`trip-history-card-${tripid}`}
-        style={[
-          styles.card,
-          shadowRegressionStyles.tripHistoryCard,
-          isActive && styles.activeCard,
-        ]}
+        style={[styles.card, isActive && styles.activeCard]}
       >
         {card ? (
           <>
@@ -214,7 +213,7 @@ function TripHistoryItem({
               {canSwitch && switchingTripId === tripid ? (
                 <ActivityIndicator
                   testID={`trip-switching-${tripid}`}
-                  color={GlobalStyles.colors.primary700}
+                  color={Colors.brand2}
                   style={styles.switching}
                 />
               ) : null}
@@ -231,10 +230,12 @@ function TripHistoryItem({
                   }}
                   style={({ pressed }) => [
                     styles.switchButton,
-                    pressed && GlobalStyles.pressed,
+                    pressed && Pressed.dim,
                   ]}
                 >
-                  <Text style={styles.pillText}>{i18n.t("switchBudget")}</Text>
+                  <Text style={styles.switchText}>
+                    {i18n.t("switchBudget")}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -260,7 +261,7 @@ function TripHistoryItem({
         ) : (
           <View style={styles.statusRow}>
             {showsFailure ? null : (
-              <ActivityIndicator color={GlobalStyles.colors.primary700} />
+              <ActivityIndicator color={Colors.brand2} />
             )}
             <Text
               style={styles.status}
@@ -279,10 +280,7 @@ function TripHistoryItem({
 function TripCardAmounts({ card }: { card: TripCard }) {
   const { tripCurrency, sumOfExpenses, progress } = card;
   const isOverBudget = progress > 1;
-  const amountStyle = [
-    styles.amount,
-    isOverBudget && { color: GlobalStyles.colors.errorGrayed },
-  ];
+  const amountStyle = [styles.amount, isOverBudget && styles.amountOver];
 
   if (isBudgetFree(card)) {
     return (
@@ -292,7 +290,7 @@ function TripCardAmounts({ card }: { card: TripCard }) {
     );
   }
   return (
-    <>
+    <View style={styles.amounts}>
       <View style={styles.amountRow}>
         <FittingCurrencyAmountPair
           spent={sumOfExpenses}
@@ -312,20 +310,14 @@ function TripCardAmounts({ card }: { card: TripCard }) {
           </Text>
         ) : null}
       </View>
-      <Progress.Bar
-        color={
-          isOverBudget
-            ? GlobalStyles.colors.errorGrayed
-            : GlobalStyles.colors.primary500
-        }
-        unfilledColor={GlobalStyles.colors.gray600}
-        borderWidth={0}
-        borderRadius={dynamicScale(8, false, 0.5)}
-        progress={Math.min(progress, 1)}
-        height={constantScale(12, 0.5)}
-        width={null}
-      />
-    </>
+      <View style={styles.meter}>
+        <MeterBar
+          testID="trip-card-meter"
+          color={isOverBudget ? Colors.negative : Colors.brand2}
+          progress={progress}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -334,13 +326,11 @@ function TravellerChip({ traveller }: { traveller: Traveller }) {
   return (
     <View
       testID={`trip-traveller-${traveller.uid || traveller.userName}`}
-      style={[shadowRegressionStyles.tripTravellerChip, styles.travellerCard]}
+      style={styles.travellerChip}
     >
-      <View style={shadowRegressionStyles.tripTravellerAvatar}>
-        <Text style={styles.avatarText}>{traveller.userName.charAt(0)}</Text>
-      </View>
-      <Text style={styles.travellerNameText} numberOfLines={1}>
-        {truncateString(traveller.userName, 10)}
+      <Avatar name={traveller.userName} size={20} />
+      <Text style={styles.travellerName} numberOfLines={1}>
+        {traveller.userName}
       </Text>
     </View>
   );
@@ -357,57 +347,63 @@ TripHistoryItem.propTypes = {
 
 const styles = StyleSheet.create({
   card: {
-    padding: dynamicScale(14),
-    marginVertical: dynamicScale(8, true),
-    gap: dynamicScale(8, true),
-    borderRadius: dynamicScale(12, false, 0.5),
+    ...cardStyle,
+    padding: 16,
+    marginVertical: 6,
+    gap: 12,
+    // room for the frame of the Active trip, so cards keep their size
     borderWidth: 2,
     borderColor: "transparent",
   },
   activeCard: {
-    borderColor: GlobalStyles.colors.primary400,
+    borderColor: Colors.brand2,
   },
   titleRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: dynamicScale(12),
+    gap: 12,
   },
   name: {
+    ...Type.headline,
     flex: 1,
-    fontSize: dynamicScale(17, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.textColor,
   },
   activePill: {
-    backgroundColor: GlobalStyles.colors.primary50,
-    paddingHorizontal: dynamicScale(10),
-    paddingVertical: dynamicScale(4, true),
-    borderRadius: 99,
-  },
-  switchButton: {
-    paddingHorizontal: dynamicScale(12),
-    paddingVertical: dynamicScale(4, true),
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.primary700,
+    backgroundColor: Colors.tint,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: Radius.pill,
   },
   pillText: {
-    fontSize: dynamicScale(13, false, 0.5),
-    color: GlobalStyles.colors.primary700,
-    fontWeight: "600",
+    ...Type.footnoteStrong,
+    color: Colors.brand,
+  },
+  switchButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Colors.lineStrong,
+  },
+  switchText: {
+    ...Type.footnoteStrong,
+    color: Colors.brand,
   },
   switching: {
-    paddingHorizontal: dynamicScale(12),
+    paddingHorizontal: 12,
   },
   implicitSubtitle: {
-    fontSize: dynamicScale(13, false, 0.5),
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    color: Colors.ink2,
+    marginTop: -8,
+  },
+  amounts: {
+    gap: 8,
   },
   amountRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: dynamicScale(12),
+    alignItems: "baseline",
+    gap: 12,
   },
   amountPair: {
     flex: 1,
@@ -417,46 +413,53 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   amount: {
-    fontSize: dynamicScale(15, false, 0.5),
-    color: GlobalStyles.colors.primary700,
-    fontWeight: "bold",
+    ...Type.subheadStrong,
+    ...Type.numeric,
+  },
+  amountOver: {
+    color: Colors.negativeText,
   },
   daily: {
-    fontSize: dynamicScale(13, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+    ...Type.footnote,
+    ...Type.numeric,
+    color: Colors.ink2,
+  },
+  meter: {
+    // MeterBar fills its row
+    flexDirection: "row",
   },
   travellers: {
     flexDirection: "row",
     flexWrap: "wrap",
     width: "100%",
-    gap: dynamicScale(8),
+    gap: 6,
   },
-  travellerCard: {
+  travellerChip: {
     flexDirection: "row",
     alignItems: "center",
-    padding: dynamicScale(6, false, 0.5),
-    borderRadius: dynamicScale(16, false, 0.5),
+    gap: 6,
+    paddingVertical: 3,
+    paddingLeft: 3,
+    paddingRight: 10,
+    borderRadius: Radius.pill,
     maxWidth: "100%",
+    backgroundColor: Colors.canvas,
   },
-  avatarText: {
-    fontSize: dynamicScale(14, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.primary700,
-  },
-  travellerNameText: {
-    fontSize: dynamicScale(14, false, 0.5),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
+  travellerName: {
+    ...Type.footnote,
+    color: Colors.ink2,
+    flexShrink: 1,
+    maxWidth: scaled(140),
   },
   statusRow: {
     minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: dynamicScale(12),
+    gap: 12,
   },
   status: {
+    ...Type.subhead,
     flex: 1,
-    fontSize: dynamicScale(15, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+    color: Colors.ink2,
   },
 });

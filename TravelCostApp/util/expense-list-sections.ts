@@ -341,3 +341,27 @@ export function expenseListItemLayouts(
     return layout;
   });
 }
+
+/** Where an Expense row stands in its group, which is drawn as one card. */
+export type ExpenseRowPosition = "only" | "first" | "middle" | "last";
+
+/**
+ * Position of every row within its group: a group starts under a header (or at
+ * the top of the list) and ends before the next header. Headers get
+ * `undefined`.
+ */
+export function expenseRowPositions(
+  entries: ExpenseListEntry[],
+): (ExpenseRowPosition | undefined)[] {
+  return entries.map((entry, index) => {
+    if (entry.kind === "header") return undefined;
+    const previous = entries[index - 1];
+    const next = entries[index + 1];
+    const starts = !previous || previous.kind === "header";
+    const ends = !next || next.kind === "header";
+    if (starts && ends) return "only";
+    if (starts) return "first";
+    if (ends) return "last";
+    return "middle";
+  });
+}

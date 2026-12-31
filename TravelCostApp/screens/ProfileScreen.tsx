@@ -16,12 +16,12 @@ import {
   View,
 } from "react-native";
 import uniqBy from "lodash.uniqby";
-import ProfileIdentity from "../components/ManageProfile/ProfileIdentity";
 import ProfileToolbar from "../components/ManageProfile/ProfileToolbar";
 import MyBudgetsHubActions from "../components/ProfileOutput/MyBudgetsHubActions";
 import TripListRow from "../components/ProfileOutput/TripListRow";
 import FeedbackForm from "../components/FeedbackForm/FeedbackForm";
-import { GlobalStyles } from "../constants/styles";
+import TabScreenHeader from "../components/layout/TabScreenHeader";
+import { Colors, Type } from "../constants/theme";
 import { TripContext } from "../store/trip-context";
 import { UserContext } from "../store/user-context";
 
@@ -43,7 +43,6 @@ import Purchases from "react-native-purchases";
 import { setAttributesAsync } from "../components/Premium/PremiumConstants";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../store/mmkv";
 import { NetworkContext } from "../store/network-context";
-import { dynamicScale } from "../util/scalingUtil";
 import { useLayoutProfile } from "../store/layout-context";
 import GetLocalPriceButton from "../components/Settings/GetLocalPriceButton";
 import ActionRow from "../components/UI/ActionRow";
@@ -52,7 +51,6 @@ import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 import { useTripListLeave } from "../components/ProfileOutput/use-trip-list-leave";
 import { useSwitchTrip } from "../components/ProfileOutput/use-switch-trip";
-import { ProfileToolbarTokens } from "../styles/profile-toolbar-tokens";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -98,7 +96,7 @@ async function registerForPushNotificationsAsync() {
       name: "default",
       importance: Notifications.AndroidImportance.DEFAULT,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: GlobalStyles.colors.primary100,
+      lightColor: Colors.tint2,
     });
   }
 
@@ -116,8 +114,6 @@ async function storeToken() {
   }
 }
 
-const TOOLBAR_CHROME_HEIGHT = ProfileToolbarTokens.chromeHeight;
-
 const ProfileScreen = ({ navigation }) => {
   const userCtx = useContext(UserContext);
   const tripCtx = useContext(TripContext);
@@ -130,8 +126,6 @@ const ProfileScreen = ({ navigation }) => {
   const [tripHistory, setTripHistory] = useState([]);
   const [isFetchingLogout, setIsFetchingLogout] = useState(false);
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
-
-  const scrollTopInset = TOOLBAR_CHROME_HEIGHT;
 
   const { canLeave, closeRow, onLeavePress, setRowRef } =
     useTripListLeave(tripHistory);
@@ -236,23 +230,29 @@ const ProfileScreen = ({ navigation }) => {
     fetchHistory();
   }, [userCtx]);
 
+  const gutter = layout.space(3);
+
   const listHeader = (
     <View testID="profile-scroll-header">
-      <ProfileIdentity />
       <MyBudgetsHubActions
         onAddAnother={() =>
           navigation.navigate("ManageTrip", { mode: "addAnother" })
         }
         onJoin={() => navigation.navigate("Join")}
       />
-      <Text style={styles.tripListTitle} accessibilityRole="header">
+      <Text
+        style={[styles.tripListTitle, { marginTop: layout.space(5) }]}
+        accessibilityRole="header"
+      >
         {i18n.t("myBudgets")}
       </Text>
     </View>
   );
 
   const listFooter = (
-    <View style={styles.tools}>
+    <View
+      style={{ marginTop: layout.space(5), marginBottom: layout.space(5) }}
+    >
       <ActionRowGrid
         testID="profile-action-grid"
         items={[
@@ -336,9 +336,17 @@ const ProfileScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <ProfileToolbar
-        navigation={navigation}
-        setIsFetchingLogout={setIsFetchingLogout}
+      <TabScreenHeader
+        testID="profile-header"
+        titleTestID="profile-title"
+        title={i18n.t("budgetsTab")}
+        metaLabel={userCtx.userName}
+        trailing={
+          <ProfileToolbar
+            navigation={navigation}
+            setIsFetchingLogout={setIsFetchingLogout}
+          />
+        }
       />
       <FlatList
         testID="profile-scroll"
@@ -351,10 +359,11 @@ const ProfileScreen = ({ navigation }) => {
         renderItem={renderTripItem}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={tripListEmpty}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: scrollTopInset },
-          layout.isDesktop && {
+          { paddingHorizontal: gutter, paddingTop: layout.space(1) },
+          layout.breakpoint !== "narrow" && {
             width: "100%",
             maxWidth: layout.contentMaxWidth,
             alignSelf: "center",
@@ -376,23 +385,16 @@ export default ProfileScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 0,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    paddingBottom: dynamicScale(8, true),
   },
   tripListTitle: {
-    fontSize: dynamicScale(22, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(12, true),
-    marginBottom: dynamicScale(4, true),
-  },
-  tools: {
-    marginTop: dynamicScale(24, true),
-    marginBottom: dynamicScale(24, true),
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+    // lines up with the text inside the cards
+    marginHorizontal: 16,
+    marginBottom: 2,
   },
 });

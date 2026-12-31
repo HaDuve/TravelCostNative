@@ -1,45 +1,42 @@
-import { Platform } from "react-native";
-
+import {
+  Colors,
+  CONTROL_HEIGHT,
+  Elevation,
+  Radius,
+  scaled,
+} from "../constants/theme";
 import { GlobalStyles } from "../constants/styles";
-import { dynamicScale } from "../util/scalingUtil";
 
 /**
- * Locked ActionRow design tokens (variant C — accent strip).
- * Do not tweak per screen; change here only after design review.
+ * ActionRow design tokens. Do not tweak per screen: a button or row looks the
+ * same wherever it stands.
  */
 export const ActionRowTokens = {
-  surface: "#FFFFFF",
-  borderColor: GlobalStyles.colors.gray300,
+  surface: Colors.surface,
+  borderColor: Colors.line,
   borderWidth: 1,
-  borderRadius: 16,
-  padding: dynamicScale(14),
-  marginBottom: dynamicScale(10, true),
-  accentStripWidth: dynamicScale(5),
-  primaryTint: GlobalStyles.colors.primary50,
-  iconSize: dynamicScale(20, false, 0.5),
-  imageIconSize: dynamicScale(20, false, 0.5),
-  labelFontSize: dynamicScale(16, false, 0.5),
-  hintFontSize: dynamicScale(12, false, 0.5),
-  chevronFontSize: dynamicScale(22, false, 0.5),
+  borderRadius: Radius.lg,
+  minHeight: CONTROL_HEIGHT,
+  paddingHorizontal: 16,
+  paddingVertical: 12,
+  /** Gap between stacked rows. */
+  marginBottom: 10,
+  iconSize: scaled(20),
+  iconChipSize: 32,
+  imageIconSize: scaled(22),
+  buttonLabelFontSize: scaled(17),
+  labelFontSize: scaled(16),
+  hintFontSize: scaled(13),
+  chevronSize: scaled(18),
   gradients: {
     primary: GlobalStyles.gradientPrimaryButton,
     promotional: GlobalStyles.gradientColorsButton,
   },
-  press: GlobalStyles.pressedActionRow,
-  shadow: Platform.select({
-    ios: {
-      shadowColor: "#002A22",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.16,
-      shadowRadius: 3,
-    },
-    android: {
-      elevation: 3,
-    },
-  }),
+  press: { opacity: 0.72, transform: [{ scale: 0.985 }] },
+  shadow: Elevation.card,
 } as const;
 
-/** Shell style co-locating background, border, and shadow for ActionRow. */
+/** Shell style co-locating background, border, and shadow for a neutral ActionRow. */
 export const actionRowCardShell = {
   backgroundColor: ActionRowTokens.surface,
   borderRadius: ActionRowTokens.borderRadius,

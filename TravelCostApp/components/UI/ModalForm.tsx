@@ -8,7 +8,7 @@ import {
 import PropTypes from "prop-types";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 
 /**
  * Body of a full-screen modal with inputs: header, scrolling fields and a
@@ -46,6 +46,6 @@ ModalForm.propTypes = {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
 });

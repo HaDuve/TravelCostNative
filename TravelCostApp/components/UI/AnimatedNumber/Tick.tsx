@@ -21,11 +21,9 @@ const Tick: React.FC<TickProps> = ({ fontSize, style, children, ...rest }) => {
           textAlign: "center",
         },
         style,
+        // digits of equal width in the system font, so a changing digit
+        // does not move its neighbours
         Platform.select({
-          ios: {
-            fontVariant: ["tabular-nums"],
-            fontFamily: "SF Mono",
-          },
           android: {
             fontFamily: "monospace",
             fontVariant: ["tabular-nums"],
@@ -45,13 +43,6 @@ const Tick: React.FC<TickProps> = ({ fontSize, style, children, ...rest }) => {
 const styles = StyleSheet.create({
   text: {
     fontWeight: "bold",
-    ...Platform.select({
-      android: {
-        textShadowColor: "rgba(0, 0, 0, 0.15)",
-        textShadowOffset: { width: 2, height: 2 },
-        textShadowRadius: 8,
-      },
-    }),
   },
 });
 

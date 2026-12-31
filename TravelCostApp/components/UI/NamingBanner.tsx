@@ -4,8 +4,7 @@ import PropTypes from "prop-types";
 
 import ActionRow from "./ActionRow";
 import ActionRowStack from "./ActionRowStack";
-import { GlobalStyles } from "../../constants/styles";
-import { dynamicScale } from "../../util/scalingUtil";
+import { Colors, Radius, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 
 type NamingBannerProps = {
@@ -13,6 +12,7 @@ type NamingBannerProps = {
   onLater: () => void;
 };
 
+/** Asks for a name for the first budget, which starts without one. */
 function NamingBanner({ onNameIt, onLater }: NamingBannerProps) {
   return (
     <View testID="naming-banner" style={styles.container}>
@@ -48,17 +48,13 @@ NamingBanner.propTypes = {
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: dynamicScale(12),
-    marginBottom: dynamicScale(8, true),
-    paddingHorizontal: dynamicScale(12),
-    paddingVertical: dynamicScale(12, true),
-    borderRadius: 12,
-    backgroundColor: GlobalStyles.colors.primary50,
+    padding: 16,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.tint,
   },
   message: {
-    color: GlobalStyles.colors.textColor,
-    fontSize: dynamicScale(14, false, 0.5),
+    ...Type.subhead,
     textAlign: "center",
-    marginBottom: dynamicScale(8, true),
+    marginBottom: 12,
   },
 });

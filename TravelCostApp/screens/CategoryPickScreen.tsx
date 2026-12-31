@@ -1,5 +1,6 @@
 import {
   AccessibilityInfo,
+  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -18,15 +19,23 @@ import React, {
   useEffect,
 } from "react";
 import ActionRow from "../components/UI/ActionRow";
+import IconChip from "../components/UI/IconChip";
+import ModalFooter from "../components/UI/ModalFooter";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
-import { GlobalStyles } from "../constants/styles";
+import RoundIconButton from "../components/UI/RoundIconButton";
+import {
+  Colors,
+  Elevation,
+  Pressed,
+  scaled,
+  Type,
+} from "../constants/theme";
 
 import { i18n } from "../i18n/i18n";
 import { TripContext } from "../store/trip-context";
 import { UserContext } from "../store/user-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
-import { ActivityIndicator } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useAnimatedRef,
@@ -45,9 +54,9 @@ import PropTypes from "prop-types";
 import { MAX_OWN_CATEGORIES_NONPREMIUM } from "../confAppConstants";
 import { NetworkContext } from "../store/network-context";
 import { Category, getCategoryLabel } from "../util/category";
+import { categoryColor } from "../util/category-color";
 import { getExpenseCat, setExpenseCat } from "../store/mmkv";
 import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
-import { dynamicScale } from "../util/scalingUtil";
 import { layoutFor } from "../util/layout";
 import { openPaywall } from "../util/paywall";
 import { trackEvent } from "../util/vexo-tracking";
@@ -94,6 +103,8 @@ const MIN_TOUCH_TARGET = 48;
 function CategoryTileContent({
   item,
   label,
+  color,
+  isSelected,
   isReordering,
   reduceMotion,
   tag,
@@ -101,6 +112,9 @@ function CategoryTileContent({
 }: {
   item: Category;
   label: string;
+  /** The color the category has in lists and charts. */
+  color: string;
+  isSelected: boolean;
   /** A few words in the corner of the tile. */
   tag?: string;
   isReordering: boolean;
@@ -108,9 +122,10 @@ function CategoryTileContent({
   tokens: CategoryPickLayoutTokens;
 }) {
   const wobble = useSharedValue(0);
+  const isNewTile = item.cat === NEW_CATEGORY_CAT;
 
   useEffect(() => {
-    if (!isReordering || reduceMotion || item.cat === NEW_CATEGORY_CAT) {
+    if (!isReordering || reduceMotion || isNewTile) {
       cancelAnimation(wobble);
       wobble.value = 0;
       return;
@@ -127,7 +142,7 @@ function CategoryTileContent({
     return () => {
       cancelAnimation(wobble);
     };
-  }, [isReordering, item.cat, reduceMotion, wobble]);
+  }, [isReordering, isNewTile, reduceMotion, wobble]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${wobble.value}deg` }],
@@ -141,22 +156,33 @@ function CategoryTileContent({
         animatedStyle,
       ]}
     >
-      {isReordering && item.cat !== NEW_CATEGORY_CAT ? (
+      {isReordering && !isNewTile ? (
         <Ionicons
           name="reorder-three-outline"
-          size={dynamicScale(18, false, 0.5)}
-          color={GlobalStyles.colors.gray700}
+          size={scaled(18)}
+          color={Colors.ink4}
           style={styles.dragAffordance}
         />
       ) : null}
-      <Ionicons
-        name={item.icon as React.ComponentProps<typeof Ionicons>["name"]}
-        size={dynamicScale(42, false, 0.5)}
-        color={item.color ?? GlobalStyles.colors.textColor}
-      />
+      {isSelected && !isReordering ? (
+        <Ionicons
+          name="checkmark-circle"
+          size={scaled(20)}
+          color={Colors.brand2}
+          style={styles.selectedMark}
+        />
+      ) : null}
+      {isNewTile ? (
+        <View style={styles.newChip}>
+          <Ionicons name="add" size={scaled(26)} color={Colors.brand2} />
+        </View>
+      ) : (
+        <IconChip icon={item.icon} color={color} size={48} />
+      )}
       <Text
         style={[
           styles.itemText,
+          isNewTile && styles.itemTextNew,
           {
             fontSize: categoryTileFontSize(label, tokens),
             marginTop: tokens.tileLabelMarginTop,
@@ -169,9 +195,7 @@ function CategoryTileContent({
       </Text>
       {tag ? (
         <View style={styles.tag}>
-          <Text style={[styles.tagText, { fontSize: dynamicScale(12, false, 0.5) }]}>
-            {tag}
-          </Text>
+          <Text style={styles.tagText}>{tag}</Text>
         </View>
       ) : null}
     </Animated.View>
@@ -203,7 +227,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     () => ({
       id: 6,
       icon: "add-outline",
-      color: GlobalStyles.colors.textColor,
+      color: Colors.ink,
       cat: NEW_CATEGORY_CAT,
       catString: i18n.t("catNewString"),
     }),
@@ -475,6 +499,11 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     [categoryList, isReordering]
   );
 
+  // The color a category has everywhere else, from its place in the list.
+  function tileColor(item: Category) {
+    return categoryColor(item.cat, withoutNewCategoryTile(categoryList));
+  }
+
   function tileLabel(item: Category) {
     return item.cat === NEW_CATEGORY_CAT
       ? i18n.t("catNewString")
@@ -527,20 +556,17 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
         {...tileAccessibilityProps(item, tag ? `${label}, ${tag}` : label)}
         accessibilityState={{ selected }}
         testID={`category-pick-tile-${item.cat ?? "unknown"}`}
-        android_ripple={{ color: GlobalStyles.colors.gray600 }}
         style={({ pressed }) => [
+          styles.tile,
           {
             flex: 1,
             margin: tokens.tileMargin,
             minHeight: Math.max(tokens.tileMinHeight, MIN_TOUCH_TARGET),
-          },
-          {
-            backgroundColor: GlobalStyles.colors.gray500,
             borderRadius: tokens.tileBorderRadius,
-            ...GlobalStyles.strongShadow,
           },
+          item.cat === NEW_CATEGORY_CAT && styles.newTile,
           selected && styles.selectedTile,
-          pressed && GlobalStyles.pressedWithShadow,
+          pressed && Pressed.scale,
         ]}
         onPress={() => void catPressHandler(item)}
         onLongPress={() => void tryEnterReorder(item)}
@@ -549,6 +575,8 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
         <CategoryTileContent
           item={item}
           label={label}
+          color={tileColor(item)}
+          isSelected={selected}
           isReordering={false}
           reduceMotion={reduceMotion}
           tag={tag}
@@ -570,13 +598,13 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           accessibilityState={{ selected }}
           testID={`category-pick-tile-${item.cat ?? "unknown"}`}
           style={[
+            styles.tile,
             styles.sortableItemContainer,
             {
-              backgroundColor: GlobalStyles.colors.gray500,
               borderRadius: tokens.tileBorderRadius,
               minHeight: Math.max(tokens.tileMinHeight, MIN_TOUCH_TARGET),
-              ...GlobalStyles.strongShadow,
             },
+            isFixed && styles.newTile,
             selected && styles.selectedTile,
             isReordering &&
               reduceMotion &&
@@ -587,6 +615,8 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           <CategoryTileContent
             item={item}
             label={label}
+            color={tileColor(item)}
+            isSelected={selected}
             isReordering={isReordering}
             reduceMotion={reduceMotion}
             tokens={tokens}
@@ -602,7 +632,14 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     },
     // tileAccessibilityProps closes over onAccessibilityMove / isReordering
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isReordering, onAccessibilityMove, reduceMotion, selectedCategory, tokens]
+    [
+      categoryList,
+      isReordering,
+      onAccessibilityMove,
+      reduceMotion,
+      selectedCategory,
+      tokens,
+    ]
   );
 
   // Same grid as the list below, so nothing jumps when reordering starts.
@@ -638,7 +675,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
                 styles.headerButton,
                 styles.editButton,
                 { paddingHorizontal: tokens.editButtonPaddingHorizontal },
-                pressed && GlobalStyles.pressed,
+                pressed && Pressed.dim,
               ]}
               onPress={() => void finishReorder()}
             >
@@ -653,33 +690,22 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
               </Text>
             </Pressable>
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={i18n.t("editCategories")}
-              testID="category-pick-edit"
-              hitSlop={8}
-              style={({ pressed }) => [
-                styles.headerButton,
-                pressed && GlobalStyles.pressed,
-              ]}
-              onPress={() => void openWhenOnline("ManageCategory")}
-            >
-              <Ionicons
-                name="create-outline"
-                size={dynamicScale(26, false, 0.5)}
-                color={GlobalStyles.colors.primary400}
+            <View style={styles.headerButton}>
+              <RoundIconButton
+                testID="category-pick-edit"
+                icon="create-outline"
+                size={36}
+                accessibilityLabel={i18n.t("editCategories")}
+                onPress={() => void openWhenOnline("ManageCategory")}
               />
-            </Pressable>
+            </View>
           )
         }
       />
 
       {showSpinner ? (
         <View style={styles.spinnerContainer} testID="category-pick-spinner">
-          <ActivityIndicator
-            size="large"
-            color={GlobalStyles.colors.gray500}
-          />
+          <ActivityIndicator size="large" color={Colors.brand2} />
         </View>
       ) : isReordering ? (
         <Animated.ScrollView
@@ -688,7 +714,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           contentContainerStyle={{
             paddingHorizontal: reorderPadding,
             paddingTop: tokens.tileMargin,
-            paddingBottom: tokens.listPaddingBottom,
+            paddingBottom: Math.max(insets.bottom, tokens.listPaddingBottom),
           }}
         >
           <Sortable.Grid
@@ -729,42 +755,17 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       )}
 
       {!isReordering ? (
-        <View
-          style={[
-            styles.bottomBar,
-            {
-              paddingHorizontal: tokens.bottomBarPaddingHorizontal,
-              paddingTop: tokens.bottomBarPaddingTop,
-              paddingBottom: Math.max(
-                insets.bottom,
-                tokens.bottomBarSafeAreaFloor
-              ),
-            },
-          ]}
-        >
+        <ModalFooter>
           <ActionRow
             testID="category-pick-skip"
             tier="secondary"
             label={i18n.t("skipCategory")}
             icon="arrow-forward-outline"
+            style={styles.footerAction}
             onPress={skipCategoryHandler}
           />
-        </View>
-      ) : (
-        <View
-          style={[
-            styles.bottomBar,
-            {
-              paddingHorizontal: tokens.bottomBarPaddingHorizontal,
-              paddingTop: tokens.bottomBarPaddingTop,
-              paddingBottom: Math.max(
-                insets.bottom,
-                tokens.bottomBarSafeAreaFloor
-              ),
-            },
-          ]}
-        />
-      )}
+        </ModalFooter>
+      ) : null}
     </View>
   );
 };
@@ -776,23 +777,26 @@ CategoryPickScreen.propTypes = {
   route: PropTypes.object,
 };
 
+const NEW_CHIP = scaled(48);
+
 const styles = StyleSheet.create({
+  // Premium only: the one place a free plan may still add a category.
   tag: {
-    backgroundColor: GlobalStyles.colors.primary700,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
     position: "absolute",
     right: 6,
     top: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    backgroundColor: Colors.lime,
   },
   tagText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
+    ...Type.captionStrong,
+    color: Colors.onLime,
   },
   container: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
   headerButton: {
     minWidth: MIN_TOUCH_TARGET,
@@ -804,8 +808,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   editButtonText: {
-    color: GlobalStyles.colors.primary400,
-    fontWeight: "400",
+    color: Colors.brand2,
+    fontWeight: "600",
   },
   listStyle: {
     flex: 1,
@@ -815,10 +819,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  bottomBar: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: GlobalStyles.colors.gray500,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+  footerAction: {
+    marginBottom: 0,
   },
   centerStyle: {
     flex: 1,
@@ -827,25 +829,54 @@ const styles = StyleSheet.create({
   },
   dragAffordance: {
     position: "absolute",
-    top: dynamicScale(4, false, 0.5),
-    right: dynamicScale(4, false, 0.5),
+    top: 6,
+    right: 8,
+  },
+  selectedMark: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+  },
+  tile: {
+    backgroundColor: Colors.surface,
+    borderWidth: 2,
+    borderColor: "transparent",
+    ...Elevation.card,
+  },
+  // Not a category yet: an outline where the next one will stand.
+  newTile: {
+    backgroundColor: "transparent",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: Colors.lineStrong,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  newChip: {
+    width: NEW_CHIP,
+    height: NEW_CHIP,
+    borderRadius: Math.round(NEW_CHIP * 0.3),
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.tint,
   },
   sortableItemContainer: {
     minHeight: MIN_TOUCH_TARGET,
   },
   selectedTile: {
-    backgroundColor: GlobalStyles.colors.primary100,
-    borderWidth: 2,
-    borderColor: GlobalStyles.colors.primary400,
+    backgroundColor: Colors.tint,
+    borderColor: Colors.brand2,
   },
   reorderHighlight: {
-    borderWidth: 2,
-    borderColor: GlobalStyles.colors.primary400,
+    borderColor: Colors.brand2,
   },
   itemText: {
-    color: GlobalStyles.colors.textColor,
-    fontWeight: "400",
+    color: Colors.ink,
+    fontWeight: "500",
     textAlign: "center",
     flexShrink: 1,
+  },
+  itemTextNew: {
+    color: Colors.brand2,
   },
 });

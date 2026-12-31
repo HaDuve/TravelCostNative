@@ -3,7 +3,7 @@ import * as Localization from "expo-localization";
 import { Platform, View } from "react-native";
 import React, { useContext } from "react";
 import DatePicker from "react-native-neat-date-picker";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 import { getLocaleDateFormat } from "../../util/date";
 import { OrientationContext } from "../../store/orientation-context";
 import PropTypes from "prop-types";
@@ -22,15 +22,15 @@ const DatePickerModal = ({
       isVisible={showDatePickerRange}
       mode={"range"}
       colorOptions={{
-        headerColor: GlobalStyles.colors.backgroundColor,
-        headerTextColor: GlobalStyles.colors.textColor,
-        backgroundColor: GlobalStyles.colors.backgroundColor,
-        changeYearModalColor: GlobalStyles.colors.primary700,
-        selectedDateTextColor: GlobalStyles.colors.backgroundColor,
-        dateTextColor: GlobalStyles.colors.textColor,
-        selectedDateBackgroundColor: GlobalStyles.colors.primary700,
-        confirmButtonColor: GlobalStyles.colors.primary700,
-        weekDaysColor: GlobalStyles.colors.gray700,
+        headerColor: Colors.surface,
+        headerTextColor: Colors.ink,
+        backgroundColor: Colors.surface,
+        changeYearModalColor: Colors.brand,
+        selectedDateTextColor: Colors.onBrand,
+        dateTextColor: Colors.ink,
+        selectedDateBackgroundColor: Colors.brand,
+        confirmButtonColor: Colors.brand,
+        weekDaysColor: Colors.ink2,
       }}
       onCancel={onCancelRange}
       onConfirm={onConfirmRange}

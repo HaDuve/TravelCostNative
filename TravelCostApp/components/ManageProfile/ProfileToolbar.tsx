@@ -1,28 +1,25 @@
 import { useContext, useEffect } from "react";
-import { View, Alert, StyleSheet, Platform } from "react-native";
+import { View, Alert, StyleSheet } from "react-native";
 import React from "react";
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
 
-import { GlobalStyles } from "../../constants/styles";
 import { UserContext } from "../../store/user-context";
 import { NetworkContext } from "../../store/network-context";
-import IconButton from "../UI/IconButton";
+import RoundIconButton from "../UI/RoundIconButton";
 import { i18n } from "../../i18n/i18n";
 import { fetchChangelog } from "../../util/http";
 import { getMMKVString, MMKV_KEYS } from "../../store/mmkv";
-import { dynamicScale } from "../../util/scalingUtil";
 import { useSignOut } from "../../hooks/useSignOut";
-import { ProfileToolbarTokens } from "../../styles/profile-toolbar-tokens";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 
 type ProfileToolbarProps = {
   navigation: { navigate: (screen: string, params?: object) => void };
   setIsFetchingLogout: (value: boolean) => void;
 };
 
+/** The round buttons right of the title of Budgets: what's new, settings, sign out. */
 const ProfileToolbar = ({
   navigation,
   setIsFetchingLogout,
@@ -63,52 +60,37 @@ const ProfileToolbar = ({
   }, [isConnected]);
 
   return (
-    <View
-      testID="profile-floating-toolbar"
-      pointerEvents="box-none"
-      style={styles.toolbarShell}
-    >
-      <View testID="profile-toolbar-chrome" style={styles.toolbarChrome}>
-        <View testID="profile-toolbar-buttons" style={styles.toolbarButtons}>
-          {!freshlyCreated && (
-            <IconButton
-              icon="newspaper-outline"
-              accessibilityLabel={i18n.t("appChanges")}
-              size={ProfileToolbarTokens.iconSize}
-              buttonStyle={styles.iconButton}
-              color={GlobalStyles.colors.textColor}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                navigation.navigate("Changelog");
-                userCtx.setHasNewChanges(false);
-              }}
-              badge={hasNewChanges}
-              badgeStyle={{ backgroundColor: GlobalStyles.colors.error500 }}
-            />
-          )}
-          {!freshlyCreated && (
-            <IconButton
-              icon="settings-outline"
-              accessibilityLabel={i18n.t("settingsTitle")}
-              size={ProfileToolbarTokens.iconSize}
-              buttonStyle={styles.iconButton}
-              color={GlobalStyles.colors.textColor}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                navigation.navigate("Settings");
-              }}
-            />
-          )}
-          <IconButton
-            icon="exit-outline"
-            accessibilityLabel={i18n.t("logoutLabel")}
-            size={ProfileToolbarTokens.iconSize}
-            buttonStyle={styles.iconButton}
-            color={GlobalStyles.colors.textColor}
-            onPress={logoutHandler}
-          />
-        </View>
-      </View>
+    <View testID="profile-toolbar-buttons" style={styles.buttons}>
+      {!freshlyCreated && (
+        <RoundIconButton
+          testID="profile-toolbar-changelog"
+          icon="newspaper-outline"
+          accessibilityLabel={i18n.t("appChanges")}
+          badge={hasNewChanges}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate("Changelog");
+            userCtx.setHasNewChanges(false);
+          }}
+        />
+      )}
+      {!freshlyCreated && (
+        <RoundIconButton
+          testID="profile-toolbar-settings"
+          icon="settings-outline"
+          accessibilityLabel={i18n.t("settingsTitle")}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate("Settings");
+          }}
+        />
+      )}
+      <RoundIconButton
+        testID="profile-toolbar-logout"
+        icon="exit-outline"
+        accessibilityLabel={i18n.t("logoutLabel")}
+        onPress={logoutHandler}
+      />
     </View>
   );
 };
@@ -121,29 +103,9 @@ ProfileToolbar.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  toolbarShell: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
-  },
-  toolbarChrome: {
-    minHeight: ProfileToolbarTokens.chromeHeight,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    paddingBottom: ProfileToolbarTokens.paddingVertical,
-    paddingHorizontal: ProfileToolbarTokens.paddingHorizontal,
-    ...shadowRegressionStyles.headerBarShadow,
-  },
-  toolbarButtons: {
+  buttons: {
     flexDirection: "row",
-    justifyContent: "flex-end",
     alignItems: "center",
-    minHeight: ProfileToolbarTokens.contentHeight,
-    gap: dynamicScale(2, false, 0.5),
-  },
-  iconButton: {
-    padding: ProfileToolbarTokens.iconHitPadding,
-    borderRadius: ProfileToolbarTokens.iconSize,
+    gap: 8,
   },
 });

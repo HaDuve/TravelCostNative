@@ -11,11 +11,12 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Pressed, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { layoutFor } from "../../util/layout";
 
 const TOUCH_TARGET = 48;
+const WELL = scaled(36);
 
 export type ModalScreenHeaderProps = {
   title: string;
@@ -49,7 +50,7 @@ const ModalScreenHeader = ({
       style={[
         styles.header,
         {
-          paddingTop: Math.max(insets.top, layout.space(1)),
+          paddingTop: Math.max(insets.top, layout.space(2)),
           paddingBottom: layout.space(1),
           paddingHorizontal: layout.space(2),
           gap: layout.space(1),
@@ -61,24 +62,23 @@ const ModalScreenHeader = ({
         accessibilityRole="button"
         accessibilityLabel={i18n.t(leading)}
         hitSlop={8}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && GlobalStyles.pressed,
-        ]}
+        style={({ pressed }) => [styles.button, pressed && Pressed.dim]}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onLeadingPress();
         }}
       >
-        <Ionicons
-          name={leading === "close" ? "close-outline" : "chevron-back-outline"}
-          size={layout.type(28)}
-          color={GlobalStyles.colors.textColor}
-        />
+        <View style={styles.well}>
+          <Ionicons
+            name={leading === "close" ? "close" : "chevron-back"}
+            size={scaled(20)}
+            color={Colors.ink}
+          />
+        </View>
       </Pressable>
       <Text
         accessibilityRole="header"
-        style={[styles.title, { fontSize: layout.type(18) }]}
+        style={styles.title}
         numberOfLines={titleLines}
       >
         {title}
@@ -111,10 +111,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // The way out is a round button of its own, as on an iOS sheet.
+  well: {
+    width: WELL,
+    height: WELL,
+    borderRadius: WELL / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.lineStrong,
+  },
   title: {
+    ...Type.headline,
     flex: 1,
     textAlign: "center",
-    color: GlobalStyles.colors.textColor,
-    fontWeight: "600",
   },
 });

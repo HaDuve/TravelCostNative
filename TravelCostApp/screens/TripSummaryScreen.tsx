@@ -10,14 +10,26 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import PropTypes from "prop-types";
 import * as Haptics from "expo-haptics";
-import { Checkbox } from "react-native-paper";
-import * as Progress from "react-native-progress";
+import { Ionicons } from "@expo/vector-icons";
 
+import MeterBar from "../components/charts/MeterBar";
 import ExpenseCountryFlag from "../components/ExpensesOutput/ExpenseCountryFlag";
+import { ControlFrame } from "../components/layout/ContentFrame";
 import ActionRow from "../components/UI/ActionRow";
+import Avatar from "../components/UI/Avatar";
 import LoadingBarOverlay from "../components/UI/LoadingBarOverlay";
+import ModalFooter from "../components/UI/ModalFooter";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import { GlobalStyles } from "../constants/styles";
+import {
+  cardStyle,
+  Colors,
+  CONTROL_HEIGHT,
+  Pressed,
+  Radius,
+  scaled,
+  Type,
+} from "../constants/theme";
 import { i18n } from "../i18n/i18n";
 import { ExpensesContext } from "../store/expenses-context";
 import {
@@ -29,13 +41,13 @@ import {
 } from "../store/mmkv";
 import { TripContext } from "../store/trip-context";
 import { UserContext } from "../store/user-context";
-import { shadowRegressionStyles } from "../styles/shadow-regression-styles";
+import { useLayoutProfile } from "../store/layout-context";
 import { isToday } from "../util/date";
 import safeLogError from "../util/error";
 import { type ExpenseData, getAllExpensesData } from "../util/expense";
 import { toExpenseNavigationDtos } from "../util/expense-navigation-dto";
 import { fetchTripName, lookUpTripName } from "../util/http";
-import { constantScale, dynamicScale } from "../util/scalingUtil";
+import { controlWidthStyle } from "../util/layout";
 import { formatExpenseWithCurrency } from "../util/string";
 import { getTripData } from "../util/trip";
 import {
@@ -73,6 +85,7 @@ const TripSummaryScreen = ({ navigation }) => {
   const tripCtx = useContext(TripContext);
   const { tripid: activeTripId, tripName: activeTripName } = tripCtx;
   const expCtx = useContext(ExpensesContext);
+  const layout = useLayoutProfile();
   const [isFetching, setIsFetching] = useState(false);
   const [allTrips, setAllTrips] = useState<TripSummaryListItem[]>([]);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
@@ -205,7 +218,7 @@ const TripSummaryScreen = ({ navigation }) => {
     return (
       <View style={styles.container}>
         {header}
-        <View style={styles.loadFailed}>
+        <View style={[styles.loadFailed, controlWidthStyle(layout)]}>
           <Text style={styles.loadFailedText} accessibilityRole="alert">
             {i18n.t("summaryLoadFailed")}
           </Text>
@@ -228,59 +241,73 @@ const TripSummaryScreen = ({ navigation }) => {
       {isFetching ? (
         <LoadingBarOverlay />
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {totals ? <SummaryTotals totals={totals} /> : null}
-          <Text style={styles.heading} accessibilityRole="header">
-            {i18n.t("myBudgets")}
-          </Text>
-          {allTrips.map((trip) => (
-            <Pressable
-              key={trip.tripid}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: trip.selected }}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                toggleTrip(trip.tripid);
-              }}
-              style={({ pressed }) => [
-                trip.selected
-                  ? shadowRegressionStyles.tripSummaryTripItemSelected
-                  : shadowRegressionStyles.tripSummaryTripItem,
-                styles.tripItem,
-                pressed && GlobalStyles.pressed,
-              ]}
-            >
-              <Checkbox
-                color={GlobalStyles.colors.primary700}
-                status={trip.selected ? "checked" : "unchecked"}
-              />
-              <Text style={styles.tripItemText} numberOfLines={2}>
-                {trip.tripname || i18n.t("unnamedBudget")}
-              </Text>
-            </Pressable>
-          ))}
-          <View style={styles.actions}>
-            {totals ? null : (
+        <>
+          <ScrollView
+            contentContainerStyle={[
+              styles.scrollContent,
+              { padding: layout.space(3), paddingBottom: layout.space(6) },
+            ]}
+            showsVerticalScrollIndicator={false}
+          >
+            {totals ? <SummaryTotals totals={totals} /> : null}
+            <Text style={styles.heading} accessibilityRole="header">
+              {i18n.t("myBudgets")}
+            </Text>
+            <View style={styles.group}>
+              {allTrips.map((trip, index) => (
+                <Pressable
+                  key={trip.tripid}
+                  testID={`trip-summary-trip-${trip.tripid}`}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: trip.selected }}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    toggleTrip(trip.tripid);
+                  }}
+                  style={({ pressed }) => [
+                    styles.tripItem,
+                    pressed && Pressed.dim,
+                  ]}
+                >
+                  {index > 0 && <View style={styles.tripSeparator} />}
+                  <Ionicons
+                    name={trip.selected ? "checkmark-circle" : "ellipse-outline"}
+                    size={scaled(24)}
+                    color={trip.selected ? Colors.brand : Colors.ink4}
+                  />
+                  <Text style={styles.tripItemText} numberOfLines={2}>
+                    {trip.tripname || i18n.t("unnamedBudget")}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+          <ModalFooter testID="trip-summary-footer">
+            <ControlFrame layout={layout} style={styles.actions}>
+              {totals ? null : (
+                <ActionRow
+                  testID="trip-summary-summary"
+                  tier="primary"
+                  label={i18n.t("summaryAddUp")}
+                  hint={canAddUp ? undefined : i18n.t("summarySelectOne")}
+                  icon="document-text-outline"
+                  showChevron={false}
+                  disabled={!canAddUp}
+                  style={styles.action}
+                  onPress={() => void addUpSelectedTrips()}
+                />
+              )}
               <ActionRow
-                testID="trip-summary-summary"
-                tier="gradient"
-                label={i18n.t("summaryAddUp")}
-                hint={canAddUp ? undefined : i18n.t("summarySelectOne")}
-                icon="document-text-outline"
-                showChevron={false}
+                testID="trip-summary-charts"
+                label={i18n.t("charts")}
+                icon="pie-chart-outline"
                 disabled={!canAddUp}
-                onPress={() => void addUpSelectedTrips()}
+                style={styles.action}
+                onPress={() => void openCharts()}
               />
-            )}
-            <ActionRow
-              testID="trip-summary-charts"
-              label={i18n.t("charts")}
-              icon="pie-chart-outline"
-              disabled={!canAddUp}
-              onPress={() => void openCharts()}
-            />
-          </View>
-        </ScrollView>
+            </ControlFrame>
+          </ModalFooter>
+        </>
       )}
     </View>
   );
@@ -308,92 +335,140 @@ function SummaryTotals({ totals }: { totals: Totals }) {
     averages.push(["averageCostPerTraveller", summary.averageCostPerTraveller]);
   }
 
+  const rows: React.ReactNode[] = [];
+  if (summary.countries.length > 0) {
+    rows.push(
+      <View key="countries" style={styles.row}>
+        <Text style={styles.rowLabel}>{i18n.t("countries")}</Text>
+        <View style={styles.flags}>
+          {summary.countries.map((country) => (
+            <ExpenseCountryFlag
+              key={country}
+              countryName={country}
+              style={GlobalStyles.countryFlagStyle}
+              containerStyle={styles.flag}
+            />
+          ))}
+        </View>
+      </View>
+    );
+  }
+  if (summary.numberOfDays > 0) {
+    rows.push(
+      <SummaryRow
+        key="days"
+        label={i18n.t("summaryDays")}
+        value={String(summary.numberOfDays)}
+      />
+    );
+  }
+  rows.push(
+    <SummaryRow
+      key="expenses"
+      label={i18n.t("expenses")}
+      value={String(expenses.length)}
+    />
+  );
+  for (const [key, amount] of averages) {
+    if (amount > 0 && isFinite(amount)) {
+      rows.push(
+        <SummaryRow key={key} label={i18n.t(key)} value={money(amount)} />
+      );
+    }
+  }
+
   return (
     <View style={styles.totals} testID="trip-summary-totals">
-      <Text style={styles.totalLabel}>
-        {`${i18n.t("totalCosts")} (${summary.numberOfTrips} ${i18n.t(
-          summary.numberOfTrips === 1 ? "trip" : "trips"
-        )})`}
-      </Text>
-      <Text style={styles.totalAmount}>{money(totalCost)}</Text>
-      {totalBudget > 0 ? (
-        <>
-          <Progress.Bar
-            color={
-              progress > 1
-                ? GlobalStyles.colors.errorGrayed
-                : GlobalStyles.colors.primary500
-            }
-            unfilledColor={GlobalStyles.colors.gray600}
-            borderWidth={0}
-            borderRadius={dynamicScale(8, false, 0.5)}
-            progress={Math.min(progress, 1)}
-            height={constantScale(12, 0.5)}
-            width={null}
-            style={styles.bar}
-          />
-          <SummaryRow
-            label={i18n.t("summaryBudget")}
-            value={money(totalBudget)}
-          />
-        </>
-      ) : null}
-      {missing.length > 0 ? (
-        <Text style={styles.missing} accessibilityRole="alert">
-          {i18n.t("summaryMissing", { names: missing.join(", ") })}
+      <View style={styles.hero}>
+        <Text style={styles.totalLabel}>
+          {`${i18n.t("totalCosts")} (${summary.numberOfTrips} ${i18n.t(
+            summary.numberOfTrips === 1 ? "trip" : "trips"
+          )})`}
         </Text>
-      ) : null}
-
-      {summary.countries.length > 0 ? (
-        <View style={styles.countries}>
-          <Text style={styles.rowLabel}>{i18n.t("countries")}</Text>
-          <View style={styles.flags}>
-            {summary.countries.map((country) => (
-              <ExpenseCountryFlag
-                key={country}
-                countryName={country}
-                style={GlobalStyles.countryFlagStyle}
-                containerStyle={styles.flag}
+        <Text
+          style={styles.totalAmount}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
+          {money(totalCost)}
+        </Text>
+        {totalBudget > 0 ? (
+          <>
+            <View style={styles.bar}>
+              <MeterBar
+                testID="trip-summary-meter"
+                color={progress > 1 ? Colors.negative : Colors.brand2}
+                progress={progress}
               />
-            ))}
+            </View>
+            <SummaryRow
+              label={i18n.t("summaryBudget")}
+              value={money(totalBudget)}
+              plain
+            />
+          </>
+        ) : null}
+        {missing.length > 0 ? (
+          <Text style={styles.missing} accessibilityRole="alert">
+            {i18n.t("summaryMissing", { names: missing.join(", ") })}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.group}>
+        {rows.map((row, index) => (
+          <View key={(row as React.ReactElement).key ?? index}>
+            {index > 0 && <View style={styles.separator} />}
+            {row}
           </View>
-        </View>
-      ) : null}
-      {summary.numberOfDays > 0 ? (
-        <SummaryRow
-          label={i18n.t("summaryDays")}
-          value={String(summary.numberOfDays)}
-        />
-      ) : null}
-      <SummaryRow label={i18n.t("expenses")} value={String(expenses.length)} />
-      {averages.map(([key, amount]) =>
-        amount > 0 && isFinite(amount) ? (
-          <SummaryRow key={key} label={i18n.t(key)} value={money(amount)} />
-        ) : null
-      )}
+        ))}
+      </View>
 
       {summary.travellersAndTheirCosts.length > 1 ? (
         <>
-          <Text style={styles.subheading} accessibilityRole="header">
+          <Text style={styles.heading} accessibilityRole="header">
             {i18n.t("summaryPerNomad")}
           </Text>
-          {summary.travellersAndTheirCosts.map(({ traveller, cost }) => (
-            <SummaryRow
-              key={traveller}
-              label={traveller}
-              value={money(+cost.toFixed(2))}
-            />
-          ))}
+          <View style={styles.group}>
+            {summary.travellersAndTheirCosts.map(
+              ({ traveller, cost }, index) => (
+                <View key={traveller}>
+                  {index > 0 && <View style={styles.separator} />}
+                  <SummaryRow
+                    label={traveller}
+                    value={money(+cost.toFixed(2))}
+                    avatar
+                  />
+                </View>
+              )
+            )}
+          </View>
         </>
       ) : null}
     </View>
   );
 }
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
+function SummaryRow({
+  label,
+  value,
+  avatar = false,
+  plain = false,
+}: {
+  label: string;
+  value: string;
+  /** The label is a Nomad: lead the row with their initial. */
+  avatar?: boolean;
+  /** Not a row of a card: no inset. */
+  plain?: boolean;
+}) {
   return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
+    <View style={[styles.row, plain && styles.rowPlain]}>
+      {avatar ? <Avatar name={label} size={28} /> : null}
+      <Text style={styles.rowLabel} numberOfLines={2}>
+        {label}
+      </Text>
       <Text style={styles.rowValue}>{value}</Text>
     </View>
   );
@@ -408,70 +483,90 @@ TripSummaryScreen.propTypes = {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
   scrollContent: {
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    paddingBottom: dynamicScale(48, false, 0.5),
   },
   loadFailed: {
-    padding: dynamicScale(24),
-    gap: dynamicScale(24, true),
+    padding: 16,
+    gap: 16,
   },
   loadFailedText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
   },
   heading: {
-    fontSize: dynamicScale(20, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(16, true),
-    marginBottom: dynamicScale(8, true),
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+    marginTop: 20,
+    marginBottom: 8,
+    marginHorizontal: 16,
+  },
+  /** Rows that belong together, as one white card. */
+  group: {
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
+    overflow: "hidden",
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 16,
+    backgroundColor: Colors.line,
   },
   tripItem: {
-    marginHorizontal: 0,
-    minHeight: 48,
-  },
-  tripItemText: {
-    flex: 1,
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "500",
-    color: GlobalStyles.colors.textColor,
-  },
-  actions: {
-    marginTop: dynamicScale(24, true),
-  },
-  totals: {
-    marginTop: dynamicScale(8, true),
-    marginBottom: dynamicScale(16, true),
-  },
-  totalLabel: {
-    fontSize: dynamicScale(14, false, 0.5),
-    color: GlobalStyles.colors.gray700,
-  },
-  totalAmount: {
-    fontSize: dynamicScale(32, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(8, true),
-  },
-  bar: {
-    marginBottom: dynamicScale(8, true),
-  },
-  missing: {
-    fontSize: dynamicScale(14, false, 0.5),
-    color: GlobalStyles.colors.error500,
-    marginVertical: dynamicScale(8, true),
-  },
-  countries: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: dynamicScale(12),
+    gap: 12,
+    minHeight: CONTROL_HEIGHT,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  tripSeparator: {
+    position: "absolute",
+    top: 0,
+    left: 16 + scaled(24) + 12,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.line,
+  },
+  tripItemText: {
+    ...Type.callout,
+    flex: 1,
+  },
+  actions: {
+    gap: 10,
+  },
+  action: {
+    marginBottom: 0,
+  },
+  totals: {
+    gap: 12,
+  },
+  hero: {
+    ...cardStyle,
+    borderRadius: Radius.xl,
+    padding: 20,
+  },
+  totalLabel: {
+    ...Type.overline,
+  },
+  totalAmount: {
+    ...Type.display,
+    ...Type.numeric,
+    marginTop: 4,
+  },
+  bar: {
+    // MeterBar fills its row
+    flexDirection: "row",
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  missing: {
+    ...Type.footnote,
+    color: Colors.negativeText,
+    marginTop: 8,
   },
   flags: {
     flex: 1,
@@ -480,29 +575,28 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   flag: {
-    padding: dynamicScale(4, false, 0.5),
+    padding: 4,
   },
   row: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    gap: dynamicScale(12),
-    paddingVertical: dynamicScale(6, true),
+    alignItems: "center",
+    gap: 12,
+    minHeight: scaled(48),
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  rowPlain: {
+    minHeight: 0,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
   },
   rowLabel: {
-    flexShrink: 1,
-    fontSize: dynamicScale(15, false, 0.5),
-    color: GlobalStyles.colors.gray700,
+    ...Type.subhead,
+    color: Colors.ink2,
+    flex: 1,
   },
   rowValue: {
-    fontSize: dynamicScale(15, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.textColor,
-  },
-  subheading: {
-    fontSize: dynamicScale(17, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(16, true),
-    marginBottom: dynamicScale(4, true),
+    ...Type.subheadStrong,
+    ...Type.numeric,
   },
 });

@@ -1,8 +1,10 @@
 import { Platform, StyleSheet } from "react-native";
 
-import { GlobalStyles } from "../constants/styles";
-import { dynamicScale } from "../util/scalingUtil";
+import { Colors, Elevation } from "../constants/theme";
 import { ModalTokens } from "./modal-tokens";
+
+/** The card is a control: it stays this narrow on an iPad or a Mac. */
+export const BLUR_PREMIUM_CARD_MAX_WIDTH = 420;
 
 /** Layout styles for the premium blur overlay card — exported for regression tests. */
 export const blurPremiumLayoutStyles = StyleSheet.create({
@@ -25,12 +27,13 @@ export const blurPremiumLayoutStyles = StyleSheet.create({
   },
   overlayCardWrap: {
     width: "100%",
-    maxWidth: dynamicScale(420, false, 0.5),
+    maxWidth: BLUR_PREMIUM_CARD_MAX_WIDTH,
   },
   overlayCard: {
     width: "100%",
     padding: 16,
     borderRadius: ModalTokens.cardRadius,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.surface,
+    ...Elevation.overlay,
   },
 });

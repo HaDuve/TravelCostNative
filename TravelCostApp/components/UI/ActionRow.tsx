@@ -14,12 +14,16 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
 
+import { Colors } from "../../constants/theme";
 import { GlobalStyles } from "../../constants/styles";
 import { ActionRowTokens } from "../../styles/action-row-tokens";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
-import { dynamicScale } from "../../util/scalingUtil";
+import IconChip from "./IconChip";
 
-/** "destructive" takes something away: red label, no accent strip. */
+/**
+ * "primary" is the one main action of a screen, "gradient" belongs to Premium,
+ * "destructive" takes something away, "secondary" is everything else.
+ */
 export type ActionRowTier =
   | "primary"
   | "secondary"
@@ -39,6 +43,41 @@ export type ActionRowProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+const TIER_COLORS: Record<
+  ActionRowTier,
+  { label: string; hint: string; icon: string; chevron: string }
+> = {
+  primary: {
+    label: Colors.onBrand,
+    hint: "rgba(255, 255, 255, 0.82)",
+    icon: Colors.onBrand,
+    chevron: "rgba(255, 255, 255, 0.7)",
+  },
+  secondary: {
+    label: Colors.ink,
+    hint: Colors.ink3,
+    icon: Colors.brand2,
+    chevron: Colors.ink4,
+  },
+  gradient: {
+    label: Colors.onLime,
+    hint: "rgba(14, 31, 28, 0.72)",
+    icon: Colors.onLime,
+    chevron: "rgba(14, 31, 28, 0.5)",
+  },
+  destructive: {
+    label: GlobalStyles.colors.error500,
+    hint: Colors.ink3,
+    icon: GlobalStyles.colors.error500,
+    chevron: Colors.ink4,
+  },
+};
+
+/**
+ * The app's button and its tappable list row. With a hint, or as a neutral
+ * row with a chevron, it reads from the left like a list row. Otherwise it is
+ * a button with its label in the middle.
+ */
 function ActionRow({
   testID,
   label,
@@ -53,14 +92,33 @@ function ActionRow({
 }: ActionRowProps) {
   const isPrimary = tier === "primary";
   const isGradient = tier === "gradient";
-  const isDestructive = tier === "destructive";
-  const showAccentStrip = isPrimary || isGradient;
+  const isNeutral = tier === "secondary" || tier === "destructive";
+  const isRow = Boolean(hint) || (tier === "secondary" && showChevron);
+  const colors = TIER_COLORS[tier];
 
   const onPressHandler = () => {
     if (disabled) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress();
   };
+
+  const iconNode = imageIconSource ? (
+    <Image source={imageIconSource} style={styles.imageIcon} />
+  ) : icon ? (
+    isRow && isNeutral ? (
+      <IconChip
+        icon={icon}
+        size={ActionRowTokens.iconChipSize}
+        color={tier === "destructive" ? Colors.negative : Colors.brand2}
+      />
+    ) : (
+      <Ionicons
+        name={icon}
+        size={ActionRowTokens.iconSize}
+        color={isNeutral && !isRow && tier === "secondary" ? Colors.brand : colors.icon}
+      />
+    )
+  ) : null;
 
   return (
     <Pressable
@@ -70,54 +128,48 @@ function ActionRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
+      accessibilityState={{ disabled }}
       style={({ pressed }) => [
-        styles.row,
-        hint ? styles.rowWithHint : null,
-        shadowRegressionStyles.actionRowCard,
-        isPrimary && styles.rowPrimaryTint,
+        styles.shell,
+        isRow ? styles.row : styles.button,
+        isNeutral && shadowRegressionStyles.actionRowCard,
+        isPrimary && styles.primary,
+        isGradient && styles.gradient,
         disabled && styles.disabled,
         pressed && !disabled && ActionRowTokens.press,
         style,
       ]}
     >
-      {showAccentStrip && (
+      {isGradient && (
         <LinearGradient
-          colors={
-            isGradient
-              ? ActionRowTokens.gradients.promotional
-              : ActionRowTokens.gradients.primary
-          }
-          style={styles.accentStrip}
+          colors={ActionRowTokens.gradients.promotional}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.gradientFill}
         />
       )}
-      <View style={[styles.iconSlot, hint ? styles.iconSlotWithHint : null]}>
-        {imageIconSource ? (
-          <Image source={imageIconSource} style={styles.imageIcon} />
-        ) : icon ? (
-          <Ionicons
-            name={icon}
-            size={ActionRowTokens.iconSize}
-            color={
-              isDestructive
-                ? GlobalStyles.colors.error500
-                : GlobalStyles.colors.primary500
-            }
-          />
-        ) : null}
-      </View>
-      <View style={styles.textCol}>
+      {iconNode}
+      <View style={isRow ? styles.textCol : styles.buttonTextCol}>
         <Text
           style={[
-            styles.label,
-            isPrimary && styles.labelPrimary,
-            isDestructive && styles.labelDestructive,
+            isRow ? styles.label : styles.buttonLabel,
+            { color: colors.label },
+            !isRow && tier === "secondary" && styles.buttonLabelSecondary,
           ]}
         >
           {label}
         </Text>
-        {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+        {hint ? (
+          <Text style={[styles.hint, { color: colors.hint }]}>{hint}</Text>
+        ) : null}
       </View>
-      {showChevron ? <Text style={styles.chevron}>›</Text> : null}
+      {isRow && showChevron ? (
+        <Ionicons
+          name="chevron-forward"
+          size={ActionRowTokens.chevronSize}
+          color={colors.chevron}
+        />
+      ) : null}
     </Pressable>
   );
 }
@@ -138,64 +190,67 @@ ActionRow.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  row: {
+  shell: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "stretch",
+    minHeight: ActionRowTokens.minHeight,
     borderRadius: ActionRowTokens.borderRadius,
-    padding: ActionRowTokens.padding,
+    paddingHorizontal: ActionRowTokens.paddingHorizontal,
+    paddingVertical: ActionRowTokens.paddingVertical,
     marginBottom: ActionRowTokens.marginBottom,
-    overflow: "hidden",
+    gap: 12,
   },
-  rowWithHint: {
-    alignItems: "flex-start",
+  row: {
+    justifyContent: "flex-start",
   },
-  rowPrimaryTint: {
-    backgroundColor: ActionRowTokens.primaryTint,
+  button: {
+    justifyContent: "center",
+    gap: 8,
   },
-  accentStrip: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: ActionRowTokens.accentStripWidth,
+  primary: {
+    backgroundColor: Colors.brand,
   },
-  iconSlot: {
-    marginRight: dynamicScale(12),
+  // the fill below paints it; the color keeps the corners clean while it loads
+  gradient: {
+    backgroundColor: Colors.lime,
   },
-  iconSlotWithHint: {
-    marginTop: dynamicScale(1, true),
+  gradientFill: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: ActionRowTokens.borderRadius,
   },
   imageIcon: {
     width: ActionRowTokens.imageIconSize,
     height: ActionRowTokens.imageIconSize,
-    borderRadius: 4,
+    borderRadius: 5,
   },
   textCol: {
     flex: 1,
   },
+  buttonTextCol: {
+    flexShrink: 1,
+  },
   label: {
     fontSize: ActionRowTokens.labelFontSize,
     fontWeight: "600",
-    color: GlobalStyles.colors.textColor,
+    letterSpacing: -0.1,
   },
-  labelPrimary: {
-    color: GlobalStyles.colors.primary700,
+  buttonLabel: {
+    fontSize: ActionRowTokens.buttonLabelFontSize,
+    fontWeight: "600",
+    letterSpacing: -0.2,
+    textAlign: "center",
   },
-  labelDestructive: {
-    color: GlobalStyles.colors.error500,
+  buttonLabelSecondary: {
+    color: Colors.brand,
   },
   hint: {
     fontSize: ActionRowTokens.hintFontSize,
-    color: GlobalStyles.colors.textHidden,
-    marginTop: dynamicScale(2, true),
+    lineHeight: Math.round(ActionRowTokens.hintFontSize * 1.35),
+    marginTop: 2,
     flexShrink: 1,
   },
-  chevron: {
-    fontSize: ActionRowTokens.chevronFontSize,
-    color: GlobalStyles.colors.gray600,
-  },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
 });

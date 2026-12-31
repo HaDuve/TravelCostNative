@@ -1,13 +1,9 @@
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
-import { GlobalStyles } from "../../constants/styles";
+import { cardStyle, Colors, Radius, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
-import {
-  ActionRowTokens,
-  actionRowCardShell,
-} from "../../styles/action-row-tokens";
 import AirmailEdge from "./AirmailEdge";
 import Signature from "./Signature";
 
@@ -23,10 +19,10 @@ const PARAGRAPH_KEYS = [
 /** A short airmail letter from Hannes: photo, a few lines, signature. */
 const LetterCard = () => {
   const layout = useLayoutProfile();
-  const photoSize = layout.type(104);
+  const photoSize = scaled(96);
 
   return (
-    <View style={actionRowCardShell}>
+    <View style={cardStyle}>
       <View style={styles.paper}>
         <AirmailEdge />
         <View style={{ gap: layout.space(2), padding: layout.space(4) }}>
@@ -46,26 +42,17 @@ const LetterCard = () => {
                 },
               ]}
             />
-            <Text
-              accessibilityRole="header"
-              style={[styles.greeting, { fontSize: layout.type(26) }]}
-            >
+            <Text accessibilityRole="header" style={styles.greeting}>
               {i18n.t("aboutMeGreeting")}
             </Text>
           </View>
           {PARAGRAPH_KEYS.map((key) => (
-            <Text
-              key={key}
-              style={[
-                styles.text,
-                { fontSize: layout.type(16), lineHeight: layout.type(23) },
-              ]}
-            >
+            <Text key={key} style={styles.text}>
               {i18n.t(key)}
             </Text>
           ))}
           <View style={styles.signature}>
-            <Signature height={layout.type(38)} />
+            <Signature height={scaled(38)} />
           </View>
         </View>
         <AirmailEdge />
@@ -79,7 +66,7 @@ export default LetterCard;
 const styles = StyleSheet.create({
   paper: {
     // Clips the striped edges to the card without clipping the card's shadow.
-    borderRadius: ActionRowTokens.borderRadius - ActionRowTokens.borderWidth,
+    borderRadius: Radius.lg,
     overflow: "hidden",
   },
   hello: {
@@ -87,16 +74,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   photo: {
-    borderColor: GlobalStyles.colors.primary200,
+    borderColor: Colors.tint2,
     borderWidth: 3,
   },
   greeting: {
-    color: GlobalStyles.colors.primary800,
+    ...Type.title2,
+    color: Colors.brand,
     flex: 1,
-    fontWeight: "800",
   },
+  // a letter: more room between the lines than a row of a list has
   text: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
+    lineHeight: scaled(24),
   },
   signature: {
     alignItems: "flex-end",

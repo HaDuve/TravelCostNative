@@ -99,7 +99,6 @@ const styles = StyleSheet.create({
     left: -9999,
   },
   nonDigit: {
-    opacity: 0.5,
     textAlign: "center",
   },
 });

@@ -1,4 +1,7 @@
+import { DateTime } from "luxon";
+
 import { i18n } from "../i18n/i18n";
+import { toNumericDayMonth, toShortMonth, toShortWeekday } from "./dateTime";
 import {
   getDateMinusDays,
   getDatePlusDays,
@@ -55,6 +58,21 @@ export function periodCardLabel(periodName: string, start: Date): string {
     }
     case "month":
       return `${toMonthString(start)} ${start.getFullYear()}`;
+    default:
+      return String(start.getFullYear());
+  }
+}
+
+/** The few characters under one bar of the Overview's chart. "total" shows years. */
+export function periodAxisLabel(periodName: string, start: Date): string {
+  const dateTime = DateTime.fromJSDate(start);
+  switch (periodName) {
+    case "day":
+      return toShortWeekday(dateTime);
+    case "week":
+      return toNumericDayMonth(dateTime);
+    case "month":
+      return toShortMonth(dateTime);
     default:
       return String(start.getFullYear());
   }

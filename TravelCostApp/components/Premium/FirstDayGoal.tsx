@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { MODAL_MAX_WIDTH } from "../../util/modal-frame-layout";
@@ -47,13 +47,10 @@ const FirstDayGoal = ({ onAnswer }: FirstDayGoalProps) => {
         },
       ]}
     >
-      <Text
-        accessibilityRole="header"
-        style={[styles.title, { fontSize: layout.type(20) }]}
-      >
+      <Text accessibilityRole="header" style={styles.title}>
         {i18n.t("paywallGoalQuestion")}
       </Text>
-      <Text style={[styles.hint, { fontSize: layout.type(15) }]}>
+      <Text style={[styles.hint, { marginBottom: layout.space(1) }]}>
         {i18n.t("paywallGoalHint")}
       </Text>
       {GOALS.map((goal) => (
@@ -84,10 +81,10 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   title: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "700",
+    ...Type.title2,
   },
   hint: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.subhead,
+    color: Colors.ink2,
   },
 });

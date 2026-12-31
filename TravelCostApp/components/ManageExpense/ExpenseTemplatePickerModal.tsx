@@ -6,11 +6,10 @@ import * as Haptics from "expo-haptics";
 import AppModal from "../UI/AppModal";
 import ExpenseListRow from "../ExpensesOutput/ExpenseListRow";
 import ExpenseTemplateHelpModal from "./ExpenseTemplateHelpModal";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import type { ExpenseData } from "../../util/expense";
 import { useLayoutProfile } from "../../store/layout-context";
-import { dynamicScale } from "../../util/scalingUtil";
 import InfoButton from "../UI/InfoButton";
 
 export type ExpenseTemplatePickerModalProps = {
@@ -129,16 +128,16 @@ export default ExpenseTemplatePickerModal;
 const styles = StyleSheet.create({
   modalContent: { paddingBottom: 0 },
   infoButton: { marginHorizontal: 12 },
+  // Same as the day headers of the Expense list.
   sectionSubtitle: {
-    fontWeight: "600",
-    fontSize: dynamicScale(14, false, 0.5),
-    color: GlobalStyles.colors.gray700,
-    marginTop: dynamicScale(8, true),
-    marginBottom: dynamicScale(4, true),
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+    marginTop: 10,
+    marginBottom: 4,
   },
   list: {
     flexGrow: 0,
     flexShrink: 1,
-    maxHeight: dynamicScale(520, true),
+    maxHeight: scaled(520),
   },
 });

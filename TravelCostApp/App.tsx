@@ -22,7 +22,6 @@ import {
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import {
-  BottomTabBar,
   createBottomTabNavigator,
 } from "@react-navigation/bottom-tabs";
 import * as SplashScreen from "expo-splash-screen";
@@ -31,10 +30,10 @@ import { NetworkProvider } from "react-native-offline";
 import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import SignupScreen from "./screens/SignupScreen";
+import { Colors } from "./constants/theme";
 import LoginScreen from "./screens/LoginScreen";
 
 import ManageExpense from "./screens/ManageExpense";
-import { GlobalStyles } from "./constants/styles";
 import AuthContextProvider, { AuthContext } from "./store/auth-context";
 import ExpensesContextProvider, {
   ExpensesContext,
@@ -113,14 +112,13 @@ import { versionCheck } from "./util/version";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import ChangelogScreen from "./screens/ChangelogScreen";
 import LayoutHarnessScreen from "./screens/LayoutHarnessScreen";
-import { Badge } from "react-native-paper";
 import { ExpenseData } from "./util/expense";
 
 import safeLogError from "./util/error";
-import { constantScale, dynamicScale } from "./util/scalingUtil";
 import OrientationContextProvider from "./store/orientation-context";
 import LayoutContextProvider, { useLayoutProfile } from "./store/layout-context";
 import BottomInset from "./components/layout/BottomInset";
+import AppTabBar from "./components/layout/AppTabBar";
 import DesktopSidebar from "./components/layout/DesktopSidebar";
 import {
   initializeVexo,
@@ -143,7 +141,6 @@ const Stack = createNativeStackNavigator();
 const AuthStack = createNativeStackNavigator();
 const BottomTabs = createBottomTabNavigator();
 
-const IconSize = constantScale(24, 0.1);
 
 /** Tear down tab content when blurred (RN7 replacement for removed unmountOnBlur). */
 function UnmountOnBlur({ children }: { children: React.ReactNode }) {
@@ -168,7 +165,7 @@ function SafeAreaWrapper({ children }: { children: React.ReactNode }) {
         // No paddingBottom here: BottomInset paints that area in the color of what is above it
         paddingLeft: insets.left,
         paddingRight: insets.right,
-        backgroundColor: GlobalStyles.colors.backgroundColor,
+        backgroundColor: Colors.canvas,
       }}
     >
       {children}
@@ -179,9 +176,9 @@ function NotAuthenticatedStack() {
   return (
     <AuthStack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: GlobalStyles.colors.primary500 },
-        headerTintColor: GlobalStyles.colors.textColor,
-        contentStyle: { backgroundColor: GlobalStyles.colors.backgroundColor },
+        headerStyle: { backgroundColor: Colors.brand2 },
+        headerTintColor: Colors.ink,
+        contentStyle: { backgroundColor: Colors.canvas },
       }}
     >
       <AuthStack.Screen
@@ -205,8 +202,8 @@ function AuthenticatedStack() {
       <>
         <Stack.Navigator
           screenOptions={{
-            headerStyle: { backgroundColor: GlobalStyles.colors.primary500 },
-            headerTintColor: GlobalStyles.colors.backgroundColor,
+            headerStyle: { backgroundColor: Colors.brand2 },
+            headerTintColor: Colors.canvas,
           }}
         >
           <Stack.Screen
@@ -426,7 +423,7 @@ function Navigation() {
         <View
           style={{
             flex: 1,
-            backgroundColor: GlobalStyles.colors.backgroundColor,
+            backgroundColor: Colors.canvas,
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -454,8 +451,6 @@ function Home() {
   );
   const validSplitSummary = hasExp && hasExpensesWithSplit;
 
-  // BottomInset paints the bottom safe area — don't pad tab bar again.
-  const homeTabBarHeight = dynamicScale(48, false, 0.5);
   const { isDesktop } = useLayoutProfile();
 
   return (
@@ -463,32 +458,29 @@ function Home() {
       initialRouteName={FirstScreen}
       backBehavior={"history"}
       detachInactiveScreens={true}
+      // BottomInset paints the bottom safe area — don't pad tab bar again.
       safeAreaInsets={{ bottom: 0 }}
       tabBar={(props) =>
-        isDesktop ? <DesktopSidebar {...props} /> : <BottomTabBar {...props} />
+        isDesktop ? <DesktopSidebar {...props} /> : <AppTabBar {...props} />
       }
       screenOptions={{
         tabBarPosition: isDesktop ? "left" : "bottom",
         headerShown: false,
         lazy: true,
-        tabBarStyle: {
-          backgroundColor: GlobalStyles.colors.gray500,
-          borderTopWidth: dynamicScale(1, false, 0.5),
-          borderTopColor: GlobalStyles.colors.gray600,
-          height: homeTabBarHeight,
-          paddingBottom: 0,
-        },
-        tabBarActiveTintColor: GlobalStyles.colors.primary500,
+        sceneStyle: { backgroundColor: Colors.canvas },
       }}
     >
       <BottomTabs.Screen
         name="RecentExpenses"
         component={MemoizedRecentExpenses}
         options={{
-          tabBarShowLabel: false,
           tabBarLabel: i18n.t("expensesTab"),
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="home-outline" size={IconSize} color={color} />
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons
+              name={focused ? "wallet" : "wallet-outline"}
+              size={size}
+              color={color}
+            />
           ),
         }}
       />
@@ -498,13 +490,20 @@ function Home() {
         component={OverviewScreen}
         layout={({ children }) => <UnmountOnBlur>{children}</UnmountOnBlur>}
         options={{
-          tabBarShowLabel: false,
           title: i18n.t("overviewTab"),
           tabBarLabel: i18n.t("overviewTab"),
-          tabBarIcon: ({ color }) => (
+          tabBarIcon: ({ color, focused, size }) => (
             <Ionicons
-              name={isShowingGraph ? "bar-chart-outline" : "pie-chart-outline"}
-              size={IconSize}
+              name={
+                isShowingGraph
+                  ? focused
+                    ? "bar-chart"
+                    : "bar-chart-outline"
+                  : focused
+                    ? "pie-chart"
+                    : "pie-chart-outline"
+              }
+              size={size}
               color={color}
             />
           ),
@@ -516,10 +515,13 @@ function Home() {
           component={FinderScreen}
           options={{
             title: i18n.t("settingsTab"),
-            tabBarShowLabel: false,
             tabBarLabel: i18n.t("finderTab"),
-            tabBarIcon: ({ color }) => (
-              <Ionicons name="search-outline" size={IconSize} color={color} />
+            tabBarIcon: ({ color, focused, size }) => (
+              <Ionicons
+                name={focused ? "search" : "search-outline"}
+                size={size}
+                color={color}
+              />
             ),
           }}
         />
@@ -531,10 +533,13 @@ function Home() {
           layout={({ children }) => <UnmountOnBlur>{children}</UnmountOnBlur>}
           options={{
             title: i18n.t("settingsTab"),
-            tabBarShowLabel: false,
-            tabBarLabel: i18n.t("financialTab"),
-            tabBarIcon: ({ color }) => (
-              <Ionicons name="cash-outline" size={IconSize} color={color} />
+            tabBarLabel: i18n.t("balancesTab"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <Ionicons
+                name={focused ? "cash" : "cash-outline"}
+                size={size}
+                color={color}
+              />
             ),
           }}
         />
@@ -544,17 +549,30 @@ function Home() {
         component={ProfileScreen}
         options={{
           title: i18n.t("profileTab"),
-          tabBarShowLabel: false,
-          tabBarLabel: i18n.t("myBudgets"),
-          tabBarIcon: ({ color }) => (
+          tabBarLabel: i18n.t("budgetsTab"),
+          tabBarIcon: ({ color, focused, size }) => (
             <View>
+              <Ionicons
+                name={focused ? "globe" : "globe-outline"}
+                size={size}
+                color={color}
+              />
               {hasNewChanges && (
-                <Badge
-                  style={{ position: "absolute" }}
-                  size={dynamicScale(6, false, 0.5)}
+                <View
+                  testID="tab-profile-badge"
+                  style={{
+                    position: "absolute",
+                    top: -1,
+                    right: -3,
+                    width: 9,
+                    height: 9,
+                    borderRadius: 5,
+                    borderWidth: 1.5,
+                    borderColor: Colors.surface,
+                    backgroundColor: Colors.negative,
+                  }}
                 />
               )}
-              <Ionicons name="globe-outline" size={IconSize} color={color} />
             </View>
           ),
         }}

@@ -1,20 +1,21 @@
-import Toast, {
-  BaseToast,
-  ErrorToast,
-  ToastConfig,
-} from "react-native-toast-message";
+import Toast, { ToastConfig } from "react-native-toast-message";
 import React from "react";
-import { StyleSheet, View } from "react-native";
-import { ActivityIndicator } from "react-native-paper";
-import { GlobalStyles } from "../../constants/styles";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
-import { Text, TextStyle, ViewStyle } from "react-native";
-
-import { i18n } from "../../i18n/i18n";
-
-import * as Progress from "react-native-progress";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+
+import { Colors, Pressed, Radius, scaled, Type } from "../../constants/theme";
+import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
+import { i18n } from "../../i18n/i18n";
 import ActionRow from "./ActionRow";
+import MeterBar from "../charts/MeterBar";
+import { TAB_BAR_HEIGHT } from "../layout/AppTabBar";
 import { ActionRowTokens } from "../../styles/action-row-tokens";
 import { ModalTokens } from "../../styles/modal-tokens";
 import { getMMKVString, MMKV_KEYS, setMMKVString } from "../../store/mmkv";
@@ -22,143 +23,133 @@ import { DEVELOPER_MODE } from "../../confAppConstants";
 import { openPaywall } from "../../util/paywall";
 import { isPremiumMember } from "../Premium/PremiumConstants";
 import { shouldShowOnboarding } from "../Rating/firstStartUtil";
-import { Pressable } from "react-native";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
-import { DeviceType, deviceType } from "expo-device";
 import { OnboardingFlags } from "../../types/onboarding";
 
-const MINHEIGHT = dynamicScale(60, true);
-const MINHEIGHT_LOADINGBAR = dynamicScale(88, true);
-const MAXHEIGHT = dynamicScale(100, true);
-const MINWIDTH = dynamicScale(250);
-const MAXWIDTH = dynamicScale(350);
+const MINHEIGHT = scaled(56);
+const MAXWIDTH = 420;
+const SCREEN_MARGIN = 16;
+const TOP_OFFSET = 10;
+// Clear of the tab bar and of the add button above it.
+const BOTTOM_OFFSET = TAB_BAR_HEIGHT + 84;
 
-const CONTENTCONTAINERSTYLE: ViewStyle = { paddingLeft: dynamicScale(10) };
-/** The library's default #979797 is only 2.75:1 on this surface. */
-const TEXT2STYLE: TextStyle = {
-  fontSize: dynamicScale(15, false, 0.5),
-  fontWeight: "400",
-  color: GlobalStyles.colors.gray700,
+type Tone = "success" | "error" | "loading";
+
+type ToastCardProps = {
+  tone: Tone;
+  text1?: string;
+  text2?: string;
+  onPress: () => void;
+  /** Between 0 and 1: draws a bar under the text. */
+  progress?: number;
+  /** A text button on the right, such as "Undo". */
+  action?: { label: string; onPress: () => void };
 };
-const SIZESTYLES: ViewStyle = {
-  minHeight: MINHEIGHT,
-  maxHeight: MAXHEIGHT,
-  minWidth: MINWIDTH,
-  maxWidth: MAXWIDTH,
-};
+
+/** What every toast looks like: a white card with an icon that says how it went. */
+function ToastCard({
+  tone,
+  text1,
+  text2,
+  onPress,
+  progress,
+  action,
+}: ToastCardProps) {
+  const { width } = useWindowDimensions();
+  const hasProgress =
+    typeof progress === "number" && progress >= 0 && progress <= 1;
+
+  return (
+    <View
+      style={[
+        styles.card,
+        shadowRegressionStyles.toastSurface,
+        { width: Math.min(width - SCREEN_MARGIN * 2, MAXWIDTH) },
+      ]}
+    >
+      <Pressable
+        accessibilityRole="alert"
+        onPress={onPress}
+        style={styles.body}
+      >
+        {tone === "loading" ? (
+          <ActivityIndicator
+            testID="toast-loading-spinner"
+            size="small"
+            color={Colors.brand2}
+            style={styles.icon}
+          />
+        ) : (
+          <Ionicons
+            name={tone === "error" ? "alert-circle" : "checkmark-circle"}
+            size={scaled(22)}
+            color={tone === "error" ? Colors.negative : Colors.positive}
+            style={styles.icon}
+          />
+        )}
+        <View style={styles.texts}>
+          {!!text1 && (
+            <Text numberOfLines={2} style={styles.text1}>
+              {text1}
+            </Text>
+          )}
+          {!!text2 && (
+            <Text numberOfLines={2} style={styles.text2}>
+              {text2}
+            </Text>
+          )}
+          {hasProgress && (
+            <View
+              style={[
+                styles.progress,
+                shadowRegressionStyles.toastProgressBarTrack,
+              ]}
+            >
+              <MeterBar progress={progress} color={Colors.brand2} height={4} />
+            </View>
+          )}
+        </View>
+      </Pressable>
+      {action && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          onPress={action.onPress}
+          hitSlop={8}
+          style={({ pressed }) => [styles.action, pressed && Pressed.dim]}
+        >
+          <Text style={styles.actionText}>{action.label}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
 
 const toastConfig: ToastConfig = {
   success: (props) => (
-    <BaseToast
-      {...props}
-      style={[
-        {
-          borderLeftColor: GlobalStyles.colors.primary500,
-          backgroundColor: GlobalStyles.colors.backgroundColor,
-        },
-        SIZESTYLES,
-        shadowRegressionStyles.toastSurface,
-      ]}
-      contentContainerStyle={CONTENTCONTAINERSTYLE}
-      text1Style={{
-        fontSize: dynamicScale(17, false, 0.5),
-        fontWeight: "500",
-      }}
-      text2Style={TEXT2STYLE}
-      text1NumberOfLines={2}
-      text2NumberOfLines={2}
+    <ToastCard
+      tone="success"
+      text1={props.text1}
+      text2={props.text2}
       onPress={() => Toast.hide()}
     />
   ),
   error: (props) => (
-    <ErrorToast
-      {...props}
-      style={[
-        {
-          borderLeftColor: GlobalStyles.colors.error500,
-          backgroundColor: GlobalStyles.colors.backgroundColor,
-          minHeight: MINHEIGHT,
-        },
-        SIZESTYLES,
-        shadowRegressionStyles.toastSurface,
-      ]}
-      contentContainerStyle={CONTENTCONTAINERSTYLE}
-      text1Style={{
-        fontSize: dynamicScale(17, false, 0.5),
-        fontWeight: "500",
-      }}
-      text2Style={TEXT2STYLE}
-      text1NumberOfLines={2}
-      text2NumberOfLines={2}
+    <ToastCard
+      tone="error"
+      text1={props.text1}
+      text2={props.text2}
       onPress={() => Toast.hide()}
     />
   ),
-  loading: (props) => {
-    const { progress } = props.props;
-    const isTablet = deviceType === DeviceType.TABLET;
-    const size = isTablet ? "large" : "small";
-    const progressValid =
-      progress && typeof progress == "number" && progress >= 0 && progress <= 1;
-    const barWidth = dynamicScale(260, false, 0.4);
-    const loadingColor = GlobalStyles.colors.cat8;
-    const unfilledColor = GlobalStyles.colors.gray600;
-    const loadingBarJSX = progressValid ? (
-      <View style={shadowRegressionStyles.toastProgressBarTrack}>
-        <Progress.Bar
-          style={{
-            marginTop: dynamicScale(-22, true),
-            marginLeft: dynamicScale(14),
-          }}
-          progress={progress}
-          color={loadingColor}
-          unfilledColor={unfilledColor}
-          borderWidth={0}
-          borderRadius={dynamicScale(8, false, 0.5)}
-          height={constantScale(14, 0.5)}
-          width={barWidth}
-        ></Progress.Bar>
-      </View>
-    ) : (
-      <></>
-    );
-    return (
-      <View style={[styles.toastLoadingOuter, shadowRegressionStyles.toastSurface]}>
-        <BaseToast
-          {...props}
-          style={[
-            {
-              borderLeftColor: GlobalStyles.colors.cat8,
-              backgroundColor: GlobalStyles.colors.backgroundColor,
-            },
-            SIZESTYLES,
-            shadowRegressionStyles.toastSurface,
-            progressValid && {
-              minHeight: MINHEIGHT_LOADINGBAR,
-              paddingBottom: dynamicScale(16, true),
-            },
-          ]}
-          contentContainerStyle={CONTENTCONTAINERSTYLE}
-          text1Style={{
-            fontSize: dynamicScale(17, false, 0.5),
-            fontWeight: "500",
-          }}
-          text2Style={TEXT2STYLE}
-          text1NumberOfLines={2}
-          text2NumberOfLines={2}
-          renderTrailingIcon={() => (
-            <ActivityIndicator
-              testID="toast-loading-spinner"
-              size={size}
-              color={GlobalStyles.colors.primaryGrayed}
-              style={styles.toastSpinner}
-            />
-          )}
-          onPress={() => Toast.hide()}
-        />
-        {loadingBarJSX}
-      </View>
-    );
-  },
+  loading: (props) => (
+    <ToastCard
+      tone="loading"
+      text1={props.text1}
+      text2={props.text2}
+      progress={props.props?.progress}
+      onPress={() => Toast.hide()}
+    />
+  ),
   banner: (props) => (
     <View style={[styles.banner, shadowRegressionStyles.toastSurface]}>
       <ActionRow
@@ -175,87 +166,39 @@ const toastConfig: ToastConfig = {
         accessibilityRole="button"
         accessibilityLabel={i18n.t("close")}
         onPress={() => Toast.hide()}
-        style={styles.bannerClose}
+        style={({ pressed }) => [styles.bannerClose, pressed && Pressed.dim]}
       >
         <Ionicons
           name="close"
           size={ModalTokens.closeIconSize}
-          color={GlobalStyles.colors.gray700}
+          color={Colors.onLime}
         />
       </Pressable>
     </View>
   ),
   deletedExpense: (props) => {
-    const onUndo = props.props?.onUndo as (() => void | Promise<void>) | undefined;
-    const onDismissUndo = props.props?.onDismissUndo as (() => void) | undefined;
+    const onUndo = props.props?.onUndo as
+      | (() => void | Promise<void>)
+      | undefined;
+    const onDismissUndo = props.props?.onDismissUndo as
+      | (() => void)
+      | undefined;
     return (
-      <View
-        style={[
-          {
-            flexDirection: "row",
-            borderLeftWidth: 5,
-            borderLeftColor: GlobalStyles.colors.primary500,
-            backgroundColor: "#FFF",
-            borderRadius: dynamicScale(6),
-          },
-          SIZESTYLES,
-          shadowRegressionStyles.toastSurface,
-        ]}
-      >
-        <Pressable
-          style={[
-            CONTENTCONTAINERSTYLE,
-            {
-              flex: 1,
-              justifyContent: "center",
-              paddingVertical: dynamicScale(8),
-            },
-          ]}
-          onPress={() => {
-            onDismissUndo?.();
-            Toast.hide();
-          }}
-        >
-          {(props.text1?.length ?? 0) > 0 && (
-            <Text
-              style={{
-                fontSize: dynamicScale(17, false, 0.5),
-                fontWeight: "500",
-              }}
-              numberOfLines={2}
-            >
-              {props.text1}
-            </Text>
-          )}
-          {(props.text2?.length ?? 0) > 0 && (
-            <Text
-              style={TEXT2STYLE}
-              numberOfLines={2}
-            >
-              {props.text2}
-            </Text>
-          )}
-        </Pressable>
-        <Pressable
-          onPress={() => {
+      <ToastCard
+        tone="success"
+        text1={props.text1}
+        text2={props.text2}
+        onPress={() => {
+          onDismissUndo?.();
+          Toast.hide();
+        }}
+        action={{
+          label: i18n.t("undo"),
+          onPress: () => {
             void onUndo?.();
-          }}
-          style={{
-            justifyContent: "center",
-            paddingHorizontal: dynamicScale(12),
-          }}
-        >
-          <Text
-            style={{
-              color: GlobalStyles.colors.primary500,
-              fontSize: dynamicScale(16, false, 0.5),
-              fontWeight: "600",
-            }}
-          >
-            {i18n.t("undo")}
-          </Text>
-        </Pressable>
-      </View>
+          },
+        }}
+      />
     );
   },
 };
@@ -303,7 +246,7 @@ export async function showBanner(
     text2: i18n.t("bannerText2"),
     autoHide: false,
     position: "top",
-    topOffset: dynamicScale(10, true),
+    topOffset: TOP_OFFSET,
     onPress: () => {
       openPaywall(navigation, "banner");
     },
@@ -314,8 +257,8 @@ export async function showBanner(
 const ToastComponent = () => {
   return (
     <Toast
-      topOffset={dynamicScale(10, true)}
-      bottomOffset={dynamicScale(40, true)}
+      topOffset={TOP_OFFSET}
+      bottomOffset={BOTTOM_OFFSET}
       config={toastConfig}
       position={"bottom"}
     />
@@ -325,10 +268,51 @@ const ToastComponent = () => {
 export default ToastComponent;
 
 const styles = StyleSheet.create({
-  toastLoadingOuter: {
-    flex: 1,
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: MINHEIGHT,
+    borderRadius: Radius.lg,
   },
-  toastSpinner: { alignSelf: "center", marginRight: 20 },
+  body: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  icon: {
+    flexShrink: 0,
+  },
+  texts: {
+    flex: 1,
+    gap: 2,
+  },
+  text1: {
+    ...Type.subheadStrong,
+  },
+  // The library's default #979797 is only 2.75:1 on this surface.
+  text2: {
+    ...Type.footnote,
+    color: Colors.ink2,
+  },
+  progress: {
+    flexDirection: "row",
+    marginTop: 8,
+    borderRadius: Radius.pill,
+  },
+  action: {
+    alignSelf: "stretch",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: Colors.line,
+  },
+  actionText: {
+    ...Type.subheadStrong,
+    color: Colors.brand,
+  },
   banner: {
     width: MAXWIDTH,
     maxWidth: "95%",

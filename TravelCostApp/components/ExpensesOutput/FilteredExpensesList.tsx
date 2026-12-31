@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
@@ -6,8 +6,9 @@ import * as Haptics from "expo-haptics";
 import ExpenseListEntryRow from "./ExpenseListEntryRow";
 import { useDatedExpenseListEntries } from "../../hooks/useExpenseListEntries";
 import { useLayoutProfile } from "../../store/layout-context";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Radius } from "../../constants/theme";
 import type { ExpenseData } from "../../util/expense";
+import { expenseRowPositions } from "../../util/expense-list-sections";
 
 type FilteredExpensesListProps = {
   expenses: ExpenseData[];
@@ -29,10 +30,12 @@ export default function FilteredExpensesList({
     [navigation]
   );
 
-  const rows = entries.map((entry) => (
+  const positions = useMemo(() => expenseRowPositions(entries), [entries]);
+  const rows = entries.map((entry, index) => (
     <ExpenseListEntryRow
       key={entry.key}
       entry={entry}
+      position={positions[index]}
       onPressExpense={navigateToExpense}
     />
   ));
@@ -63,13 +66,13 @@ export default function FilteredExpensesList({
 
 const styles = StyleSheet.create({
   listContent: {
-    paddingBottom: 16,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    paddingBottom: 24,
+    backgroundColor: Colors.canvas,
   },
   card: {
     flexShrink: 1,
     overflow: "hidden",
-    borderRadius: 16,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.canvas,
   },
 });

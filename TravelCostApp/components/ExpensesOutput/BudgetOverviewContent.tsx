@@ -1,11 +1,12 @@
 import React from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
-import * as Progress from "react-native-progress";
 
 import { GlobalStyles } from "../../constants/styles";
+import { Colors, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { formatExpenseWithCurrency } from "../../util/string";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
+import MeterBar from "../charts/MeterBar";
+import Avatar from "../UI/Avatar";
 
 export interface BudgetOverviewContentProps {
   travellerList: string[];
@@ -35,26 +36,31 @@ type BudgetRowProps = {
   amount: string;
   progress: number;
   color: string;
+  /** A Traveller's row starts with their initial. */
+  avatarName?: string;
 };
 
 /** Name and amount above the bar, so the amount never sits on the bar's gray. */
-const BudgetRow = ({ label, amount, progress, color }: BudgetRowProps) => (
+const BudgetRow = ({
+  label,
+  amount,
+  progress,
+  color,
+  avatarName,
+}: BudgetRowProps) => (
   <View style={styles.row}>
-    <View style={styles.rowText}>
-      <Text style={styles.label} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={styles.amount}>{amount}</Text>
+    {avatarName ? <Avatar name={avatarName} size={32} /> : null}
+    <View style={styles.rowBody}>
+      <View style={styles.rowText}>
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={styles.amount}>{amount}</Text>
+      </View>
+      <View style={styles.meter}>
+        <MeterBar progress={progress} color={color} />
+      </View>
     </View>
-    <Progress.Bar
-      color={color}
-      unfilledColor={GlobalStyles.colors.gray600}
-      borderWidth={0}
-      progress={Math.min(progress, 1)}
-      width={null}
-      height={constantScale(6, 0.5)}
-      borderRadius={dynamicScale(6)}
-    />
   </View>
 );
 
@@ -131,6 +137,7 @@ const BudgetOverviewContent = ({
             return (
               <BudgetRow
                 label={item}
+                avatarName={item}
                 amount={formatExpenseWithCurrency(
                   +travellerSplitExpenseSums[index].toFixed(2),
                   currency,
@@ -183,42 +190,49 @@ export default BudgetOverviewContent;
 const styles = StyleSheet.create({
   travellerList: {
     flexGrow: 0,
-    maxHeight: dynamicScale(320, false, 0.5),
+    maxHeight: scaled(320),
   },
   row: {
-    paddingVertical: dynamicScale(8, true),
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 8,
+  },
+  rowBody: {
+    flex: 1,
   },
   rowText: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
-    marginBottom: dynamicScale(6, true),
+    marginBottom: 6,
   },
   label: {
+    ...Type.callout,
     flexShrink: 1,
-    marginRight: dynamicScale(12),
-    fontSize: dynamicScale(16, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+    marginRight: 12,
   },
   amount: {
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.textColor,
+    ...Type.calloutStrong,
+    fontVariant: ["tabular-nums"],
+  },
+  // MeterBar grows along a row
+  meter: {
+    flexDirection: "row",
   },
   info: {
-    fontSize: dynamicScale(14, false, 0.5),
-    lineHeight: dynamicScale(20, false, 0.5),
-    color: GlobalStyles.colors.gray700,
+    ...Type.subhead,
+    color: Colors.ink2,
   },
   status: {
     flexDirection: "row",
-    marginTop: dynamicScale(8, true),
+    marginTop: 10,
   },
   statusDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    marginTop: dynamicScale(5, false, 0.5),
+    marginTop: scaled(5),
     marginRight: 8,
   },
   statusText: { flex: 1 },

@@ -1,24 +1,16 @@
 import { useState, useContext } from "react";
-import {
-  Alert,
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-} from "react-native";
+import { Alert, View, Text, StyleSheet, ScrollView } from "react-native";
 import { DateTime } from "luxon";
-import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { UserContext } from "../../store/user-context";
 import { TripContext } from "../../store/trip-context";
 import { NetworkContext } from "../../store/network-context";
 import { SettingsContext } from "../../store/settings-context";
-import { GlobalStyles } from "../../constants/styles";
-import { dynamicScale } from "../../util/scalingUtil";
+import { Colors, Type } from "../../constants/theme";
+import Input from "../ManageExpense/Input";
 import ActionRow from "../UI/ActionRow";
 import AppModal from "../UI/AppModal";
+import MoreOptionsToggle from "../UI/MoreOptionsToggle";
 import PropTypes from "prop-types";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -152,7 +144,6 @@ const GetLocalPriceButton = ({ navigation, style }) => {
     <>
       <ActionRow
         testID="profile-get-local-price"
-        tier="gradient"
         label={i18n.t("getLocalPriceTitle")}
         hint={i18n.t("getLocalPriceHint")}
         imageIconSource={require("../../assets/chatgpt-logo.jpeg")}
@@ -178,43 +169,32 @@ const GetLocalPriceButton = ({ navigation, style }) => {
             {i18n.t("getLocalPriceModalSubtitle")}
           </Text>
 
-          <TextInput
-            style={styles.textInput}
-            value={productInput}
-            onChangeText={setProductInput}
+          <Input
             placeholder={i18n.t("getLocalPricePlaceholder")}
-            placeholderTextColor={GlobalStyles.colors.gray700}
             autoFocus={true}
-            multiline={false}
-            returnKeyType="done"
-            onSubmitEditing={handleLocalPriceSubmit}
+            selectTextOnFocus={false}
+            textInputConfig={{
+              value: productInput,
+              onChangeText: setProductInput,
+              multiline: false,
+              returnKeyType: "done",
+              accessibilityLabel: i18n.t("getLocalPricePlaceholder"),
+              onSubmitEditing: handleLocalPriceSubmit,
+            }}
           />
 
-          <Pressable
+          <MoreOptionsToggle
             testID="get-local-price-advanced-toggle"
+            expanded={!hideAdvanced}
             onPress={toggleAdvancedHandler}
-          >
-            <View style={styles.advancedRow}>
-              <Ionicons
-                name={
-                  hideAdvanced
-                    ? "arrow-down-circle-outline"
-                    : "arrow-forward-circle-outline"
-                }
-                size={dynamicScale(28, false, 0.5)}
-                color={GlobalStyles.colors.primary500}
-              />
-              <Text style={styles.advancedText}>
-                {hideAdvanced
-                  ? i18n.t("showMoreOptions")
-                  : i18n.t("showLessOptions")}
-              </Text>
-            </View>
-          </Pressable>
+          />
 
           {!hideAdvanced && (
-            <View testID="get-local-price-advanced-options">
-              <View style={styles.currencyContainer}>
+            <View
+              testID="get-local-price-advanced-options"
+              style={styles.advanced}
+            >
+              <View>
                 <Text style={styles.fieldLabel}>
                   {i18n.t("currencyLabel")}
                 </Text>
@@ -225,7 +205,7 @@ const GetLocalPriceButton = ({ navigation, style }) => {
                 />
               </View>
 
-              <View style={styles.countryContainer}>
+              <View>
                 <Text style={styles.fieldLabel}>
                   {i18n.t("countryLabel")}
                 </Text>
@@ -236,18 +216,16 @@ const GetLocalPriceButton = ({ navigation, style }) => {
                 />
               </View>
 
-              <View style={styles.dateContainer}>
+              <View>
                 <Text style={styles.fieldLabel}>
                   {i18n.t("dateLabel")}
                 </Text>
-                {DatePickerContainer({
-                  openDatePickerRange,
-                  startDate,
-                  endDate,
-                  dateIsRanged,
-                  hideBottomBorder: true,
-                  narrow: true,
-                })}
+                <DatePickerContainer
+                  openDatePickerRange={openDatePickerRange}
+                  startDate={startDate}
+                  endDate={endDate}
+                  dateIsRanged={dateIsRanged}
+                />
               </View>
             </View>
           )}
@@ -265,11 +243,11 @@ const GetLocalPriceButton = ({ navigation, style }) => {
         />
 
         {/* Inside the card: iOS does not present a second Modal next to an open one. */}
-        {DatePickerModal({
-          showDatePickerRange,
-          onCancelRange,
-          onConfirmRange,
-        })}
+        <DatePickerModal
+          showDatePickerRange={showDatePickerRange}
+          onCancelRange={onCancelRange}
+          onConfirmRange={onConfirmRange}
+        />
       </AppModal>
     </>
   );
@@ -283,53 +261,23 @@ GetLocalPriceButton.propTypes = {
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 1 },
   submit: {
-    marginTop: dynamicScale(4, true),
+    marginTop: 12,
     marginBottom: 0,
   },
   modalSubtitle: {
-    fontSize: dynamicScale(16, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(12, true),
-    lineHeight: dynamicScale(22, true),
+    ...Type.callout,
+    color: Colors.ink2,
+    marginBottom: 14,
   },
-  textInput: {
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.primaryGrayed,
-    borderRadius: dynamicScale(12, false, 0.5),
-    padding: dynamicScale(16, false, 0.5),
-    fontSize: dynamicScale(16, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    marginBottom: dynamicScale(12, true),
-    minHeight: dynamicScale(50, true),
-  },
-  advancedRow: {
-    marginBottom: dynamicScale(12, true),
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    alignItems: "center",
-  },
-  advancedText: {
-    marginLeft: dynamicScale(8, false, 0.3),
-    fontSize: dynamicScale(12, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-  },
-  currencyContainer: {
-    maxWidth: "100%",
-    marginBottom: dynamicScale(8, true),
-  },
-  countryContainer: {
-    maxWidth: "100%",
-    marginBottom: dynamicScale(8, true),
-  },
-  dateContainer: {
-    marginBottom: dynamicScale(16, true),
+  advanced: {
+    gap: 12,
+    paddingBottom: 4,
   },
   fieldLabel: {
-    fontSize: dynamicScale(12, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    marginLeft: dynamicScale(4, false, 0.3),
-    marginBottom: dynamicScale(4, true),
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+    marginLeft: 4,
+    marginBottom: 6,
   },
 });
 

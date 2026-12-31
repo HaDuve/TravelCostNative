@@ -28,7 +28,7 @@ import {
   MAX_TRIPS_NONPREMIUM,
 } from "../../confAppConstants";
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from "../../constants/links";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Pressed, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { ExpensesContext } from "../../store/expenses-context";
@@ -56,13 +56,13 @@ import { syncTrialReminder, trialEnd } from "../../util/trial-reminder";
 import { VexoEvents } from "../../util/vexo-constants";
 import { trackEvent } from "../../util/vexo-tracking";
 import ActionRow from "../UI/ActionRow";
-import BackgroundGradient from "../UI/BackgroundGradient";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
 import CloseQuestion, { type SuggestedPlan } from "./CloseQuestion";
 import OwnNumbers from "./OwnNumbers";
 import PaywallButton from "./PaywallButton";
 import PaywallFooter from "./PaywallFooter";
 import PlanCard, { planPriceText } from "./PlanCard";
+import PremiumBackdrop from "./PremiumBackdrop";
 import PremiumComparison from "./PremiumComparison";
 import PremiumWelcome from "./PremiumWelcome";
 import TrialTimeline from "./TrialTimeline";
@@ -306,12 +306,10 @@ const PaywallScreen = ({ navigation, route }) => {
       accessibilityRole="button"
       disabled={busy !== null}
       hitSlop={4}
-      style={({ pressed }) => [styles.link, pressed && GlobalStyles.pressed]}
+      style={({ pressed }) => [styles.link, pressed && Pressed.dim]}
       onPress={onPress}
     >
-      <Text style={[styles.linkText, { fontSize: layout.type(13) }]}>
-        {label}
-      </Text>
+      <Text style={styles.linkText}>{label}</Text>
     </Pressable>
   );
 
@@ -319,22 +317,18 @@ const PaywallScreen = ({ navigation, route }) => {
   const endedOn = limit ? null : premiumEndedOn(customerInfo);
   const pitch = limit ?? goalPitch();
   const numbers = limit ? [] : ownNumbers(expenses);
-  const smallText = [styles.smallText, { fontSize: layout.type(13) }];
 
   const plansJSX =
     plans === null ? (
       <ActivityIndicator
         testID="paywall-loading"
         size="large"
-        color={GlobalStyles.colors.primary700}
+        color={Colors.brand2}
         style={{ margin: layout.space(6) }}
       />
     ) : plans === "failed" ? (
       <View testID="paywall-load-failed" style={{ gap: layout.space(2) }}>
-        <Text
-          accessibilityRole="alert"
-          style={[styles.pitchText, { fontSize: layout.type(16) }]}
-        >
+        <Text accessibilityRole="alert" style={styles.pitchText}>
           {i18n.t("restoreFailed")}
         </Text>
         <ActionRow
@@ -347,10 +341,7 @@ const PaywallScreen = ({ navigation, route }) => {
         />
       </View>
     ) : (
-      <View
-        accessibilityRole="radiogroup"
-        style={{ gap: layout.space(1) }}
-      >
+      <View accessibilityRole="radiogroup" style={{ gap: layout.space(1) }}>
         {plans.map((option) => (
           <PlanCard
             key={option.kind}
@@ -391,10 +382,7 @@ const PaywallScreen = ({ navigation, route }) => {
   );
 
   return (
-    <BackgroundGradient
-      colors={GlobalStyles.gradientColors}
-      style={styles.screen}
-    >
+    <PremiumBackdrop>
       <ModalScreenHeader
         title={i18n.t("settingsPremiumMember")}
         leading="close"
@@ -431,10 +419,7 @@ const PaywallScreen = ({ navigation, route }) => {
             ) : suggested ? (
               <>
                 {/* They have just seen the rest of the page. */}
-                <Text
-                  accessibilityRole="header"
-                  style={[styles.pitchTitle, { fontSize: layout.type(28) }]}
-                >
+                <Text accessibilityRole="header" style={styles.pitchTitle}>
                   {i18n.t(
                     suggested === "monthly"
                       ? "paywallHeadMonthly"
@@ -456,10 +441,7 @@ const PaywallScreen = ({ navigation, route }) => {
                     !limit && customerInfo === undefined && styles.waiting,
                   ]}
                 >
-                  <Text
-                    accessibilityRole="header"
-                    style={[styles.pitchTitle, { fontSize: layout.type(28) }]}
-                  >
+                  <Text accessibilityRole="header" style={styles.pitchTitle}>
                     {endedOn ? i18n.t("paywallBackTitle") : pitch.title}
                   </Text>
                   {endedOn ? (
@@ -467,11 +449,7 @@ const PaywallScreen = ({ navigation, route }) => {
                   ) : numbers.length > 0 ? (
                     <OwnNumbers tripName={tripName} numbers={numbers} />
                   ) : (
-                    <Text
-                      style={[styles.pitchText, { fontSize: layout.type(16) }]}
-                    >
-                      {pitch.text}
-                    </Text>
+                    <Text style={styles.pitchText}>{pitch.text}</Text>
                   )}
                 </View>
                 <PremiumComparison />
@@ -496,11 +474,7 @@ const PaywallScreen = ({ navigation, route }) => {
                   <Text
                     testID="paywall-message"
                     accessibilityRole="alert"
-                    style={[
-                      styles.message,
-                      message.isError && styles.error,
-                      { fontSize: layout.type(15) },
-                    ]}
+                    style={[styles.message, message.isError && styles.error]}
                   >
                     {message.text}
                   </Text>
@@ -518,7 +492,7 @@ const PaywallScreen = ({ navigation, route }) => {
                       disabled={busy === "restoring"}
                       onPress={() => void buy()}
                     />
-                    <Text testID="paywall-terms" style={smallText}>
+                    <Text testID="paywall-terms" style={styles.smallText}>
                       {plan.kind === "lifetime"
                         ? i18n.t("paywallTermsLifetime", {
                             price: planPriceText(plan),
@@ -541,7 +515,7 @@ const PaywallScreen = ({ navigation, route }) => {
           </PaywallFooter>
         </>
       )}
-    </BackgroundGradient>
+    </PremiumBackdrop>
   );
 };
 
@@ -563,26 +537,28 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   pitchTitle: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "800",
+    ...Type.title1,
+    color: Colors.brand,
     textAlign: "center",
   },
   pitchText: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
+    color: Colors.ink2,
     textAlign: "center",
   },
   waiting: {
     opacity: 0,
   },
   message: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.subhead,
     textAlign: "center",
   },
   error: {
-    color: GlobalStyles.colors.error500,
+    color: Colors.negativeText,
   },
   smallText: {
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    color: Colors.ink3,
     textAlign: "center",
   },
   links: {
@@ -595,7 +571,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   linkText: {
-    color: GlobalStyles.colors.primary700,
-    fontWeight: "600",
+    ...Type.footnoteStrong,
+    color: Colors.brand2,
   },
 });

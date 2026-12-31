@@ -10,21 +10,23 @@ import {
   View,
 } from "react-native";
 import PropTypes from "prop-types";
-import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
 import BlurPremium from "../components/Premium/BlurPremium";
 import FormFooter from "../components/UI/FormFooter";
+import IconChip from "../components/UI/IconChip";
 import ModalForm from "../components/UI/ModalForm";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
+import RoundIconButton from "../components/UI/RoundIconButton";
 import SelectCategoryIcon from "../components/UI/selectCategoryIcon";
-import { GlobalStyles } from "../constants/styles";
+import { Colors, Radius, scaled } from "../constants/theme";
 import { i18n } from "../i18n/i18n";
 import { setExpenseCat } from "../store/mmkv";
 import { NetworkContext } from "../store/network-context";
 import { TripContext } from "../store/trip-context";
 import { UserContext } from "../store/user-context";
 import { Category, getCategoryLabel } from "../util/category";
+import { categoryColor } from "../util/category-color";
 import { CATEGORY_ICON_CHOICES } from "../util/category-icons";
 import {
   changeCategoryList,
@@ -56,6 +58,9 @@ interface CategoryEditorScreenProps {
 /** A plain tag until the User picks something better, so a name is enough. */
 const NEW_CATEGORY_ICON = "pricetag-outline";
 const ICON_CELL_MIN_WIDTH = 56;
+const ICON_CARD_PADDING = 8;
+/** A new category has no color yet; it gets the next free one when saved. */
+const NEW_CATEGORY_COLOR = Colors.brand2;
 
 const CategoryEditorScreen = ({
   navigation,
@@ -91,7 +96,7 @@ const CategoryEditorScreen = ({
       ? [own, ...CATEGORY_ICON_CHOICES]
       : CATEGORY_ICON_CHOICES;
   }, [category?.icon]);
-  const gridWidth = width - layout.space(2) * 2;
+  const gridWidth = width - layout.space(3) * 2 - ICON_CARD_PADDING * 2;
   const columns = Math.max(1, Math.floor(gridWidth / ICON_CELL_MIN_WIDTH));
 
   function showError(message: string) {
@@ -188,53 +193,53 @@ const CategoryEditorScreen = ({
           onLeadingPress={() => navigation.goBack()}
           trailing={
             category ? (
-              <Pressable
-                testID="category-editor-delete"
-                accessibilityRole="button"
-                accessibilityLabel={i18n.t("deleteCategory")}
-                hitSlop={8}
-                disabled={isSaving}
-                style={({ pressed }) => [
-                  styles.delete,
-                  pressed && GlobalStyles.pressed,
-                ]}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  // The list deletes it, so its Undo stays on screen.
-                  navigation.popTo("ManageCategory", {
-                    deleteCat: category.cat,
-                  });
-                }}
-              >
-                <Ionicons
-                  name="trash-outline"
-                  size={layout.type(24)}
-                  color={GlobalStyles.colors.error500}
+              <View style={styles.delete}>
+                <RoundIconButton
+                  testID="category-editor-delete"
+                  icon="trash-outline"
+                  tone="danger"
+                  size={36}
+                  accessibilityLabel={i18n.t("deleteCategory")}
+                  onPress={() => {
+                    if (isSaving) return;
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    // The list deletes it, so its Undo stays on screen.
+                    navigation.popTo("ManageCategory", {
+                      deleteCat: category.cat,
+                    });
+                  }}
                 />
-              </Pressable>
+              </View>
             ) : undefined
           }
         />
         <View
           style={[
             styles.nameRow,
-            { gap: layout.space(2), paddingHorizontal: layout.space(4) },
+            {
+              gap: layout.space(2),
+              marginHorizontal: layout.space(3),
+              marginTop: layout.space(1),
+            },
           ]}
         >
-          <View style={styles.preview} testID="category-editor-preview">
-            <Ionicons
-              name={icon as React.ComponentProps<typeof Ionicons>["name"]}
-              size={layout.type(28)}
-              color={GlobalStyles.colors.primary700}
-            />
-          </View>
+          <IconChip
+            testID="category-editor-preview"
+            icon={icon}
+            color={
+              category ? categoryColor(category.cat) : NEW_CATEGORY_COLOR
+            }
+            size={44}
+          />
           <TextInput
             ref={nameRef}
             testID="category-editor-name"
-            style={[styles.nameInput, { fontSize: layout.type(20) }]}
+            style={styles.nameInput}
             accessibilityLabel={i18n.t("newCatNamePlaceholder")}
             placeholder={i18n.t("newCatNamePlaceholder")}
-            placeholderTextColor={GlobalStyles.colors.gray700}
+            placeholderTextColor={Colors.ink4}
+            selectionColor={Colors.brand2}
+            cursorColor={Colors.brand2}
             value={name}
             // The keyboard would cover the paywall card.
             autoFocus={!category && (isFree || userCtx.isPremium)}
@@ -251,28 +256,31 @@ const CategoryEditorScreen = ({
         <ScrollView
           testID="category-editor-icons"
           style={styles.icons}
-          contentContainerStyle={[
-            styles.iconGrid,
-            { padding: layout.space(2) },
-          ]}
+          contentContainerStyle={{
+            paddingHorizontal: layout.space(3),
+            paddingTop: layout.space(3),
+            paddingBottom: layout.space(4),
+          }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          {icons.map((iconName) => (
-            <View
-              key={iconName}
-              style={[styles.iconCell, { width: `${100 / columns}%` }]}
-            >
-              <SelectCategoryIcon
-                iconName={iconName}
-                selectedIconName={icon}
-                setSelectedIconName={(selected) => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setIcon(selected);
-                }}
-              />
-            </View>
-          ))}
+          <View style={styles.iconGrid}>
+            {icons.map((iconName) => (
+              <View
+                key={iconName}
+                style={[styles.iconCell, { width: `${100 / columns}%` }]}
+              >
+                <SelectCategoryIcon
+                  iconName={iconName}
+                  selectedIconName={icon}
+                  setSelectedIconName={(selected) => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setIcon(selected);
+                  }}
+                />
+              </View>
+            ))}
+          </View>
         </ScrollView>
         <FormFooter
           label={i18n.t(category ? "saveChanges" : "add")}
@@ -301,27 +309,25 @@ CategoryEditorScreen.propTypes = {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
+  // Name and icon side by side: what the category will look like in a list.
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  preview: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: GlobalStyles.colors.primary50,
+    paddingLeft: 12,
+    paddingRight: 8,
+    paddingVertical: 10,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
   },
   nameInput: {
     flex: 1,
     minWidth: 0,
     minHeight: 48,
-    color: GlobalStyles.colors.textColor,
-    borderBottomWidth: 1,
-    borderBottomColor: GlobalStyles.colors.primary700,
+    fontSize: scaled(20),
+    fontWeight: "600",
+    color: Colors.ink,
   },
   icons: {
     flex: 1,
@@ -329,6 +335,9 @@ const styles = StyleSheet.create({
   iconGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
+    padding: ICON_CARD_PADDING,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
   },
   iconCell: {
     alignItems: "center",

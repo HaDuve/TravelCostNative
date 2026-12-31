@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -19,21 +20,23 @@ import PropTypes from "prop-types";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "@react-navigation/native";
-import { ActivityIndicator } from "react-native-paper";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 import { alertDestructive } from "../components/Errors/Alert";
 import BlurPremium from "../components/Premium/BlurPremium";
 import ActionRow from "../components/UI/ActionRow";
+import IconChip from "../components/UI/IconChip";
+import ModalFooter from "../components/UI/ModalFooter";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
+import RowCard, { rowPosition } from "../components/UI/RowCard";
 import ToastComponent from "../components/UI/ToastComponent";
-import { GlobalStyles } from "../constants/styles";
+import { Colors, Pressed, scaled, Type } from "../constants/theme";
 import { i18n } from "../i18n/i18n";
 import { NetworkContext } from "../store/network-context";
 import { TripContext } from "../store/trip-context";
 import { UserContext } from "../store/user-context";
 import { Category, getCategoryLabel } from "../util/category";
+import { categoryColor } from "../util/category-color";
 import {
   changeCategoryList,
   createCategoryListStore,
@@ -66,13 +69,15 @@ interface ManageCategoryScreenProps {
 }
 
 const ROW_MIN_HEIGHT = 56;
+const ROW_PADDING = 14;
+const ROW_GAP = 12;
+const CHIP_SIZE = 36;
 
 const ManageCategoryScreen = ({
   navigation,
   route,
 }: ManageCategoryScreenProps) => {
   const layout = layoutFor(useWindowDimensions());
-  const insets = useSafeAreaInsets();
   const { tripid } = useContext(TripContext);
   const userCtx = useContext(UserContext);
   const netCtx = useContext(NetworkContext);
@@ -233,41 +238,42 @@ const ManageCategoryScreen = ({
     navigation.navigate("CategoryEditor", { category });
   }
 
-  function renderCategory({ item }: { item: Category }) {
+  function renderCategory({ item, index }: { item: Category; index: number }) {
     const label = getCategoryLabel(item);
     return (
-      <Pressable
-        testID={`manage-category-row-${item.cat}`}
-        accessibilityRole="button"
-        accessibilityLabel={i18n.t("editCategoryA11y", { name: label })}
-        style={({ pressed }) => [
-          styles.row,
-          { gap: layout.space(3), paddingHorizontal: layout.space(4) },
-          item.cat === savedCat && styles.savedRow,
-          pressed && styles.pressedRow,
-        ]}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          openEditor(item);
-        }}
+      <RowCard
+        position={rowPosition(index, list.length)}
+        separatorInset={ROW_PADDING + scaled(CHIP_SIZE) + ROW_GAP}
       >
-        <Ionicons
-          name={item.icon as React.ComponentProps<typeof Ionicons>["name"]}
-          size={layout.type(24)}
-          color={GlobalStyles.colors.textColor}
-        />
-        <Text
-          style={[styles.rowLabel, { fontSize: layout.type(17) }]}
-          numberOfLines={2}
+        <Pressable
+          testID={`manage-category-row-${item.cat}`}
+          accessibilityRole="button"
+          accessibilityLabel={i18n.t("editCategoryA11y", { name: label })}
+          style={({ pressed }) => [
+            styles.row,
+            item.cat === savedCat && styles.savedRow,
+            pressed && Pressed.dim,
+          ]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            openEditor(item);
+          }}
         >
-          {label}
-        </Text>
-        <Ionicons
-          name={isLocked(item) ? "lock-closed-outline" : "chevron-forward"}
-          size={layout.type(18)}
-          color={GlobalStyles.colors.gray600}
-        />
-      </Pressable>
+          <IconChip
+            icon={item.icon}
+            color={categoryColor(item.cat, list)}
+            size={CHIP_SIZE}
+          />
+          <Text style={styles.rowLabel} numberOfLines={2}>
+            {label}
+          </Text>
+          <Ionicons
+            name={isLocked(item) ? "lock-closed-outline" : "chevron-forward"}
+            size={scaled(18)}
+            color={Colors.ink4}
+          />
+        </Pressable>
+      </RowCard>
     );
   }
 
@@ -282,21 +288,21 @@ const ManageCategoryScreen = ({
       />
       {categoryList === null ? (
         <View style={styles.loading} testID="manage-category-loading">
-          <ActivityIndicator
-            size="large"
-            color={GlobalStyles.colors.primary500}
-          />
+          <ActivityIndicator size="large" color={Colors.brand2} />
         </View>
       ) : (
         <FlatList
           ref={listRef}
           testID="manage-category-list"
           style={styles.list}
+          contentContainerStyle={{
+            paddingTop: layout.space(1),
+            paddingBottom: layout.space(4),
+          }}
           data={categoryList}
           renderItem={renderCategory}
           keyExtractor={(item, index) => `${item.cat}-${index}`}
           extraData={savedCat}
-          ItemSeparatorComponent={Separator}
           refreshing={isRefreshing}
           onRefresh={() => void refresh()}
           onContentSizeChange={showSavedCategory}
@@ -307,17 +313,17 @@ const ManageCategoryScreen = ({
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.restore,
-                  {
-                    paddingHorizontal: layout.space(4),
-                    marginTop: layout.space(3),
-                  },
-                  pressed && styles.pressedRow,
+                  { marginTop: layout.space(2) },
+                  pressed && Pressed.dim,
                 ]}
                 onPress={restoreDefaults}
               >
-                <Text
-                  style={[styles.restoreText, { fontSize: layout.type(15) }]}
-                >
+                <Ionicons
+                  name="refresh-outline"
+                  size={scaled(18)}
+                  color={Colors.ink2}
+                />
+                <Text style={styles.restoreText}>
                   {i18n.t("restoreDefaultCategories")}
                 </Text>
               </Pressable>
@@ -333,24 +339,18 @@ const ManageCategoryScreen = ({
             setFooterHeight(nativeEvent.layout.height);
           }
         }}
-        style={[
-          styles.footer,
-          {
-            paddingHorizontal: layout.space(2),
-            paddingTop: layout.space(1),
-            paddingBottom: Math.max(insets.bottom, layout.space(2)),
-          },
-        ]}
       >
-        <ActionRow
-          testID="manage-category-new"
-          tier="primary"
-          label={i18n.t("catNewString")}
-          icon="add-outline"
-          showChevron={false}
-          style={styles.footerAction}
-          onPress={() => openEditor()}
-        />
+        <ModalFooter>
+          <ActionRow
+            testID="manage-category-new"
+            tier="primary"
+            label={i18n.t("catNewString")}
+            icon="add-outline"
+            showChevron={false}
+            style={styles.footerAction}
+            onPress={() => openEditor()}
+          />
+        </ModalFooter>
       </View>
       {isOpenForFree ? null : (
         <BlurPremium canBack featureHintKey="paywallHintCustomCategories" />
@@ -360,8 +360,6 @@ const ManageCategoryScreen = ({
     </View>
   );
 };
-
-const Separator = () => <View style={styles.separator} />;
 
 export default ManageCategoryScreen;
 
@@ -373,7 +371,7 @@ ManageCategoryScreen.propTypes = {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
   loading: {
     flex: 1,
@@ -386,35 +384,30 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    gap: ROW_GAP,
     minHeight: ROW_MIN_HEIGHT,
     paddingVertical: 8,
+    paddingLeft: ROW_PADDING,
+    paddingRight: 12,
   },
+  // The category that was just saved, so it can be found again.
   savedRow: {
-    backgroundColor: GlobalStyles.colors.primary50,
-  },
-  pressedRow: {
-    opacity: 0.6,
+    backgroundColor: Colors.tint,
   },
   rowLabel: {
+    ...Type.callout,
     flex: 1,
-    color: GlobalStyles.colors.textColor,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 60,
-    backgroundColor: GlobalStyles.colors.gray600,
   },
   restore: {
-    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
+    gap: 8,
+    minHeight: 48,
   },
   restoreText: {
-    color: GlobalStyles.colors.gray700,
-  },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: GlobalStyles.colors.gray500,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    ...Type.subhead,
+    color: Colors.ink2,
   },
   footerAction: {
     marginBottom: 0,

@@ -1,5 +1,5 @@
 import React, { Alert, Pressable, StyleSheet, View } from "react-native";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Pressed, scaled } from "../../constants/theme";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import * as Haptics from "expo-haptics";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
@@ -18,7 +18,6 @@ import {
 } from "../../util/expense";
 import { expensesForTemplateSelection } from "../../util/template-expense-pool";
 import uniqBy from "lodash.uniqby";
-import { dynamicScale } from "../../util/scalingUtil";
 import { buildTemplateExpenseData } from "../../util/expense-template";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -243,31 +242,27 @@ const AddExpenseButton = ({
     <>
       {templatePicker}
       <Animated.View
-        style={[
-          styles.margin,
-          {
-            maxHeight: dynamicScale(88, false, 0.7),
-            maxWidth: dynamicScale(88, false, 0.7),
-          },
-        ]}
+        pointerEvents="box-none"
+        style={styles.fabSlot}
         entering={SlideInDown}
         exiting={SlideOutDown}
       >
         <Pressable
           testID="add-expense-fab"
+          accessibilityRole="button"
+          accessibilityLabel={i18n.t("addExp")}
+          accessibilityHint={
+            lastExpenses.length > 0 ? i18n.t("templateExpenses") : undefined
+          }
           style={({ pressed }) => [
             styles.addButton,
             shadowRegressionStyles.addExpenseFab,
-            pressed && GlobalStyles.pressedWithShadow,
+            pressed && Pressed.scale,
           ]}
           onPress={pressHandler}
           onLongPress={openTemplatePicker}
         >
-          <Ionicons
-            name={"add-outline"}
-            size={dynamicScale(42, false, 0.5)}
-            color={GlobalStyles.colors.backgroundColor}
-          />
+          <Ionicons name="add" size={scaled(32)} color={Colors.onBrand} />
         </Pressable>
       </Animated.View>
     </>
@@ -281,30 +276,28 @@ AddExpenseButton.propTypes = {
   variant: PropTypes.oneOf(["fab", "sidebar"]),
 };
 
+const FAB_SIZE = scaled(60);
+
 const styles = StyleSheet.create({
   sidebarActions: {
     gap: 4,
   },
   sidebarAction: {
     marginBottom: 0,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
   },
-  margin: {
-    alignSelf: "center",
-    justifyContent: "center",
+  /** Floats over the end of the list, in the middle above the tab bar. */
+  fabSlot: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 14,
     alignItems: "center",
-    alignContent: "center",
   },
   addButton: {
-    backgroundColor: GlobalStyles.colors.primary400,
-    borderRadius: 999,
-    marginBottom: dynamicScale(10, true),
-    paddingVertical: "19.8%",
-    paddingHorizontal: "20%",
-    flexDirection: "row",
+    width: FAB_SIZE,
+    height: FAB_SIZE,
+    borderRadius: FAB_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "center",
   },
 });

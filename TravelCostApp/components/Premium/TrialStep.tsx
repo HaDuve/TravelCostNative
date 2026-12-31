@@ -3,7 +3,6 @@ import { useFocusEffect } from "@react-navigation/native";
 
 import { MAX_TRIPS_NONPREMIUM } from "../../confAppConstants";
 import { i18n } from "../../i18n/i18n";
-import { useLayoutProfile } from "../../store/layout-context";
 import { TripContext } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
 import {
@@ -25,7 +24,6 @@ type TrialStepProps = {
 
 /** During the free trial: the next thing Premium adds that someone has not tried yet. */
 const TrialStep = ({ navigation }: TrialStepProps) => {
-  const layout = useLayoutProfile();
   const { isPremium, tripHistory } = useContext(UserContext);
   const { tripCurrency } = useContext(TripContext);
   const { lastCurrency } = useContext(UserContext);
@@ -70,11 +68,7 @@ const TrialStep = ({ navigation }: TrialStepProps) => {
       icon="diamond-outline"
       label={i18n.t(next.labelKey)}
       hint={i18n.t("paywallTrialDay", trial)}
-      style={{
-        marginBottom: 0,
-        marginHorizontal: layout.space(2),
-        marginTop: layout.space(2),
-      }}
+      style={{ marginBottom: 0 }}
       onPress={() => {
         trackEvent(VexoEvents.TRIAL_STEP_PRESSED, { step: next.key });
         next.go();

@@ -1,16 +1,15 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 import React, { useContext, useMemo, useState, useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import DropDownPicker from "react-native-dropdown-picker";
 import * as i18nIsoCountries from "i18n-iso-countries";
 
-import { GlobalStyles } from "../../constants/styles";
 import { i18n } from "../../i18n/i18n";
 import * as Localization from "expo-localization";
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
-import { pickerModalProps } from "../UI/picker-modal";
+import { pickerFieldProps, pickerModalProps } from "../UI/picker-modal";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { ExpensesContext } from "../../store/expenses-context";
@@ -34,6 +33,7 @@ const CountryPicker = ({
   onChangeValue,
   placeholder,
   valid = true,
+  variant = "field",
 }) => {
   const expCtx = useContext(ExpensesContext);
   const userCtx = useContext(UserContext);
@@ -87,7 +87,7 @@ const CountryPicker = ({
   }, [memoizedItems]);
 
   return (
-    <View style={styles.container}>
+    <View>
       <DropDownPicker
         open={open}
         value={countryValue}
@@ -115,23 +115,7 @@ const CountryPicker = ({
         setValue={setCountryValue}
         setItems={setItems}
         placeholder={placeholder ? placeholder : i18n.t("countryLabel")}
-        containerStyle={{
-          backgroundColor: GlobalStyles.colors.gray500,
-          marginHorizontal: "1%",
-          paddingHorizontal: "1%",
-          paddingRight: "2%",
-        }}
-        style={{
-          paddingLeft: "-20%",
-          borderRadius: 0,
-          borderWidth: 0,
-          borderBottomWidth: 1,
-          backgroundColor: valid
-            ? GlobalStyles.colors.gray500
-            : GlobalStyles.colors.error50,
-          borderColor: GlobalStyles.colors.gray700,
-        }}
-        textStyle={{ color: GlobalStyles.colors.textColor }}
+        {...pickerFieldProps({ valid, variant })}
       />
     </View>
   );
@@ -145,11 +129,6 @@ CountryPicker.propTypes = {
   onChangeValue: PropTypes.func.isRequired,
   placeholder: PropTypes.string,
   valid: PropTypes.bool,
+  /** "row" is the value of a FormRow, "field" stands alone like a text field. */
+  variant: PropTypes.oneOf(["field", "row"]),
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, margin: 10 },
-  dropDownPickerContainer: {},
-  dropDownPicker: {},
-  dropDownPickerText: {},
-});

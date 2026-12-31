@@ -10,28 +10,34 @@ import React, {
 
 import * as Haptics from "expo-haptics";
 import {
+  ActivityIndicator,
   Alert,
+  ScrollView,
   StyleSheet,
   Text,
   View,
   Pressable,
-  FlatList,
-  KeyboardAvoidingView,
 } from "react-native";
-import { useHeaderHeight } from "@react-navigation/elements";
 import { useFocusEffect } from "@react-navigation/native";
 
-import { SegmentedButtons } from "react-native-paper";
 import Input from "./Input";
 import { getFormattedDate } from "../../util/date";
-import { GlobalStyles } from "../../constants/styles";
+import {
+  Colors,
+  CONTROL_HEIGHT,
+  Pressed,
+  Radius,
+  scaled,
+  Type,
+} from "../../constants/theme";
 import { AuthContext } from "../../store/auth-context";
-import IconButton from "../UI/IconButton";
 import { UserContext } from "../../store/user-context";
 import {
   DEFAULTCATEGORIES,
+  getCatLocalized,
   getCatSymbol,
 } from "../../util/category";
+import { categoryColor } from "../../util/category-color";
 import { formatExpenseWithCurrency } from "../../util/string";
 import DropDownPicker from "react-native-dropdown-picker";
 // import CurrencyPicker from "react-native-currency-picker";
@@ -81,21 +87,23 @@ import { travellerUserNames } from "../../util/normalize-travellers";
 import { i18n } from "../../i18n/i18n";
 
 import CurrencyPicker from "../Currency/CurrencyPicker";
-import { truncateString } from "../../util/string";
 import { expenseFormLocalPriceHint } from "../../util/expense-form-local-price-hint";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, {
-  Easing,
-  FadeInUp,
-  FadeOutUp,
-  LinearTransition,
-} from "react-native-reanimated";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { DateTime } from "luxon";
 import DatePickerModal from "../UI/DatePickerModal";
-import { pickerModalProps } from "../UI/picker-modal";
+import { pickerFieldProps, pickerModalProps } from "../UI/picker-modal";
 import DatePickerContainer from "../UI/DatePickerContainer";
 import ActionRow from "../UI/ActionRow";
-import ActionRowStack from "../UI/ActionRowStack";
+import Avatar from "../UI/Avatar";
+import { FormCard, FormRow, FORM_ROW_INSET } from "../UI/FormCard";
+import FormFooter from "../UI/FormFooter";
+import IconChip from "../UI/IconChip";
+import ModalForm from "../UI/ModalForm";
+import ModalScreenHeader from "../UI/ModalScreenHeader";
+import MoreOptionsToggle from "../UI/MoreOptionsToggle";
+import RoundIconButton from "../UI/RoundIconButton";
+import SegmentedControl from "../UI/SegmentedControl";
 import { isRunningOnMac } from "../../util/device";
 import {
   DuplicateOption,
@@ -118,8 +126,6 @@ import Autocomplete from "../UI/Autocomplete";
 import { ExpensesContext } from "../../store/expenses-context";
 import { getCurrencySymbol } from "../../util/currencySymbol";
 import { secureStoreSetItem } from "../../store/secure-storage";
-import { ActivityIndicator } from "react-native-paper";
-import BackButton from "../UI/BackButton";
 import { Toast } from "react-native-toast-message/lib/src/Toast";
 import SettingsSwitch from "../UI/SettingsSwitch";
 import CountryPicker from "../Currency/CountryPicker";
@@ -139,7 +145,7 @@ import { Platform } from "react-native";
 import FreeLimitNotice from "../Premium/FreeLimitNotice";
 import { isPremiumMember } from "../Premium/PremiumConstants";
 import { MAX_EXPENSES_PERTRIP_NONPREMIUM } from "../../confAppConstants";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
+import { controlWidthStyle } from "../../util/layout";
 import { useLayoutProfile } from "../../store/layout-context";
 import ResponsiveGrid from "../layout/ResponsiveGrid";
 import { ControlFrame } from "../layout/ContentFrame";
@@ -173,6 +179,8 @@ export type ExpenseFormProps = {
   newCat: boolean;
   iconName: string;
   dateISO: string;
+  /** Editing only: shows the delete button in the header. */
+  onDelete?: () => void;
 };
 
 const ExpenseForm: React.FC<ExpenseFormProps> = ({
@@ -187,6 +195,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
   newCat,
   iconName,
   dateISO,
+  onDelete,
 }) => {
   // set context
   const authCtx = useContext(AuthContext);
@@ -1240,110 +1249,9 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     ]
   );
 
-  const backButtonJsx = (
-    <ControlFrame layout={layout} mode="hug" testID="expense-form-back-frame">
-      <BackButton
-        style={{
-          flex: 0,
-          paddingRight: dynamicScale(100, false, 0.5),
-        }}
-      />
-    </ControlFrame>
-  );
-  const confirmButtonJSX = (
-    <Pressable
-      style={[
-        {
-          paddingLeft: dynamicScale(100, false, 0.5),
-          paddingBottom: dynamicScale(8, false, 0.5),
-          paddingTop: dynamicScale(6, false, 0.5),
-        },
-      ]}
-      onPress={debouncedSubmit}
-    >
-      <IconButton
-        icon="checkmark-outline"
-        color={GlobalStyles.colors.textColor}
-        size={dynamicScale(26, false, 0.5)}
-        onPress={debouncedSubmit}
-      ></IconButton>
-    </Pressable>
-  );
-
-  const paidBackJSX = (
-    <View style={styles.isPaidContainer}>
-      {isOverridden ? (
-        <View style={{ padding: 8 }}>
-          <Text
-            style={{
-              fontStyle: "italic",
-              color: GlobalStyles.colors.textColor,
-            }}
-          >
-            {i18n.t("expenseMarkedPaidDueToSettlement")}
-          </Text>
-        </View>
-      ) : (
-        <SegmentedButtons
-          value={paidBack}
-          onValueChange={(value: string) => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setPaidBackWithAutoSave(value);
-          }}
-          buttons={[
-            {
-              label: i18n.t("notPaidLabel"),
-              value: isPaidString.notPaid,
-              showSelectedCheck: true,
-              style:
-                paidBack == isPaidString.paid
-                  ? {
-                      backgroundColor: GlobalStyles.colors.gray500,
-                      ...GlobalStyles.strongShadow,
-                    }
-                  : {
-                      backgroundColor: GlobalStyles.colors.gray300,
-                    },
-            },
-            {
-              label: i18n.t("paidLabel"),
-              value: isPaidString.paid,
-              showSelectedCheck: true,
-              style:
-                paidBack == isPaidString.notPaid
-                  ? {
-                      backgroundColor: GlobalStyles.colors.gray500,
-                      ...GlobalStyles.strongShadow,
-                    }
-                  : {
-                      backgroundColor: GlobalStyles.colors.gray300,
-                    },
-              // checkedColor: GlobalStyles.colors.primary500,
-            },
-          ]}
-        ></SegmentedButtons>
-      )}
-    </View>
-  );
   const hideSpecialTooltip = hideSpecial
     ? i18n.t("specString1")
     : "\n" + i18n.t("specString2");
-  const isSpecialExpenseJSX = hideSpecial && (
-    <View style={styles.isSpecialContainer}>
-      <SettingsSwitch
-        toggleState={() => {
-          setIsSpecialExpenseWithAutoSave(!isSpecialExpense);
-        }}
-        label={
-          isSpecialExpense
-            ? i18n.t("specString3") + hideSpecialTooltip
-            : i18n.t("specString4")
-        }
-        state={isSpecialExpense}
-        labelStyle={styles.isSpecialLabel}
-      />
-    </View>
-  );
 
   function updateCurrency() {
     // split the countryValue into country and currency
@@ -1365,1082 +1273,884 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     !inputs.currency.isValid;
   const showWhoPaid = amountValue !== "";
   const whoPaidValid = whoPaid !== null;
-  const splitTypeEqual = splitType === splitTypes.EQUAL;
   const splitTypeSelf = splitType === splitTypes.SELF;
   const splitListHasNonZeroEntries = splitList?.some(
     (item) => item.amount !== 0
   );
-  const hidePickers = true;
   let dateIsRanged =
     startDate?.toString().slice(0, 10) !== endDate?.toString().slice(0, 10);
   // if no startDate or no endDate, then date is not ranged
   if (!startDate || !endDate) {
     dateIsRanged = false;
   }
-  const datepickerJSX = DatePickerModal({
-    showDatePickerRange,
-    onCancelRange,
-    onConfirmRange,
+
+  const currencySymbol = getCurrencySymbol(inputs.currency.value);
+  const amountLabel = i18n.t("priceIn") + currencySymbol;
+  // Amounts in rupiah or dong run to eight digits and still have to fit.
+  const amountLength = inputs.amount.value?.length ?? 0;
+  const amountFontSize = scaled(
+    amountLength > 11 ? 26 : amountLength > 8 ? 32 : 40
+  );
+  const blockGap = layout.space(3);
+
+  const openCategoryPicker = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const idCatData: IDCat = {
+      expenseId: editedExpenseId,
+      category: inputs.category.value,
+    };
+    setExpenseCat(editedExpenseId, idCatData);
+    saveDraftData();
+    navigation.navigate("CategoryPick", {
+      expenseId: editedExpenseId,
+      isUpdating: isEditing,
+    });
+  };
+
+  /** Back to even shares for every Traveller of the Trip, still editable. */
+  const splitBetweenAllHandler = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const tempSplitType: splitType = splitTypes.EXACT;
+    const userNames = travellerUserNames(currentTravellers);
+    const listSplits = calcSplitList(
+      tempSplitType,
+      +amountValue,
+      userCtx.userName,
+      userNames
+    );
+    if (listSplits) {
+      setSplitType(tempSplitType);
+      const splitsWithoutOrder = resetEditOrder(listSplits);
+      setSplitList(splitsWithoutOrder);
+      setSplitListValid(
+        validateSplitList(splitsWithoutOrder, tempSplitType, +amountValue)
+      );
+    }
+  };
+
+  // What every Expense needs: how much, for what, and its category.
+  const essentialsCard = (
+    <View style={styles.card}>
+      <View testID="expense-form-field-amount" style={styles.amountBlock}>
+        <Text
+          style={[
+            styles.amountLabel,
+            !inputs.amount.isValid && styles.invalidText,
+          ]}
+        >
+          {amountLabel}
+        </Text>
+        <View style={styles.amountRow}>
+          <Input
+            style={styles.amountField}
+            inputStyle={[
+              styles.amountInput,
+              { fontSize: amountFontSize },
+              !inputs.amount.isValid && styles.invalidText,
+            ]}
+            placeholder="0"
+            textInputConfig={{
+              keyboardType: "decimal-pad",
+              onChangeText: (value: string) =>
+                inputChangedHandler("amount", value),
+              value: inputs.amount.value,
+              accessibilityLabel: amountLabel,
+              // Return saves on a Mac; on a touch keyboard it only closes it
+              ...(isRunningOnMac && { onSubmitEditing: debouncedSubmit }),
+            }}
+            autoFocus={!isEditing}
+          />
+          {!!inputs.amount.value && isAndroid && (
+            <RoundIconButton
+              icon="add"
+              variant="plain"
+              accessibilityLabel="+"
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                const _tempAmount = +tempAmount;
+                const newAmount = _tempAmount + Number(inputs.amount.value);
+                setTempAmount(newAmount.toFixed(2));
+                inputChangedHandler("amount", "");
+              }}
+            />
+          )}
+          {!inputs.amount.value && !!tempAmount && (
+            <RoundIconButton
+              icon="return-down-back"
+              variant="plain"
+              accessibilityLabel="="
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                const _tempAmount = +tempAmount;
+                inputChangedHandler("amount", _tempAmount.toFixed(2));
+                setTempAmount("");
+              }}
+            />
+          )}
+        </View>
+        {(!!tempAmount || hasCalcAmount) && (
+          <View style={styles.amountNotes}>
+            {tempAmount ? (
+              <Text style={styles.amountNote}>
+                {"+ "}
+                {formatExpenseWithCurrency(tempAmount, inputs.currency.value)}
+              </Text>
+            ) : null}
+            {hasCalcAmount ? (
+              <Text style={styles.amountNote}>
+                {"= "}
+                {formatExpenseWithCurrency(calcAmount, tripCtx.tripCurrency)}
+              </Text>
+            ) : null}
+          </View>
+        )}
+      </View>
+      <View style={styles.hairline} />
+      <View style={styles.descriptionRow}>
+        <Pressable
+          testID="expense-form-category"
+          accessibilityRole="button"
+          accessibilityLabel={`${i18n.t("category")}: ${getCatLocalized(
+            inputs.category.value
+          )}`}
+          hitSlop={4}
+          onPress={openCategoryPicker}
+          style={({ pressed }) => [
+            styles.categoryButton,
+            pressed && Pressed.dim,
+          ]}
+        >
+          <IconChip
+            icon={icon}
+            color={categoryColor(inputs.category.value)}
+            size={40}
+          />
+          <View style={styles.categoryBadge}>
+            <Ionicons
+              name="chevron-down"
+              size={scaled(10)}
+              color={Colors.ink2}
+            />
+          </View>
+        </Pressable>
+        <Autocomplete
+          variant="row"
+          value={inputs.description.value}
+          containerStyle={styles.descriptionField}
+          onChange={(value: string) =>
+            inputChangedHandler("description", value)
+          }
+          label={i18n.t("descriptionLabel")}
+          data={suggestionData}
+          showOnEmpty={false}
+          placeholder=""
+        />
+      </View>
+    </View>
+  );
+
+  const advancedToggle = !alwaysShowAdvancedSetting ? (
+    <MoreOptionsToggle
+      testID="expense-form-toggle-advanced"
+      expanded={!hideAdvanced}
+      onPress={toggleAdvancedHandler}
+    />
+  ) : null;
+
+  // Where and when: these start from the last Expense and are rarely changed.
+  const detailsCard = (
+    <FormCard>
+      <FormRow
+        label={i18n.t("currencyLabel")}
+        invalid={!inputs.currency.isValid}
+      >
+        <CurrencyPicker
+          variant="row"
+          valid={inputs.currency.isValid}
+          countryValue={currencyPickerValue}
+          setCountryValue={setCurrencyPickerValue}
+          onChangeValue={updateCurrency}
+          placeholder={currencyPlaceholder}
+          inputCurrencyCode={inputs.currency.value}
+        ></CurrencyPicker>
+      </FormRow>
+      <View testID="expense-form-field-date">
+        <FormRow label={i18n.t("dateLabel")}>
+          <DatePickerContainer
+            variant="row"
+            openDatePickerRange={openDatePickerRange}
+            startDate={startDate}
+            endDate={endDate}
+            dateIsRanged={dateIsRanged}
+          />
+        </FormRow>
+        {duplOrSplit !== 0 && (
+          <Text style={styles.rangeNote}>{duplOrSplitString(duplOrSplit)}</Text>
+        )}
+      </View>
+      <FormRow
+        testID="expense-form-field-country"
+        label={i18n.t("countryLabel")}
+        accessory={
+          <ExpenseCountryFlag
+            countryName={inputs.country.value?.split("- ")[0].trim()}
+            size={14}
+            style={styles.countryFlag}
+          ></ExpenseCountryFlag>
+        }
+      >
+        <CountryPicker
+          variant="row"
+          countryValue={countryPickerValue}
+          setCountryValue={setCountryPickerValue}
+          onChangeValue={updateCountry}
+          placeholder={countryPlaceholder}
+        ></CountryPicker>
+      </FormRow>
+      {hideSpecial && (
+        <SettingsSwitch
+          toggleState={() => {
+            setIsSpecialExpenseWithAutoSave(!isSpecialExpense);
+          }}
+          label={
+            isSpecialExpense
+              ? i18n.t("specString3") + hideSpecialTooltip
+              : i18n.t("specString4")
+          }
+          state={isSpecialExpense}
+          style={styles.switchRow}
+        />
+      )}
+    </FormCard>
+  );
+
+  const whoPaidFieldProps = pickerFieldProps({
+    valid: inputs.whoPaid.isValid,
+    variant: "row",
   });
+  const whoPaidRow = showWhoPaid ? (
+    <FormRow
+      key="who-paid"
+      testID="expense-form-field-who-paid"
+      label={i18n.t("whoPaid")}
+      invalid={!inputs.whoPaid.isValid}
+    >
+      {loadingTravellers ? (
+        <ActivityIndicator
+          size="small"
+          color={Colors.brand2}
+          style={styles.rowSpinner}
+        />
+      ) : (
+        <DropDownPicker
+          open={modalFlow === MODAL_FLOW_STATE.WHO_PAID}
+          value={whoPaid}
+          items={items}
+          setOpen={(open) => {
+            setModalFlow(
+              open ? MODAL_FLOW_STATE.WHO_PAID : MODAL_FLOW_STATE.CLOSED
+            );
+          }}
+          setValue={handleWhoPaidChange}
+          setItems={setItems}
+          onClose={() => {
+            if (modalFlow === MODAL_FLOW_STATE.WHO_PAID) {
+              setModalFlow(MODAL_FLOW_STATE.CLOSED);
+            }
+          }}
+          onOpen={() => {
+            setModalFlow(MODAL_FLOW_STATE.WHO_PAID);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          }}
+          onSelectItem={(item) => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-  const headerHeight = useHeaderHeight();
-  const hideBottomBorder = duplOrSplit == 1 || duplOrSplit == 2;
+            if (item.value === MODAL_FLOW_ADD_TRAVELLER) {
+              setWhoPaidWithLogging(userCtx.userName);
+              setSplitType(splitTypes.SELF);
+            } else {
+              setWhoPaidWithLogging(item.value);
+            }
 
-  const formLayoutStyle = {
-    margin: layout.space(3),
-    padding: layout.space(2),
-    paddingBottom: layout.space(3),
-  };
-  const fieldLabelStyle = {
-    fontSize: layout.type(12),
-  };
+            nextModal(item.value);
+          }}
+          listMode="MODAL"
+          {...pickerModalProps({ title: i18n.t("whoPaid") })}
+          placeholder={userCtx.userName}
+          {...whoPaidFieldProps}
+          // Nobody picked yet means the signed-in Traveller paid, so their
+          // name is the value, not a hint.
+          placeholderStyle={[
+            whoPaidFieldProps.placeholderStyle,
+            styles.placeholderAsValue,
+          ]}
+        />
+      )}
+    </FormRow>
+  ) : null;
+
+  const splitTypeRow =
+    showWhoPaid && whoPaidValid && !IsSoloTraveller ? (
+      <FormRow
+        key="split-type"
+        testID="expense-form-field-split"
+        label={i18n.t("splitLabel")}
+      >
+        <DropDownPicker
+          open={modalFlow === MODAL_FLOW_STATE.HOW_SHARED}
+          value={splitType}
+          items={splitItems}
+          setOpen={(open) => {
+            setModalFlow(
+              open ? MODAL_FLOW_STATE.HOW_SHARED : MODAL_FLOW_STATE.CLOSED
+            );
+          }}
+          setValue={setSplitType}
+          setItems={setSplitTypeItems}
+          onSelectItem={(item) => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            if (item.value === splitTypes.EXACT) {
+              setSplitType(item.value);
+            }
+            nextModal(item.value);
+          }}
+          onClose={() => {
+            if (modalFlow === MODAL_FLOW_STATE.HOW_SHARED) {
+              setModalFlow(MODAL_FLOW_STATE.CLOSED);
+            }
+          }}
+          onOpen={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          }}
+          listMode="MODAL"
+          {...pickerModalProps({ title: i18n.t("howShared") })}
+          placeholder={i18n.t("placeholderSharedExpense")}
+          {...pickerFieldProps({ variant: "row" })}
+        />
+      </FormRow>
+    ) : null;
+
+  const splitRows =
+    !splitTypeSelf && splitList?.length > 0 ? (
+      <View key="split-rows" style={styles.splitRows}>
+        {splitList.map((item, index) => {
+          const calcShare = splitListCalcAmounts[index];
+          return (
+            <View key={item.userName} style={styles.splitRow}>
+              <Avatar
+                name={item.userName}
+                size={32}
+                filled={item.userName === whoPaid}
+              />
+              <View style={styles.splitWho}>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.splitName,
+                    !splitListValid && styles.invalidText,
+                  ]}
+                >
+                  {item.userName}
+                </Text>
+                {calcShare ? (
+                  <Text numberOfLines={1} style={styles.splitCalcAmount}>
+                    {"= "}
+                    {formatExpenseWithCurrency(calcShare, tripCtx.tripCurrency)}
+                  </Text>
+                ) : null}
+              </View>
+              <Input
+                style={styles.splitField}
+                inputStyle={styles.splitInput}
+                invalid={!splitListValid}
+                textInputConfig={{
+                  onFocus: () => {
+                    if (splitType === splitTypes.EQUAL) {
+                      setSplitType(splitTypes.EXACT);
+                    }
+                  },
+                  keyboardType: "decimal-pad",
+                  onChangeText: (value: string) =>
+                    inputSplitListHandler(index, item, value),
+                  value: splitAmountDisplayValue(item),
+                  accessibilityLabel: `${item.userName}, ${currencySymbol}`,
+                }}
+              />
+              <Text numberOfLines={1} style={styles.splitSymbol}>
+                {currencySymbol}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={i18n.t("removeFromSplit", {
+                  name: item.userName,
+                })}
+                hitSlop={11}
+                onPress={() => {
+                  removeUserFromSplit(item.userName);
+                }}
+                style={({ pressed }) => pressed && Pressed.dim}
+              >
+                <Ionicons
+                  name="close-circle"
+                  size={scaled(22)}
+                  color={Colors.ink4}
+                />
+              </Pressable>
+            </View>
+          );
+        })}
+        {!splitListValid && (
+          <Text accessibilityRole="alert" style={styles.splitError}>
+            {i18n.t("splitSumMismatch")}
+          </Text>
+        )}
+      </View>
+    ) : null;
+
+  const splitBetweenAllRow =
+    showWhoPaid && !loadingTravellers && !IsSoloTraveller ? (
+      <Pressable
+        key="split-all"
+        testID="expense-form-split-all"
+        accessibilityRole="button"
+        onPress={splitBetweenAllHandler}
+        style={({ pressed }) => [styles.cardAction, pressed && Pressed.dim]}
+      >
+        <Ionicons
+          name="people-outline"
+          size={scaled(20)}
+          color={Colors.brand2}
+        />
+        <Text style={styles.cardActionText}>{i18n.t("splitBetweenAll")}</Text>
+      </Pressable>
+    ) : null;
+
+  const paidBackRow =
+    !splitTypeSelf && splitListHasNonZeroEntries ? (
+      <View key="paid-back" style={styles.paidBack}>
+        {isOverridden ? (
+          <View style={styles.settledNote}>
+            <Ionicons
+              name="information-circle-outline"
+              size={scaled(18)}
+              color={Colors.ink3}
+            />
+            <Text style={styles.settledNoteText}>
+              {i18n.t("expenseMarkedPaidDueToSettlement")}
+            </Text>
+          </View>
+        ) : (
+          <SegmentedControl
+            variant="plain"
+            value={paidBack}
+            onChange={(value) => setPaidBackWithAutoSave(value)}
+            options={[
+              { value: isPaidString.notPaid, label: i18n.t("notPaidLabel") },
+              { value: isPaidString.paid, label: i18n.t("paidLabel") },
+            ]}
+          />
+        )}
+      </View>
+    ) : null;
+
+  const hasSplitCard = !!(
+    whoPaidRow ||
+    splitTypeRow ||
+    splitRows ||
+    splitBetweenAllRow ||
+    paidBackRow
+  );
+
+  // Opened by the steps after "who paid", never by a tap of its own, so it
+  // takes no room in the form.
+  const sharedBetweenPicker =
+    !loadingTravellers && !splitTypeSelf && !IsSoloTraveller ? (
+      <DropDownPicker
+        open={modalFlow === MODAL_FLOW_STATE.EXACT_SHARING || openEQUAL}
+        value={splitTravellersList}
+        items={splitItemsEQUAL}
+        setOpen={(open) => {
+          if (open) {
+            setModalFlow(MODAL_FLOW_STATE.EXACT_SHARING);
+          } else {
+            setModalFlow(MODAL_FLOW_STATE.CLOSED);
+            setOpenEQUAL(false);
+          }
+        }}
+        onOpen={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        }}
+        onSelectItem={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        }}
+        setValue={setSplitTravellersList}
+        setItems={setSplitItemsEQUAL}
+        onClose={() => {
+          setModalFlow(MODAL_FLOW_STATE.CLOSED);
+          splitHandler(splitType);
+        }}
+        listMode="MODAL"
+        multiple={true}
+        min={1}
+        max={99}
+        {...pickerModalProps({
+          title: i18n.t("whoShared"),
+          doneLabel: i18n.t("confirm2"),
+        })}
+        placeholder={i18n.t("placeholderSharedBetween")}
+        {...pickerFieldProps({ variant: "row" })}
+        containerStyle={styles.hiddenPicker}
+        style={styles.hiddenPicker}
+      />
+    ) : null;
+
+  const showLocalPrice = !!(
+    settings.askAiForGoodPrices &&
+    inputs.description.value &&
+    inputs.currency.value &&
+    inputs.country.value
+  );
 
   const expenseFormGridItems = [
     {
-      key: "left-fields",
+      key: "essentials",
       column: "left" as const,
       render: () => (
         <>
-          <View testID="expense-form-field-amount" style={styles.inputsRow}>
-            <Input
-              inputStyle={styles.amountInput}
-              label={
-                i18n.t("priceIn") + getCurrencySymbol(inputs.currency.value)
-              }
-              textInputConfig={{
-                keyboardType: "decimal-pad",
-                onChangeText: inputChangedHandler.bind(this, "amount"),
-                value: inputs.amount.value,
-                // Return saves on a Mac; on a touch keyboard it only closes it
-                ...(isRunningOnMac && { onSubmitEditing: debouncedSubmit }),
-              }}
-              invalid={!inputs.amount.isValid}
-              autoFocus={!isEditing ?? false}
-            />
-            {inputs.amount.value && isAndroid && (
-              <IconButton
-                buttonStyle={styles.quickSumButton}
-                icon={"add-outline"}
-                color={GlobalStyles.colors.textColor}
-                size={dynamicScale(24, false, 0.5)}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  const _tempAmount = +tempAmount;
-                  const newAmount = _tempAmount + Number(inputs.amount.value);
-                  setTempAmount(newAmount.toFixed(2));
-                  inputChangedHandler("amount", "");
-                }}
-              />
-            )}
-            {!inputs.amount.value && tempAmount && (
-              <IconButton
-                buttonStyle={styles.quickSumButton}
-                icon={"return-down-back-outline"}
-                color={GlobalStyles.colors.textColor}
-                size={dynamicScale(24, false, 0.5)}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  const _tempAmount = +tempAmount;
-                  inputChangedHandler("amount", _tempAmount.toFixed(2));
-                  setTempAmount("");
-                }}
-              />
-            )}
-            {tempAmount && (
-              <Text style={styles.tempAmount}>
-                +{" "}
-                {formatExpenseWithCurrency(tempAmount, inputs.currency.value)}
-              </Text>
-            )}
-            {hasCalcAmount && (
-              <Text
-                style={[!tempAmount ? styles.tempAmount : styles.calcAmount]}
-              >
-                ={" "}
-                {formatExpenseWithCurrency(calcAmount, tripCtx.tripCurrency)}
-              </Text>
-            )}
-            <IconButton
-              buttonStyle={styles.iconButton}
-              icon={icon}
-              color={GlobalStyles.colors.primary500}
-              size={layout.type(48)}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                const idCatData: IDCat = {
-                  expenseId: editedExpenseId,
-                  category: inputs.category.value,
-                };
-                setExpenseCat(editedExpenseId, idCatData);
-                saveDraftData();
-                navigation.navigate("CategoryPick", {
-                  expenseId: editedExpenseId,
-                  isUpdating: isEditing,
-                });
-              }}
-            />
-          </View>
-          <Autocomplete
-            value={inputs.description.value}
-            containerStyle={[
-              styles.descriptionContainer,
-              { marginTop: layout.space(2) },
-            ]}
-            onChange={inputChangedHandler.bind(this, "description")}
-            label={i18n.t("descriptionLabel")}
-            data={suggestionData}
-            style={styles.autoCompleteStyle}
-            menuStyle={styles.autoCompleteMenuStyle}
-            showOnEmpty={false}
-            placeholder=""
-          />
-          {!alwaysShowAdvancedSetting && (
-            <Pressable onPress={toggleAdvancedHandler}>
-              <Animated.View style={styles.advancedRow}>
-                <Ionicons
-                  name={
-                    hideAdvanced
-                      ? "arrow-down-circle-outline"
-                      : "arrow-forward-circle-outline"
-                  }
-                  size={layout.type(28)}
-                  color={GlobalStyles.colors.primary500}
-                />
-                {hideAdvanced && (
-                  <Text style={[styles.advancedText, fieldLabelStyle]}>
-                    {i18n.t("showMoreOptions")}
-                  </Text>
-                )}
-                {!hideAdvanced && (
-                  <Text style={[styles.advancedText, fieldLabelStyle]}>
-                    {i18n.t("showLessOptions")}
-                  </Text>
-                )}
-              </Animated.View>
-            </Pressable>
-          )}
-          {!hideAdvanced && (
-            <>
-              <View style={styles.currencyContainer}>
-                <Text style={[styles.currencyLabel, fieldLabelStyle]}>
-                  {i18n.t("currencyLabel")}
-                </Text>
-                <CurrencyPicker
-                  countryValue={currencyPickerValue}
-                  setCountryValue={setCurrencyPickerValue}
-                  onChangeValue={updateCurrency}
-                  placeholder={currencyPlaceholder}
-                  inputCurrencyCode={inputs.currency.value}
-                ></CurrencyPicker>
-              </View>
-              <View testID="expense-form-field-date" style={styles.dateLabel}>
-                <Text style={[styles.dateLabelText, fieldLabelStyle]}>
-                  {i18n.t("dateLabel")}
-                </Text>
-              </View>
-              {DatePickerContainer({
-                openDatePickerRange,
-                startDate,
-                endDate,
-                dateIsRanged,
-                hideBottomBorder,
-              })}
-              <View
-                style={
-                  duplOrSplit !== 0 && {
-                    paddingBottom: layout.space(1),
-                    marginHorizontal: "5%",
-                    borderBottomColor: GlobalStyles.colors.textColor,
-                    borderBottomWidth: 1,
-                  }
-                }
-              >
-                {duplOrSplit !== 0 && (
-                  <View style={styles.duplOrSplitContainer}>
-                    <Text style={[styles.dateLabelDuplSplitText, fieldLabelStyle]}>
-                      {duplOrSplitString(duplOrSplit)}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </>
-          )}
+          {essentialsCard}
+          {advancedToggle}
         </>
       ),
     },
     {
-      key: "right-fields",
+      key: "details",
       column: "right" as const,
       render: () =>
         !hideAdvanced ? (
-          <>
-            <View style={[styles.inputsRowSecond]}>
-              <View
-                testID="expense-form-field-country"
-                style={styles.countryContainer}
-              >
-                <Text style={[styles.currencyLabel, fieldLabelStyle]}>
-                  {i18n.t("countryLabel")}
-                </Text>
-                <View style={{ flexDirection: "row" }}>
-                  <View
-                    style={[
-                      {
-                        minWidth: "77%",
-                        maxWidth: "77%",
-                      },
-                    ]}
-                  >
-                    <CountryPicker
-                      countryValue={countryPickerValue}
-                      setCountryValue={setCountryPickerValue}
-                      onChangeValue={updateCountry}
-                      placeholder={countryPlaceholder}
-                    ></CountryPicker>
-                  </View>
-                  <ExpenseCountryFlag
-                    countryName={inputs.country.value?.split("- ")[0].trim()}
-                    style={styles.countryFlag}
-                    containerStyle={styles.countryFlagContainer}
-                  ></ExpenseCountryFlag>
-                </View>
-              </View>
-            </View>
-            <View style={styles.inputsRowSecond}>
-              {showWhoPaid && (
-                <View
-                  testID="expense-form-field-who-paid"
-                  style={styles.whoPaidContainer}
-                >
-                  <Text
-                    style={[
-                      styles.whoPaidLabel,
-                      fieldLabelStyle,
-                      !inputs.whoPaid.isValid && styles.invalidLabel,
-                    ]}
-                  >
-                    {i18n.t("whoPaid")}
-                  </Text>
-                  {loadingTravellers && (
-                    <ActivityIndicator
-                      size={"large"}
-                      color={GlobalStyles.colors.backgroundColor}
-                    ></ActivityIndicator>
-                  )}
-                  {!loadingTravellers && (
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        marginLeft: layout.space(3),
-                        marginTop: layout.space(1),
-                      }}
-                    >
-                      {!IsSoloTraveller && (
-                        <IconButton
-                          icon="people-circle-outline"
-                          size={constantScale(28, 0.5)}
-                          buttonStyle={styles.whoPaidSplitButton}
-                          color={GlobalStyles.colors.primary500}
-                          onPress={() => {
-                            Haptics.impactAsync(
-                              Haptics.ImpactFeedbackStyle.Light
-                            );
-                            const tempSplitType: splitType = splitTypes.EXACT;
-                            const userNames =
-                              travellerUserNames(currentTravellers);
-                            const listSplits = calcSplitList(
-                              tempSplitType,
-                              +amountValue,
-                              userCtx.userName,
-                              userNames
-                            );
-                            if (listSplits) {
-                              setSplitType(tempSplitType);
-                              const splitsWithoutOrder =
-                                resetEditOrder(listSplits);
-                              setSplitList(splitsWithoutOrder);
-                              setSplitListValid(
-                                validateSplitList(
-                                  splitsWithoutOrder,
-                                  tempSplitType,
-                                  +amountValue
-                                )
-                              );
-                            }
-                          }}
-                        ></IconButton>
-                      )}
-                      <DropDownPicker
-                        containerStyle={styles.dropdownContainer}
-                        open={modalFlow === MODAL_FLOW_STATE.WHO_PAID}
-                        value={whoPaid}
-                        items={items}
-                        setOpen={(open) => {
-                          setModalFlow(
-                            open
-                              ? MODAL_FLOW_STATE.WHO_PAID
-                              : MODAL_FLOW_STATE.CLOSED
-                          );
-                        }}
-                        setValue={handleWhoPaidChange}
-                        setItems={setItems}
-                        onClose={() => {
-                          if (modalFlow === MODAL_FLOW_STATE.WHO_PAID) {
-                            setModalFlow(MODAL_FLOW_STATE.CLOSED);
-                          }
-                        }}
-                        onOpen={() => {
-                          setModalFlow(MODAL_FLOW_STATE.WHO_PAID);
-                          Haptics.impactAsync(
-                            Haptics.ImpactFeedbackStyle.Light
-                          );
-                        }}
-                        onSelectItem={(item) => {
-                          Haptics.impactAsync(
-                            Haptics.ImpactFeedbackStyle.Light
-                          );
-
-                          if (item.value === MODAL_FLOW_ADD_TRAVELLER) {
-                            setWhoPaidWithLogging(userCtx.userName);
-                            setSplitType(splitTypes.SELF);
-                          } else {
-                            setWhoPaidWithLogging(item.value);
-                          }
-
-                          nextModal(item.value);
-                        }}
-                        listMode="MODAL"
-                        {...pickerModalProps({ title: i18n.t("whoPaid") })}
-                        placeholder={userCtx.userName}
-                        style={
-                          !inputs.whoPaid.isValid
-                            ? [
-                                styles.whoPaidDropdownContainer,
-                                styles.invalidInput,
-                              ]
-                            : styles.whoPaidDropdownContainer
-                        }
-                        textStyle={styles.dropdownTextStyle}
-                      />
-                    </View>
-                  )}
-                </View>
-              )}
-              {whoPaidValid && !IsSoloTraveller && (
-                <DropDownPicker
-                  open={modalFlow === MODAL_FLOW_STATE.HOW_SHARED}
-                  value={splitType}
-                  items={splitItems}
-                  setOpen={(open) => {
-                    setModalFlow(
-                      open
-                        ? MODAL_FLOW_STATE.HOW_SHARED
-                        : MODAL_FLOW_STATE.CLOSED
-                    );
-                  }}
-                  setValue={setSplitType}
-                  setItems={setSplitTypeItems}
-                  onSelectItem={(item) => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    if (item.value === splitTypes.EXACT) {
-                      setSplitType(item.value);
-                    }
-                    nextModal(item.value);
-                  }}
-                  onClose={() => {
-                    if (modalFlow === MODAL_FLOW_STATE.HOW_SHARED) {
-                      setModalFlow(MODAL_FLOW_STATE.CLOSED);
-                    }
-                  }}
-                  onOpen={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  }}
-                  listMode="MODAL"
-                  {...pickerModalProps({ title: i18n.t("howShared") })}
-                  placeholder={i18n.t("placeholderSharedExpense")}
-                  containerStyle={[
-                    styles.dropdownContainer,
-                    hidePickers && styles.hidePickersStyle,
-                  ]}
-                  style={[
-                    styles.whoPaidDropdownContainer,
-                    hidePickers && styles.hidePickersStyle,
-                  ]}
-                  textStyle={styles.dropdownTextStyle}
-                />
-              )}
-            </View>
-            {!loadingTravellers && !splitTypeSelf && !IsSoloTraveller && (
-              <DropDownPicker
-                open={
-                  modalFlow === MODAL_FLOW_STATE.EXACT_SHARING || openEQUAL
-                }
-                value={splitTravellersList}
-                items={splitItemsEQUAL}
-                setOpen={(open) => {
-                  if (open) {
-                    setModalFlow(MODAL_FLOW_STATE.EXACT_SHARING);
-                  } else {
-                    setModalFlow(MODAL_FLOW_STATE.CLOSED);
-                    setOpenEQUAL(false);
-                  }
-                }}
-                onOpen={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                }}
-                onSelectItem={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                }}
-                setValue={setSplitTravellersList}
-                setItems={setSplitItemsEQUAL}
-                onClose={() => {
-                  setModalFlow(MODAL_FLOW_STATE.CLOSED);
-                  splitHandler(splitType);
-                }}
-                listMode="MODAL"
-                multiple={true}
-                min={1}
-                max={99}
-                labelProps={{ style: { padding: layout.space(1) } }}
-                {...pickerModalProps({
-                  title: i18n.t("whoShared"),
-                  doneLabel: i18n.t("confirm2"),
-                })}
-                placeholder={i18n.t("placeholderSharedBetween")}
-                containerStyle={[
-                  styles.dropdownContainer,
-                  hidePickers && styles.hidePickersStyle,
-                ]}
-                style={[
-                  styles.whoPaidDropdownContainer,
-                  hidePickers && styles.hidePickersStyle,
-                ]}
-                textStyle={styles.dropdownTextStyle}
-              />
+          <Animated.View entering={FadeInDown.duration(220)}>
+            {detailsCard}
+          </Animated.View>
+        ) : null,
+    },
+    {
+      key: "split",
+      column: "left" as const,
+      render: () =>
+        !hideAdvanced && (hasSplitCard || sharedBetweenPicker) ? (
+          <Animated.View entering={FadeInDown.duration(220)}>
+            {hasSplitCard && (
+              <FormCard>
+                {whoPaidRow}
+                {splitTypeRow}
+                {splitRows}
+                {splitBetweenAllRow}
+                {paidBackRow}
+              </FormCard>
             )}
-            <View
-              style={[
-                styles.advancedRowSplit,
-                {
-                  marginTop: layout.space(2),
-                  marginLeft: layout.space(2),
-                },
-              ]}
-            >
-              {!splitTypeSelf &&
-                whoPaidValid &&
-                !IsSoloTraveller &&
-                splitListHasNonZeroEntries && (
-                  <Text style={[styles.whoSharedLabel, fieldLabelStyle]}>
-                    {i18n.t("whoShared")}
-                  </Text>
-                )}
-            </View>
-            {!splitTypeSelf && (
-              <KeyboardAvoidingView
-                behavior={Platform.select({
-                  android: undefined,
-                  ios: "position",
-                })}
-                keyboardVerticalOffset={Platform.select({
-                  android: headerHeight,
-                  ios: 0,
-                })}
-                contentContainerStyle={{
-                  flex: 1,
-                  justifyContent: "flex-start",
-                  alignItems: "flex-start",
-                  overflow: "visible",
-                  backgroundColor: GlobalStyles.colors.gray500,
-                }}
-              >
-                <FlatList
-                  data={splitList}
-                  horizontal={true}
-                  contentContainerStyle={{
-                    flex: 1,
-                    minWidth: splitList?.length
-                      ? splitList?.length * dynamicScale(100, false, 0.5) +
-                        dynamicScale(200, false, 0.5)
-                      : 0,
-                    marginLeft: layout.space(1),
-                    marginRight: layout.space(1),
-                    justifyContent: "flex-start",
-                    alignItems: "flex-start",
-                  }}
-                  ListHeaderComponent={null}
-                  ListFooterComponent={
-                    <View
-                      style={{ width: dynamicScale(300, false, 0.5) }}
-                    ></View>
-                  }
-                  renderItem={(itemData) => {
-                    const splitValue = splitAmountDisplayValue(itemData.item);
-                    return (
-                      <View style={styles.splitEditorCard}>
-                        <View
-                          style={{
-                            flexDirection: "row",
-                            paddingHorizontal: layout.space(1),
-                            justifyContent: "space-between",
-                            flex: 1,
-                          }}
-                        >
-                          <Text
-                            style={{
-                              color: splitListValid
-                                ? GlobalStyles.colors.textColor
-                                : GlobalStyles.colors.error500,
-                              textAlign: "left",
-                              marginLeft: layout.space(1),
-                              paddingTop: dynamicScale(2, true),
-                              fontSize: layout.type(14),
-                            }}
-                          >
-                            {truncateString(itemData.item.userName, 10)}
-                          </Text>
-                          <Pressable
-                            style={{
-                              paddingLeft: layout.space(3),
-                              paddingBottom: layout.space(3),
-                            }}
-                            onPress={() => {
-                              removeUserFromSplit(itemData.item.userName);
-                            }}
-                          >
-                            <Text
-                              style={{
-                                fontSize: layout.type(14),
-                                color: GlobalStyles.colors.accent500,
-                                textAlign: "left",
-                                fontWeight: "600",
-                              }}
-                            >
-                              x
-                            </Text>
-                          </Pressable>
-                        </View>
-                        <View
-                          style={{
-                            flexDirection: "row",
-                            justifyContent: "flex-start",
-                            alignItems: "flex-end",
-                            overflow: "visible",
-                            marginLeft: dynamicScale(-16),
-                            marginRight: dynamicScale(-8),
-                          }}
-                        >
-                          <Input
-                            hasCurrency={!!inputs.currency}
-                            inputStyle={[
-                              splitTypeEqual && {
-                                color: GlobalStyles.colors.textColor,
-                              },
-                              {
-                                paddingBottom: dynamicScale(4, true),
-                                marginTop: dynamicScale(-26, true),
-                              },
-                              {
-                                backgroundColor:
-                                  GlobalStyles.colors.backgroundColor,
-                              },
-                            ]}
-                            textInputConfig={{
-                              onFocus: () => {
-                                if (splitType === splitTypes.EQUAL) {
-                                  setSplitType(splitTypes.EXACT);
-                                }
-                              },
-                              keyboardType: "decimal-pad",
-                              onChangeText: inputSplitListHandler.bind(
-                                this,
-                                itemData.index,
-                                itemData.item
-                              ),
-                              value: splitValue,
-                            }}
-                          ></Input>
-                          <Text
-                            style={{
-                              paddingBottom: dynamicScale(11, true),
-                              marginLeft: dynamicScale(-18, false, 1.3),
-                              marginRight: layout.space(1),
-                            }}
-                          >
-                            {getCurrencySymbol(inputs.currency.value)}
-                          </Text>
-                        </View>
-                        {splitListCalcAmounts[itemData.index] && (
-                          <Text style={styles.splitListCalcAmount}>
-                            {"= "}
-                            {formatExpenseWithCurrency(
-                              splitListCalcAmounts[itemData.index],
-                              tripCtx.tripCurrency
-                            )}
-                          </Text>
-                        )}
-                      </View>
-                    );
-                  }}
-                ></FlatList>
-              </KeyboardAvoidingView>
-            )}
-            {!splitTypeSelf && splitListHasNonZeroEntries && paidBackJSX}
-            {isSpecialExpenseJSX}
-          </>
+            {sharedBetweenPicker}
+          </Animated.View>
+        ) : null,
+    },
+    {
+      key: "local-price",
+      column: "right" as const,
+      render: () =>
+        !hideAdvanced && showLocalPrice ? (
+          <ControlFrame
+            layout={layout}
+            testID="expense-form-get-local-price-frame"
+          >
+            <ActionRow
+              testID="expense-form-get-local-price"
+              tier="gradient"
+              label={i18n.t("getLocalPriceTitle")}
+              hint={getLocalPriceRowHint}
+              imageIconSource={require("../../assets/chatgpt-logo.jpeg")}
+              onPress={askChatGPTHandler}
+              showChevron={false}
+              style={styles.flushAction}
+            />
+          </ControlFrame>
         ) : null,
     },
   ];
 
-  const expenseFormGrid = (
-    <ResponsiveGrid
-      testID="expense-form-grid"
-      layout={layout}
-      multiColumnWhen="landscape"
-      items={expenseFormGridItems}
-    />
-  );
+  // With the options closed there is nothing for a second column.
+  const isSingleColumn =
+    hideAdvanced || layout.orientation !== "landscape" || layout.isDesktop;
 
   return (
-    <>
-      {datepickerJSX}
-      <Animated.View layout={LinearTransition}>
-        <Animated.View layout={LinearTransition} style={styles.container}>
-          <View
-            style={[
-              {
-                flex: 1,
-                flexDirection: "row",
-                paddingHorizontal: "2%",
-                justifyContent: "space-between",
-              },
-              Platform.OS == "android" && {
-                alignContent: "center",
-                justifyContent: "center",
-                alignItems: "center",
-              },
-            ]}
-          >
-            {backButtonJsx}
-            {Platform.OS == "ios" && confirmButtonJSX}
-          </View>
-          <Animated.View
-            layout={LinearTransition}
-            style={[styles.form, formLayoutStyle]}
-          >
-            {!hideAdvanced ? (
-              <Animated.View
-                entering={FadeInUp.duration(1000)
-                  .easing(Easing.out(Easing.exp))
-                  .delay(100)}
-                exiting={FadeOutUp.duration(50)}
-              >
-                {expenseFormGrid}
-              </Animated.View>
-            ) : (
-              expenseFormGrid
-            )}
-            {formIsInvalid && !hideAdvanced && (
-              <Text style={styles.errorText}>{i18n.t("invalidInput")} </Text>
-            )}
-          </Animated.View>
-          {/* Get Local Price Button Section */}
-          {!hideAdvanced &&
-            settings.askAiForGoodPrices &&
-            inputs.description.value &&
-            inputs.currency.value &&
-            inputs.country.value && (
-              <View style={styles.getLocalPriceContainer}>
-                <ControlFrame
-                  layout={layout}
-                  testID="expense-form-get-local-price-frame"
-                >
-                  <ActionRow
-                    testID="expense-form-get-local-price"
-                    tier="gradient"
-                    label={i18n.t("getLocalPriceTitle")}
-                    hint={getLocalPriceRowHint}
-                    imageIconSource={require("../../assets/chatgpt-logo.jpeg")}
-                    onPress={askChatGPTHandler}
-                    showChevron={false}
-                    style={styles.getLocalPriceButton}
-                  />
-                </ControlFrame>
-              </View>
-            )}
+    <ModalForm>
+      <ModalScreenHeader
+        title={i18n.t(isEditing ? "editExp" : "addExp")}
+        leading="close"
+        onLeadingPress={onCancel}
+        leadingTestID="expense-form-close"
+        trailing={
+          onDelete ? (
+            <View style={styles.headerAction}>
+              <RoundIconButton
+                testID="expense-form-delete"
+                icon="trash-outline"
+                tone="danger"
+                size={36}
+                accessibilityLabel={i18n.t("delete")}
+                onPress={onDelete}
+              />
+            </View>
+          ) : undefined
+        }
+      />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{
+          padding: blockGap,
+          paddingBottom: layout.space(6),
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <View
+          style={[
+            { gap: blockGap },
+            // One column reads best at the width of a phone, also on an iPad.
+            isSingleColumn && controlWidthStyle(layout),
+          ]}
+        >
+          <ResponsiveGrid
+            testID="expense-form-grid"
+            layout={layout}
+            multiColumnWhen="landscape"
+            singleColumn={hideAdvanced}
+            itemGap={blockGap}
+            items={expenseFormGridItems}
+          />
           {freeExpensesLeft !== null ? (
-            <View style={styles.freeLimit}>
+            <ControlFrame layout={layout}>
               <FreeLimitNotice
                 source="expense_limit"
                 text={i18n.t("freeLimitExpenses", { count: freeExpensesLeft })}
               />
-            </View>
+            </ControlFrame>
           ) : null}
-          <View style={styles.buttonContainer}>
-            <ActionRowStack
-              showChevron={false}
-              actions={[
-                {
-                  testID: "expense-form-submit",
-                  tier: "primary",
-                  label: submitButtonLabel,
-                  icon: "checkmark-circle-outline",
-                  onPress: debouncedSubmit,
-                },
-                {
-                  testID: "expense-form-cancel",
-                  tier: "secondary",
-                  label: i18n.t("cancel"),
-                  onPress: onCancel,
-                },
-              ]}
-            />
-          </View>
-        </Animated.View>
-      </Animated.View>
-    </>
+        </View>
+      </ScrollView>
+      <FormFooter
+        label={submitButtonLabel}
+        onPress={debouncedSubmit}
+        actionTestID="expense-form-submit"
+        error={formIsInvalid ? i18n.t("invalidInput") : null}
+        errorTestID="expense-form-error"
+      />
+      <DatePickerModal
+        showDatePickerRange={showDatePickerRange}
+        onCancelRange={onCancelRange}
+        onConfirmRange={onConfirmRange}
+      />
+    </ModalForm>
   );
 };
 
 export default ExpenseForm;
 
+const CATEGORY_CHIP = scaled(40);
+const CATEGORY_BADGE = scaled(16);
+
 const styles = StyleSheet.create({
-  container: {
+  scroll: {
     flex: 1,
-    marginBottom: "20%",
-    overflow: "visible",
   },
-  form: {
-    flex: 1,
-    margin: "4.5%",
-    marginTop: 0,
-    padding: "2%",
-    paddingBottom: "5%",
-    backgroundColor: GlobalStyles.colors.gray500,
-    borderRadius: 5,
-    borderWidth: 1,
-    elevation: 3,
-    borderColor: GlobalStyles.colors.gray600,
-    shadowColor: GlobalStyles.colors.gray600,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.75,
-    // justifyContent: "space-around",
-    // alignContent: "stretch",
-  },
-  amountInput: {
-    minWidth: dynamicScale(150, false, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.gray700,
-    padding: constantScale(8, 0.5),
-    marginTop: constantScale(8, 0.5),
-    ...GlobalStyles.strongShadow,
-  },
-  quickSumButton: {
-    borderWidth: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderColor: GlobalStyles.colors.gray700,
-    borderRadius: 8,
-    padding: dynamicScale(2, false, 0.5),
-    margin: dynamicScale(4, false, 0.5),
-    maxHeight: dynamicScale(32, false, 0.5),
-    marginTop: "10.5%",
-    marginLeft: "-16%",
-    ...GlobalStyles.strongShadow,
-  },
-  taskBarButtons: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.strongShadow,
-  },
-  iconButton: {
-    borderWidth: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderColor: GlobalStyles.colors.gray700,
-    borderRadius: 8,
-    padding: dynamicScale(8, false, 0.5),
-    margin: dynamicScale(8, false, 0.5),
-    ...GlobalStyles.strongShadow,
-  },
-  whoPaidSplitButton: {
-    height: constantScale(48, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(4, false, 0.5),
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.gray700,
-    marginRight: constantScale(12),
-    marginLeft: constantScale(-8),
-    padding: constantScale(4),
-    ...GlobalStyles.strongShadow,
-  },
-  splitEditorCard: {
-    minWidth: constantScale(100, 0.5),
-    marginTop: constantScale(14, 0.5),
-    marginBottom: constantScale(8, 0.5),
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: constantScale(8, 0.5),
-    paddingBottom: constantScale(32, 0.5),
-    margin: constantScale(8, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderColor: GlobalStyles.colors.gray700,
-    justifyContent: "center",
+  headerAction: {
+    minWidth: 48,
+    minHeight: 48,
     alignItems: "center",
-    overflow: "visible",
-    ...GlobalStyles.strongShadow,
+    justifyContent: "center",
   },
-  descriptionContainer: {
+  card: {
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
+  },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: FORM_ROW_INSET,
+    backgroundColor: Colors.line,
+  },
+  invalidText: {
+    color: Colors.negativeText,
+  },
+
+  amountBlock: {
+    paddingHorizontal: FORM_ROW_INSET,
+    paddingTop: 14,
+    paddingBottom: 12,
+  },
+  amountLabel: {
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+  },
+  amountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  amountField: {
     flex: 1,
-    marginTop: dynamicScale(12, true),
-    marginHorizontal: dynamicScale(8, false, 0.5),
-    marginLeft: dynamicScale(12, false, 0.5),
   },
-  autoCompleteStyle: {
+  // The one number the screen is about: no frame, just the figure.
+  amountInput: {
+    minHeight: scaled(56),
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: "transparent",
+    fontWeight: "700",
+    letterSpacing: -0.5,
+    fontVariant: ["tabular-nums"],
+  },
+  amountNotes: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 12,
+  },
+  amountNote: {
+    ...Type.subhead,
+    color: Colors.ink2,
+    fontVariant: ["tabular-nums"],
+  },
+
+  descriptionRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    paddingLeft: FORM_ROW_INSET,
+    paddingRight: FORM_ROW_INSET,
+  },
+  categoryButton: {
+    width: CATEGORY_CHIP,
+    height: CONTROL_HEIGHT,
+    justifyContent: "center",
+  },
+  // Says that the chip opens a list, which a bare icon would not.
+  categoryBadge: {
+    position: "absolute",
+    right: -5,
+    bottom: (CONTROL_HEIGHT - CATEGORY_CHIP) / 2 - 5,
+    width: CATEGORY_BADGE,
+    height: CATEGORY_BADGE,
+    borderRadius: CATEGORY_BADGE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.lineStrong,
+  },
+  descriptionField: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.gray500,
-    borderRadius: 5,
-    fontSize: dynamicScale(14, false, 0.3),
   },
-  autoCompleteMenuStyle: {
-    borderBottomWidth: 1,
-    borderBottomColor: GlobalStyles.colors.primaryGrayed,
-  },
-  countryFlagContainer: {
-    marginRight: "5%",
-    marginTop: constantScale(20, -1.5),
+
+  rangeNote: {
+    ...Type.footnote,
+    color: Colors.ink2,
+    paddingHorizontal: FORM_ROW_INSET,
+    paddingBottom: 12,
   },
   countryFlag: {
-    width: dynamicScale(60, false, 0.5),
-    height: dynamicScale(40, false, 0.5),
-    borderRadius: dynamicScale(4, false, 0.5),
+    borderRadius: 2,
+  },
+  switchRow: {
+    minHeight: CONTROL_HEIGHT,
+    paddingLeft: FORM_ROW_INSET,
+    paddingRight: 12,
+    paddingVertical: 8,
+  },
+  rowSpinner: {
+    alignSelf: "flex-end",
+    marginRight: FORM_ROW_INSET,
+  },
+  placeholderAsValue: {
+    color: Colors.ink,
   },
 
-  topCurrencyPressableContainer: {
-    padding: dynamicScale(8),
-    marginLeft: dynamicScale(-120),
+  splitRows: {
+    paddingHorizontal: FORM_ROW_INSET,
+    paddingVertical: 6,
   },
-  topCurrencyText: {
-    fontSize: dynamicScale(12, false, 0.3),
-  },
-  title: {
-    fontSize: dynamicScale(24, false, 0.3),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.backgroundColor,
-    marginTop: dynamicScale(5, true),
-    marginBottom: dynamicScale(24, true),
-    textAlign: "center",
-  },
-  categoryRow: {
+  splitRow: {
     flexDirection: "row",
-    justifyContent: "center",
+    alignItems: "center",
+    gap: 10,
+    minHeight: CONTROL_HEIGHT,
   },
-  inputsRow: {
+  splitWho: {
+    flex: 1,
+  },
+  splitName: {
+    ...Type.callout,
+  },
+  splitCalcAmount: {
+    ...Type.caption,
+    color: Colors.ink3,
+    fontVariant: ["tabular-nums"],
+  },
+  splitField: {
+    width: scaled(104),
+  },
+  splitInput: {
+    minHeight: scaled(40),
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.sunken,
+    borderColor: "transparent",
+    textAlign: "right",
+    fontSize: scaled(16),
+    fontVariant: ["tabular-nums"],
+  },
+  splitSymbol: {
+    ...Type.callout,
+    color: Colors.ink2,
+    minWidth: scaled(18),
+    maxWidth: scaled(44),
+  },
+  splitError: {
+    ...Type.footnote,
+    color: Colors.negativeText,
+    paddingTop: 2,
+    paddingBottom: 8,
+  },
+  cardAction: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 10,
+    minHeight: CONTROL_HEIGHT,
+    paddingHorizontal: FORM_ROW_INSET,
   },
-  inputsRowSecond: {
+  cardActionText: {
+    ...Type.callout,
+    color: Colors.brand2,
+    flexShrink: 1,
+  },
+  paidBack: {
+    paddingHorizontal: FORM_ROW_INSET,
+    paddingVertical: 10,
+  },
+  settledNote: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 8,
   },
-  advancedRow: {
-    marginTop: "6%",
-    marginLeft: "2%",
-    flexDirection: "row",
-    justifyContent: "flex-start",
+  settledNoteText: {
+    ...Type.footnote,
+    color: Colors.ink2,
+    flex: 1,
   },
-  errorText: {
-    textAlign: "center",
-    color: GlobalStyles.colors.error500,
-    margin: dynamicScale(8, true),
-  },
-  tempAmount: {
-    position: "absolute",
-    marginLeft: "30%",
-    marginTop: "1.5%",
-    fontSize: dynamicScale(12, false, 0.3),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
-  },
-  calcAmount: {
-    position: "absolute",
-    marginLeft: "50%",
-    marginTop: "1.5%",
-    fontSize: dynamicScale(12, false, 0.3),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
-  },
-  splitListCalcAmount: {
-    position: "absolute",
-    top: "115%",
-    // left: "25%",
-    fontSize: dynamicScale(12, false, 0.3),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
-  },
-  buttonContainer: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    paddingTop: dynamicScale(20, true),
-    marginHorizontal: "4%",
-  },
-  currencyContainer: {
-    maxWidth: "100%",
-    marginBottom: "2%",
-    // borderBottomWidth: 1,
-    // borderBottomColor: GlobalStyles.colors.gray700,
-  },
-  countryContainer: {
-    maxWidth: "100%",
-    marginLeft: "1%",
-  },
-  currencyLabel: {
-    fontSize: dynamicScale(12, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(12),
-    marginLeft: dynamicScale(14, false, 0.3),
-    marginBottom: dynamicScale(-8, false, 0.3),
-  },
-  whoPaidLabel: {
-    fontSize: dynamicScale(12, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(4, true),
-  },
-  whoSharedLabel: {
-    fontSize: dynamicScale(12, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(8, true),
-    marginBottom: 0,
-    marginLeft: dynamicScale(8),
-  },
-  whoPaidContainer: {
-    marginTop: dynamicScale(20, true),
-    marginHorizontal: dynamicScale(16, false, 0.3),
-  },
-  button: {
-    minWidth: dynamicScale(200, false, 0.5),
-    marginHorizontal: 0,
-    marginVertical: dynamicScale(4, true),
-  },
-  advancedText: {
-    marginTop: dynamicScale(9, true),
-    marginLeft: dynamicScale(12),
-    fontSize: dynamicScale(12, false, 0.3),
-    fontStyle: "italic",
-    fontWeight: "300",
-  },
-  isSpecialLabel: {
-    fontSize: dynamicScale(12, false, 0.3),
-    fontWeight: "400",
-    color: GlobalStyles.colors.textColor,
-  },
-  dateLabel: {
-    marginTop: "4%",
-    marginHorizontal: "5.5%",
-    // row
-    flexDirection: "row",
-    // justifyContent: "space-between",
-  },
-  dateLabelText: {
-    fontSize: dynamicScale(12, false, 0.3),
-    fontWeight: "400",
-    color: GlobalStyles.colors.textColor,
-  },
-  dateLabelDuplSplitText: {
-    fontSize: dynamicScale(12, false, 0.3),
-    fontWeight: "300",
-    fontStyle: "italic",
-    marginLeft: "2%",
-    color: GlobalStyles.colors.textColor,
-  },
-
-  dateIconContainer: {
-    marginLeft: "2.5%",
-  },
-  dateContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderBottomColor: GlobalStyles.colors.gray700,
-    borderBottomWidth: 1,
-    marginHorizontal: "5%",
-    marginTop: "4%",
-    paddingBottom: dynamicScale(4, true),
-  },
-  dropdownContainer: {
-    marginTop: dynamicScale(-12, true),
-    maxWidth: "89%",
-  },
-  whoPaidDropdownContainer: {
-    width: "75%",
-    backgroundColor: GlobalStyles.colors.gray500,
-    borderWidth: 0,
-    marginTop: dynamicScale(12, true),
-    marginBottom: dynamicScale(10, true),
-    borderBottomWidth: 1,
-    borderRadius: 0,
-    borderBottomColor: GlobalStyles.colors.gray700,
-  },
-  dropdownTextStyle: {
-    fontSize: dynamicScale(18, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    padding: dynamicScale(4),
-  },
-  dropdownListItemLabelStyle: {
-    fontSize: dynamicScale(18, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    padding: dynamicScale(4),
-  },
-  hidePickersStyle: {
+  hiddenPicker: {
     maxHeight: 0,
     maxWidth: 0,
     opacity: 0,
   },
-  advancedRowSplit: {
-    marginLeft: dynamicScale(36),
-    flexDirection: "row",
-    justifyContent: "flex-start",
-  },
-  invalidLabel: {
-    color: GlobalStyles.colors.error500,
-  },
-  invalidInput: {
-    backgroundColor: GlobalStyles.colors.error50,
-  },
-  spacerView: {
-    flex: 1,
-    minHeight: "55%",
-  },
-  spacerViewAdvanced: {
-    flex: 1,
-    minHeight: "1%",
-  },
-  isPaidContainer: {
-    marginTop: "4%",
-    marginHorizontal: "3%",
-  },
-  isSpecialContainer: {
-    marginTop: "8%",
-    marginHorizontal: "6%",
-  },
-  duplOrSplitContainer: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "stretch",
-    padding: dynamicScale(8),
-    margin: dynamicScale(4),
-    overflow: "visible",
-  },
-  freeLimit: {
-    paddingTop: dynamicScale(12, true),
-    marginHorizontal: "4%",
-  },
-  getLocalPriceContainer: {
-    paddingTop: dynamicScale(12, true),
-    marginHorizontal: "4%",
-  },
-  getLocalPriceButton: {
-    alignSelf: "stretch",
-    marginHorizontal: 0,
-    marginVertical: 0,
+  flushAction: {
+    marginBottom: 0,
   },
 });

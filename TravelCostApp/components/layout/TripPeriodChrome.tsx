@@ -1,27 +1,12 @@
 import * as React from "react";
-import {
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
-import DropDownPicker from "react-native-dropdown-picker";
+import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import PropTypes from "prop-types";
 
-import ExpensesSummary from "../ExpensesOutput/ExpensesSummary";
-import { GlobalStyles } from "../../constants/styles";
-import { i18n } from "../../i18n/i18n";
+import SegmentedControl from "../UI/SegmentedControl";
+import { Colors, Radius, scaled, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 import { tripPeriodLayoutTokens } from "../../styles/trip-period-layout-tokens";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
-import { dynamicScale } from "../../util/scalingUtil";
-import type { ExpenseData } from "../../util/expense";
-
-// Accessibility constant: Allow period selector text to shrink to 70% of scaled size
-// on devices with large font settings while maintaining legibility
-const TEXT_MIN_FONT_SCALE = 0.7;
 
 type PeriodItem = {
   label: string;
@@ -29,164 +14,181 @@ type PeriodItem = {
 };
 
 export type TripPeriodChromeProps = {
+  /** Name of the Active trip: the title of the screen. */
   tripLabel: string;
+  /** Small line above the title: the date. */
+  metaLabel?: string;
+  /** After the date: the connection. A warning when there is none. */
+  statusLabel?: string;
+  statusTone?: "neutral" | "warning";
   syncSlot?: React.ReactNode;
+  /** One round button right of the title. */
+  headerAction?: React.ReactNode;
   periodValue: string;
   periodItems: PeriodItem[];
-  periodOpen: boolean;
-  onPeriodOpenChange: (open: boolean) => void;
-  onPeriodValueChange: (value: string | ((current: string) => string)) => void;
-  onPeriodItemsChange: (items: PeriodItem[]) => void;
-  expenses: ExpenseData[];
-  isPickedPeriod?: boolean;
-  summaryStyle?: StyleProp<ViewStyle>;
-  showSummary?: boolean;
-  onPeriodOpen?: () => void;
-  onPeriodClose?: () => void;
-  onPeriodSelectItem?: (item: PeriodItem | null) => void;
-  periodModalProps?: object;
+  onPeriodValueChange: (value: string) => void;
 };
 
+/**
+ * Header of Expenses and Overview: which budget, which day, and the switch
+ * between today, week, month, year and total.
+ */
 function TripPeriodChrome({
   tripLabel,
+  metaLabel,
+  statusLabel,
+  statusTone = "neutral",
   syncSlot,
+  headerAction,
   periodValue,
   periodItems,
-  periodOpen,
-  onPeriodOpenChange,
   onPeriodValueChange,
-  onPeriodItemsChange,
-  expenses,
-  isPickedPeriod = false,
-  summaryStyle,
-  showSummary = true,
-  onPeriodOpen,
-  onPeriodClose,
-  onPeriodSelectItem,
-  periodModalProps,
 }: TripPeriodChromeProps) {
   const layout = useLayoutProfile();
   const tokens = tripPeriodLayoutTokens(layout);
-  const styles = React.useMemo(
-    () => createStyles(tokens.periodHeaderLabelFontSize),
-    [tokens.periodHeaderLabelFontSize],
+
+  const periodSwitch = (
+    <SegmentedControl
+      testID="period-switch"
+      variant="brand"
+      options={periodItems.map((item) => ({
+        value: item.value,
+        label: item.label,
+        testID: `period-switch-${item.value}`,
+      }))}
+      value={periodValue}
+      onChange={onPeriodValueChange}
+    />
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, tokens.container]}>
       <View testID="period-date-header" style={tokens.periodDateHeader}>
-        <View style={styles.dateHeaderContent}>
-          <Text style={styles.dateString}>{tripLabel}</Text>
+        <View style={styles.metaRow}>
+          {!!metaLabel && (
+            <Text
+              style={styles.meta}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
+              {metaLabel}
+            </Text>
+          )}
+          {!!statusLabel && (
+            <View
+              testID="period-status"
+              style={[
+                styles.status,
+                statusTone === "warning" && styles.statusWarning,
+              ]}
+            >
+              {statusTone === "warning" && (
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={scaled(12)}
+                  color={Colors.warningText}
+                />
+              )}
+              <Text
+                style={[
+                  styles.statusText,
+                  statusTone === "warning" && styles.statusTextWarning,
+                ]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+              >
+                {statusLabel}
+              </Text>
+            </View>
+          )}
           {syncSlot}
         </View>
       </View>
 
-      <View testID="period-header-row" style={tokens.periodHeaderRow}>
-        <DropDownPicker
-          open={periodOpen}
-          value={periodValue}
-          items={periodItems}
-          showTickIcon={false}
-          placeholder=""
-          modalProps={periodModalProps}
+      <View style={tokens.titleRow}>
+        <Text
+          testID="period-trip-title"
+          accessibilityRole="header"
           numberOfLines={1}
-          adjustsFontSizeToFit={true}
-          minimumFontScale={TEXT_MIN_FONT_SCALE}
-          setOpen={(callback) => {
-            const nextOpen =
-              typeof callback === "function" ? callback(periodOpen) : callback;
-            onPeriodOpenChange(nextOpen);
-          }}
-          onOpen={onPeriodOpen}
-          onClose={onPeriodClose}
-          onSelectItem={onPeriodSelectItem}
-          setValue={onPeriodValueChange}
-          setItems={onPeriodItemsChange}
-          containerStyle={[
-            styles.dropdownContainer,
-            tokens.headerCard,
-            { marginTop: tokens.dropdownContainer.marginTop },
-          ]}
-          dropDownContainerStyle={styles.dropdownContainerDropdown}
-          itemProps={{
-            style: {
-              height: dynamicScale(50, false, 0.5),
-              padding: dynamicScale(4, false, 0.5),
-              marginLeft: dynamicScale(4),
-            },
-          }}
-          style={styles.dropdown}
-          textStyle={styles.dropdownTextStyle}
-        />
-
-        {showSummary ? (
-          <ExpensesSummary
-            expenses={expenses}
-            periodName={periodValue}
-            isPickedPeriod={isPickedPeriod}
-            style={[summaryStyle, tokens.summaryCard]}
-          />
-        ) : null}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          maxFontSizeMultiplier={1.3}
+          style={[styles.title, { fontSize: tokens.titleFontSize }]}
+        >
+          {tripLabel}
+        </Text>
+        {tokens.isCompact && (
+          <View style={styles.compactSwitch}>{periodSwitch}</View>
+        )}
+        {headerAction}
       </View>
+
+      {!tokens.isCompact && (
+        <View testID="period-header-row" style={tokens.periodHeaderRow}>
+          {periodSwitch}
+        </View>
+      )}
     </View>
   );
 }
 
-function createStyles(periodHeaderLabelFontSize: number) {
-  return StyleSheet.create({
-    container: {
-      backgroundColor: GlobalStyles.colors.backgroundColorLight,
-      width: "100%",
-      zIndex: 1000,
-      ...shadowRegressionStyles.headerBarShadow,
-    },
-    dateHeaderContent: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    dateString: {
-      fontSize: dynamicScale(12, false, 0.5),
-      fontStyle: "italic",
-      color: GlobalStyles.colors.gray700,
-    },
-    dropdownContainer: {
-      ...shadowRegressionStyles.overviewDropdownContainer,
-    },
-    dropdownContainerDropdown: {
-      maxHeight: dynamicScale(600, true),
-      ...shadowRegressionStyles.dropdownListContainer,
-    },
-    dropdown: {
-      ...shadowRegressionStyles.overviewDropdownInner,
-    },
-    dropdownTextStyle: {
-      fontSize:
-        i18n.locale == "fr"
-          ? dynamicScale(20, false, 0.5)
-          : periodHeaderLabelFontSize,
-      fontWeight: "bold",
-    },
-  });
-}
+const styles = StyleSheet.create({
+  container: {
+    width: "100%",
+    backgroundColor: Colors.canvas,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  meta: {
+    ...Type.footnote,
+    color: Colors.ink2,
+    flexShrink: 1,
+  },
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 0,
+  },
+  statusWarning: {
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.warningTint,
+  },
+  statusText: {
+    ...Type.footnote,
+    ...Type.numeric,
+    color: Colors.ink3,
+  },
+  statusTextWarning: {
+    ...Type.captionStrong,
+    color: Colors.warningText,
+  },
+  title: {
+    ...Type.title1,
+    lineHeight: undefined,
+    flex: 1,
+  },
+  compactSwitch: {
+    width: 360,
+    maxWidth: "55%",
+  },
+});
 
 TripPeriodChrome.propTypes = {
   tripLabel: PropTypes.string.isRequired,
+  metaLabel: PropTypes.string,
+  statusLabel: PropTypes.string,
+  statusTone: PropTypes.oneOf(["neutral", "warning"]),
   syncSlot: PropTypes.node,
+  headerAction: PropTypes.node,
   periodValue: PropTypes.string.isRequired,
   periodItems: PropTypes.array.isRequired,
-  periodOpen: PropTypes.bool.isRequired,
-  onPeriodOpenChange: PropTypes.func.isRequired,
   onPeriodValueChange: PropTypes.func.isRequired,
-  onPeriodItemsChange: PropTypes.func.isRequired,
-  expenses: PropTypes.array.isRequired,
-  isPickedPeriod: PropTypes.bool,
-  summaryStyle: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
-  showSummary: PropTypes.bool,
-  onPeriodOpen: PropTypes.func,
-  onPeriodClose: PropTypes.func,
-  onPeriodSelectItem: PropTypes.func,
-  periodModalProps: PropTypes.object,
 };
 
 export default TripPeriodChrome;

@@ -2,12 +2,16 @@ import React, { useContext } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 import { AuthContext } from "../../store/auth-context";
 import { useLayoutProfile } from "../../store/layout-context";
 import { SIDEBAR_WIDTH } from "../../util/layout";
 
-/** Paints the bottom safe area: like the tab bar, or like the sidebar and the page where the sidebar replaces it. */
+/**
+ * Paints the bottom safe area like what stands above it: the tab bar, the
+ * sidebar and the page where the sidebar replaces it, or the page alone
+ * before someone is signed in.
+ */
 export default function BottomInset() {
   const insets = useSafeAreaInsets();
   const { isDesktop } = useLayoutProfile();
@@ -16,13 +20,14 @@ export default function BottomInset() {
   if (!insets.bottom) return null;
 
   const hasSidebar = isDesktop && isAuthenticated;
+  const hasTabBar = !isDesktop && isAuthenticated;
   return (
     <View
       testID="bottom-inset"
       style={[
         styles.inset,
         { height: insets.bottom },
-        hasSidebar && styles.page,
+        hasTabBar && styles.tabBar,
       ]}
     >
       {hasSidebar && (
@@ -35,15 +40,15 @@ export default function BottomInset() {
 const styles = StyleSheet.create({
   inset: {
     flexDirection: "row",
-    backgroundColor: GlobalStyles.colors.gray500,
+    backgroundColor: Colors.canvas,
   },
-  page: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+  tabBar: {
+    backgroundColor: Colors.surface,
   },
   sidebar: {
     width: SIDEBAR_WIDTH,
-    backgroundColor: GlobalStyles.colors.gray300,
-    borderRightWidth: 1,
-    borderRightColor: GlobalStyles.colors.gray500,
+    backgroundColor: Colors.surface,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: Colors.lineStrong,
   },
 });

@@ -1,12 +1,17 @@
 import React from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+} from "react-native";
 import PropTypes from "prop-types";
-import { ActivityIndicator } from "react-native-paper";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import { layoutFor } from "../../util/layout";
+import { ControlFrame } from "../layout/ContentFrame";
 import ActionRow, { type ActionRowProps } from "./ActionRow";
+import ModalFooter from "./ModalFooter";
 
 export type FormFooterProps = {
   label: string;
@@ -35,32 +40,20 @@ const FormFooter = ({
   busyTestID,
 }: FormFooterProps) => {
   const layout = layoutFor(useWindowDimensions());
-  const insets = useSafeAreaInsets();
 
   return (
-    <View
-      style={[
-        styles.footer,
-        {
-          paddingHorizontal: layout.space(2),
-          paddingTop: layout.space(1),
-          paddingBottom: Math.max(insets.bottom, layout.space(2)),
-        },
-      ]}
-    >
+    <ModalFooter>
       {error ? (
         <Text
           testID={errorTestID}
           accessibilityRole="alert"
-          style={[
-            styles.error,
-            { fontSize: layout.type(15), marginBottom: layout.space(1) },
-          ]}
+          style={[styles.error, { marginBottom: layout.space(2) }]}
         >
           {error}
         </Text>
       ) : null}
-      <View>
+      {/* a button as wide as an iPad is hard to read as one */}
+      <ControlFrame layout={layout} testID="form-footer-frame">
         <ActionRow
           testID={actionTestID}
           tier="primary"
@@ -75,12 +68,12 @@ const FormFooter = ({
           <ActivityIndicator
             testID={busyTestID}
             size="small"
-            color={GlobalStyles.colors.primary700}
+            color={Colors.onBrand}
             style={styles.busy}
           />
         ) : null}
-      </View>
-    </View>
+      </ControlFrame>
+    </ModalFooter>
   );
 };
 
@@ -99,15 +92,12 @@ FormFooter.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: GlobalStyles.colors.gray500,
-  },
   action: {
     marginBottom: 0,
   },
   error: {
-    color: GlobalStyles.colors.error500,
+    ...Type.subhead,
+    color: Colors.negativeText,
     textAlign: "center",
   },
   busy: {

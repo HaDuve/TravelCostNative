@@ -1,23 +1,28 @@
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-import IconButton from "../UI/IconButton";
-import { GlobalStyles } from "../../constants/styles";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
+import { Colors, Pressed, Radius, scaled, Type } from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
 
 type TripSwipeLeaveActionProps = {
   onPress: () => void;
 };
 
+/** Behind a budget card that is swiped aside: leave that budget. */
 function TripSwipeLeaveAction({ onPress }: TripSwipeLeaveActionProps) {
   return (
-    <View testID="trip-swipe-leave-action" style={styles.container}>
-      <IconButton
-        icon="exit-outline"
-        color={GlobalStyles.colors.backgroundColor}
-        size={constantScale(36, 0.5)}
-        onPress={onPress}
-      />
-    </View>
+    <Pressable
+      testID="trip-swipe-leave-action"
+      accessibilityRole="button"
+      accessibilityLabel={i18n.t("leaveTrip")}
+      onPress={onPress}
+      style={({ pressed }) => [styles.container, pressed && Pressed.dim]}
+    >
+      <Ionicons name="exit-outline" size={scaled(22)} color={Colors.onBrand} />
+      <Text style={styles.label} numberOfLines={2}>
+        {i18n.t("leaveTrip")}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -25,10 +30,19 @@ export default TripSwipeLeaveAction;
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: dynamicScale(2, true, 0.5),
     alignItems: "center",
     justifyContent: "center",
-    width: dynamicScale(56),
-    backgroundColor: GlobalStyles.colors.error500,
+    gap: 4,
+    width: scaled(92),
+    marginVertical: 6,
+    marginLeft: 8,
+    paddingHorizontal: 8,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.negative,
+  },
+  label: {
+    ...Type.captionStrong,
+    color: Colors.onBrand,
+    textAlign: "center",
   },
 });

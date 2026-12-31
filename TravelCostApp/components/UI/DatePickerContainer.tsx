@@ -1,53 +1,60 @@
-import { StyleSheet, Text, View, Pressable } from "react-native";
+import { StyleSheet, Text, Pressable } from "react-native";
 import React from "react";
-import { GlobalStyles } from "../../constants/styles";
-import { toShortFormat } from "../../util/date";
-import IconButton from "./IconButton";
+import { Ionicons } from "@expo/vector-icons";
 import PropTypes from "prop-types";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
 
+import {
+  Colors,
+  CONTROL_HEIGHT,
+  Pressed,
+  Radius,
+  scaled,
+} from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
+import { toShortFormat } from "../../util/date";
+
+/**
+ * Shows the picked day or span of days and opens the calendar. "field"
+ * stands alone like a text field, "row" is the value of a FormRow.
+ */
 const DatePickerContainer = ({
   openDatePickerRange,
   startDate,
   endDate,
   dateIsRanged,
-  hideBottomBorder = false,
-  narrow = false,
-  containerStyle,
+  variant = "field",
+  containerStyle = undefined,
+  testID = undefined,
 }) => {
+  const start = startDate ? toShortFormat(new Date(startDate)) : "";
+  const end = endDate ? toShortFormat(new Date(endDate)) : "";
+  const value = dateIsRanged ? `${start} – ${end}` : start;
+  const isRow = variant === "row";
+
   return (
-    <View
-      style={[
-        styles.dateContainer,
-        !hideBottomBorder && styles.bottomBorder,
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${i18n.t("dateLabel")}, ${value}`}
+      onPress={openDatePickerRange}
+      style={({ pressed }) => [
+        isRow ? styles.row : styles.field,
         containerStyle,
+        pressed && Pressed.dim,
       ]}
     >
-      <View style={styles.dateIconContainer}>
-        <IconButton
-          icon={"calendar-outline"}
-          size={dynamicScale(32, false, 0.5)}
-          color={GlobalStyles.colors.primary500}
-          onPress={openDatePickerRange}
-          buttonStyle={styles.buttonContainer}
-        />
-      </View>
-      <View style={{ flexDirection: narrow ? "column" : "row" }}>
-        <Text style={styles.advancedText}>
-          {startDate && toShortFormat(new Date(startDate))}
-        </Text>
-        {dateIsRanged && (
-          <Pressable onPress={openDatePickerRange}>
-            <Text style={styles.advancedText}> - </Text>
-          </Pressable>
-        )}
-        {dateIsRanged && (
-          <Text style={styles.advancedText}>
-            {endDate && toShortFormat(new Date(endDate))}
-          </Text>
-        )}
-      </View>
-    </View>
+      <Text
+        numberOfLines={1}
+        style={[styles.value, isRow && styles.valueRow]}
+      >
+        {value}
+      </Text>
+      <Ionicons
+        name={isRow ? "chevron-expand" : "calendar-outline"}
+        size={scaled(isRow ? 16 : 18)}
+        color={isRow ? Colors.ink4 : Colors.brand2}
+      />
+    </Pressable>
   );
 };
 
@@ -58,47 +65,39 @@ DatePickerContainer.propTypes = {
   startDate: PropTypes.string,
   endDate: PropTypes.string,
   dateIsRanged: PropTypes.bool.isRequired,
-  hideBottomBorder: PropTypes.bool,
-  narrow: PropTypes.bool,
-  containerStyle: PropTypes.object,
+  variant: PropTypes.oneOf(["field", "row"]),
+  containerStyle: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
+  testID: PropTypes.string,
 };
 
 const styles = StyleSheet.create({
-  dateIconContainer: {
-    marginLeft: constantScale(7.5, 0.5),
-  },
-  buttonContainer: {
-    margin: constantScale(4, 0.5),
-    padding: constantScale(4, 0.5),
-    borderWidth: 1,
-
-    borderColor: GlobalStyles.colors.gray700,
-    borderRadius: dynamicScale(5, false, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    // shadow
-    elevation: 4,
-    shadowColor: "#002A22",
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 1.3,
-  },
-  dateContainer: {
+  field: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginRight: dynamicScale(30, false, 0.5),
-    marginLeft: dynamicScale(4, false, 0.5),
-    marginTop: dynamicScale(12, true, 0.5),
-    paddingBottom: dynamicScale(12, true, 0.5),
+    alignItems: "center",
+    gap: 10,
+    minHeight: CONTROL_HEIGHT,
+    paddingHorizontal: 14,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.lineStrong,
+    backgroundColor: Colors.surface,
   },
-  advancedText: {
-    marginTop: dynamicScale(9, true),
-    marginLeft: dynamicScale(12),
-    fontSize: dynamicScale(12, false, 0.5),
-    fontStyle: "italic",
-    fontWeight: "300",
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: CONTROL_HEIGHT,
+    // "Date" is short in every language, and a span of days is long
+    paddingLeft: "30%",
+    paddingRight: 12,
   },
-  bottomBorder: {
-    borderBottomColor: GlobalStyles.colors.gray700,
-    borderBottomWidth: 1,
+  value: {
+    flex: 1,
+    fontSize: scaled(16),
+    color: Colors.ink,
+    fontVariant: ["tabular-nums"],
+  },
+  valueRow: {
+    textAlign: "right",
   },
 });

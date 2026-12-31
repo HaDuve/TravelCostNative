@@ -37,6 +37,29 @@ export function _toShortFormat(dateTime: DateTime): string {
     year: "numeric",
   });
 }
+/** "Thu", in the app language. */
+export function toShortWeekday(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({ weekday: "short" });
+}
+/** "Dec", in the app language. */
+export function toShortMonth(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({ month: "short" });
+}
+/** "12/21" or "21.12.": day and month in numbers, in the order of the region. */
+export function toNumericDayMonth(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({
+    day: "numeric",
+    month: "numeric",
+  });
+}
+/** "Thursday, Dec 31", in the app language. */
+export function toWeekdayDateLabel(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  });
+}
 /** "Dec 28, 2026, 2:05 PM", in the app language and the phone's time zone. */
 export function toDateTimeLabel(iso: string): string {
   return inAppLanguage(DateTime.fromISO(iso)).toLocaleString(

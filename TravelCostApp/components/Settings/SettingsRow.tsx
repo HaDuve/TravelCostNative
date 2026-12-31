@@ -1,11 +1,16 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import PropTypes from "prop-types";
-import { ActivityIndicator } from "react-native-paper";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, CONTROL_HEIGHT, scaled, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 
 type SettingsRowProps = {
@@ -73,7 +78,6 @@ const SettingsRow = ({
         <Text
           style={[
             styles.label,
-            { fontSize: layout.type(16) },
             isPrimary && styles.labelPrimary,
             tone === "destructive" && styles.labelDestructive,
           ]}
@@ -84,7 +88,6 @@ const SettingsRow = ({
           <Text
             style={[
               styles.hint,
-              { fontSize: layout.type(13) },
               isPrimary && styles.hintPrimary,
               isHintError && styles.hintError,
             ]}
@@ -94,25 +97,19 @@ const SettingsRow = ({
         ) : null}
       </View>
       {value ? (
-        <Text style={[styles.value, { fontSize: layout.type(16) }]}>
-          {value}
-        </Text>
+        <Text style={styles.value}>{value}</Text>
       ) : null}
       {isBusy ? (
         <ActivityIndicator
           testID={testID ? `${testID}-busy` : undefined}
-          size={layout.type(20)}
-          color={GlobalStyles.colors.primary700}
+          size="small"
+          color={Colors.brand2}
         />
       ) : icon ? (
         <Ionicons
           name={icon}
-          size={layout.type(20)}
-          color={
-            isPrimary
-              ? GlobalStyles.colors.primary700
-              : GlobalStyles.colors.gray700
-          }
+          size={scaled(18)}
+          color={isPrimary ? Colors.brand : Colors.ink4}
         />
       ) : null}
     </Pressable>
@@ -138,38 +135,41 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 48,
+    minHeight: CONTROL_HEIGHT,
+    backgroundColor: Colors.surface,
   },
   rowPrimary: {
-    backgroundColor: GlobalStyles.colors.primary50,
+    backgroundColor: Colors.tint,
   },
   pressed: {
-    opacity: 0.6,
+    backgroundColor: Colors.sunken,
   },
   texts: {
     flex: 1,
     gap: 2,
   },
   label: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
   },
   labelPrimary: {
-    color: GlobalStyles.colors.primary800,
+    color: Colors.brand,
     fontWeight: "600",
   },
   labelDestructive: {
-    color: GlobalStyles.colors.error500,
+    color: Colors.negativeText,
   },
   hint: {
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    color: Colors.ink3,
   },
   hintPrimary: {
-    color: GlobalStyles.colors.textColor,
+    color: Colors.ink2,
   },
   hintError: {
-    color: GlobalStyles.colors.error500,
+    color: Colors.negativeText,
   },
   value: {
-    color: GlobalStyles.colors.gray700,
+    ...Type.callout,
+    color: Colors.ink3,
   },
 });

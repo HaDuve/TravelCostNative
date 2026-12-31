@@ -7,7 +7,6 @@ import uniqBy from "lodash.uniqby";
 import TripListRow from "./TripListRow";
 import LoadingOverlay from "../UI/LoadingOverlay";
 import { TripData } from "../../store/trip-context";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
 import { useTripListLeave } from "./use-trip-list-leave";
 
 function TripList({ trips }) {
@@ -43,7 +42,7 @@ function TripList({ trips }) {
       testID="trip-list-wrapper"
       style={{
         flex: 1,
-        minHeight: dynamicScale(120, true),
+        minHeight: 120,
       }}
     >
       <FlatList
@@ -51,7 +50,7 @@ function TripList({ trips }) {
         scrollEnabled={true}
         style={{ flex: 1 }}
         ListFooterComponent={
-          <View style={{ height: constantScale(150), width: "100%" }}></View>
+          <View style={{ height: 150, width: "100%" }}></View>
         }
         renderItem={renderTripItem}
         keyExtractor={(item: TripData) => {

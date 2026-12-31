@@ -3,10 +3,16 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
-import { GlobalStyles } from "../../constants/styles";
+import {
+  cardStyle,
+  Colors,
+  Pressed,
+  Radius,
+  scaled,
+  Type,
+} from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
-import { ActionRowTokens } from "../../styles/action-row-tokens";
 import type { Plan } from "../../util/paywall";
 
 const LABEL_KEYS = {
@@ -66,7 +72,7 @@ const PlanCard = ({ plan, isSelected, disabled, onSelect }: PlanCardProps) => {
           paddingVertical: layout.space(2),
         },
         isSelected && styles.selected,
-        pressed && ActionRowTokens.press,
+        pressed && Pressed.scale,
       ]}
       onPress={() => {
         Haptics.selectionAsync();
@@ -75,34 +81,20 @@ const PlanCard = ({ plan, isSelected, disabled, onSelect }: PlanCardProps) => {
     >
       <Ionicons
         name={isSelected ? "checkmark-circle" : "ellipse-outline"}
-        size={layout.type(24)}
-        color={
-          isSelected
-            ? GlobalStyles.colors.primary700
-            : GlobalStyles.colors.primaryGrayed
-        }
+        size={scaled(24)}
+        color={isSelected ? Colors.brand : Colors.ink4}
       />
       <View style={styles.texts}>
         <View style={[styles.labelRow, { columnGap: layout.space(1) }]}>
-          <Text style={[styles.label, { fontSize: layout.type(17) }]}>
-            {label}
-          </Text>
+          <Text style={styles.label}>{label}</Text>
           {tag ? (
-            <View style={styles.tag}>
-              <Text style={[styles.tagText, { fontSize: layout.type(13) }]}>
-                {tag}
-              </Text>
+            <View style={[styles.tag, plan.trialDays > 0 && styles.tagTrial]}>
+              <Text style={styles.tagText}>{tag}</Text>
             </View>
           ) : null}
         </View>
-        <Text style={[styles.price, { fontSize: layout.type(16) }]}>
-          {price}
-        </Text>
-        {note ? (
-          <Text style={[styles.note, { fontSize: layout.type(13) }]}>
-            {note}
-          </Text>
-        ) : null}
+        <Text style={styles.price}>{price}</Text>
+        {note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
     </Pressable>
   );
@@ -112,16 +104,15 @@ export default PlanCard;
 
 const styles = StyleSheet.create({
   card: {
+    ...cardStyle,
     alignItems: "center",
-    backgroundColor: ActionRowTokens.surface,
     // Always 2 wide, so choosing a plan moves nothing.
-    borderColor: GlobalStyles.colors.gray500,
-    borderRadius: ActionRowTokens.borderRadius,
+    borderColor: Colors.surface,
     borderWidth: 2,
     flexDirection: "row",
   },
   selected: {
-    borderColor: GlobalStyles.colors.primary700,
+    borderColor: Colors.brand,
   },
   texts: {
     flex: 1,
@@ -133,23 +124,28 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   label: {
-    color: GlobalStyles.colors.textColor,
-    fontWeight: "700",
+    ...Type.headline,
   },
+  // What is saved wears Premium's lime, a free trial the app's own tint.
   tag: {
-    backgroundColor: GlobalStyles.colors.primary50,
-    borderRadius: 8,
+    backgroundColor: Colors.limeSoft,
+    borderRadius: Radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
+  tagTrial: {
+    backgroundColor: Colors.tint,
+  },
   tagText: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "700",
+    ...Type.captionStrong,
+    color: Colors.brand,
   },
   price: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
+    ...Type.numeric,
   },
   note: {
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    color: Colors.ink3,
   },
 });

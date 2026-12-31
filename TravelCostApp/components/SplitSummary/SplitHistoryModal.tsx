@@ -10,16 +10,19 @@ import {
 } from "react-native";
 import PropTypes from "prop-types";
 
+import { Ionicons } from "@expo/vector-icons";
+
 import AppModal from "../UI/AppModal";
 import ActionRow from "../UI/ActionRow";
-import { GlobalStyles } from "../../constants/styles";
+import EmptyState from "../UI/EmptyState";
+import IconChip from "../UI/IconChip";
+import { Colors, Pressed, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import {
   fetchSplitHistoryPage,
   SPLIT_HISTORY_PAGE_SIZE,
 } from "../../util/http";
 import safeLogError from "../../util/error";
-import { dynamicScale } from "../../util/scalingUtil";
 import { formatExpenseWithCurrency } from "../../util/string";
 import {
   describeBalanceChanges,
@@ -36,6 +39,21 @@ import {
 
 /** Modal chrome around the list: padding (2 x 16) + header (44) + gap (8) + safe slack. */
 const MODAL_CHROME_HEIGHT = 112;
+
+const CHIP_SIZE = 36;
+
+/** What happened, at a glance: green when money came back, red when an Expense went. */
+const KIND_MARKS: Record<
+  SplitHistoryKind,
+  { icon: React.ComponentProps<typeof Ionicons>["name"]; color: string }
+> = {
+  added: { icon: "add", color: Colors.brand2 },
+  edited: { icon: "create-outline", color: Colors.brand2 },
+  deleted: { icon: "trash-outline", color: Colors.negative },
+  undone: { icon: "arrow-undo-outline", color: Colors.ink2 },
+  paidBack: { icon: "cash-outline", color: Colors.positive },
+  settlement: { icon: "checkmark-done", color: Colors.positive },
+};
 
 const KIND_COPY_KEYS: Record<SplitHistoryKind, string> = {
   added: "splitHistoryAdded",
@@ -130,68 +148,84 @@ const HistoryRow = React.memo(function HistoryRow({
 }) {
   const [expanded, setExpanded] = useState(false);
   const days = entry.days;
+  const mark = KIND_MARKS[entry.kind] ?? KIND_MARKS.edited;
   return (
     <View testID={`split-history-entry-${entry.id}`} style={styles.row}>
-      <Text style={styles.kind}>{i18n.t(KIND_COPY_KEYS[entry.kind])}</Text>
-      {!!entry.description && (
-        <Text style={styles.description}>{entry.description}</Text>
-      )}
-      {!!entry.range && (
-        <Text style={styles.range}>
-          {days
-            ? formatRange(entry.range)
-            : i18n.t("splitHistoryRangeDay", {
-                range: formatRange(entry.range),
-              })}
-        </Text>
-      )}
-      <Text style={styles.meta}>
-        {`${i18n.t("splitHistoryBy", { name: entry.byName })} · ${formatWhen(
-          entry.timestamp,
-        )}`}
-      </Text>
-      {sentences(entry.kind, entry.balanceChanges, entry.tripCurrency).map(
-        (text) => (
-          <Text key={text} style={styles.change}>
-            {text}
+      <IconChip icon={mark.icon} color={mark.color} size={CHIP_SIZE} />
+      <View style={styles.rowBody}>
+        <Text style={styles.kind}>{i18n.t(KIND_COPY_KEYS[entry.kind])}</Text>
+        {!!entry.description && (
+          <Text style={styles.description}>{entry.description}</Text>
+        )}
+        {!!entry.range && (
+          <Text style={styles.range}>
+            {days
+              ? formatRange(entry.range)
+              : i18n.t("splitHistoryRangeDay", {
+                  range: formatRange(entry.range),
+                })}
           </Text>
-        ),
-      )}
-      {!!days?.length && (
-        <>
-          <Pressable
-            testID={`split-history-toggle-${entry.id}`}
-            accessibilityRole="button"
-            onPress={() => setExpanded((open) => !open)}
-            style={styles.toggle}
-          >
-            <Text style={styles.toggleText}>
-              {i18n.t(
-                expanded ? "splitHistoryHideDays" : "splitHistoryShowDays",
-              )}
-            </Text>
-          </Pressable>
-          {expanded &&
-            days.map((day) => (
-              <View
-                key={day.date}
-                testID={`split-history-day-${entry.id}-${day.date}`}
-                style={styles.day}
-              >
-                <Text style={styles.dayDate}>{formatDay(day.date)}</Text>
-                {sentences(
-                  entry.kind,
-                  day.balanceChanges,
-                  entry.tripCurrency,
-                ).map((text) => (
-                  <Text key={text} style={styles.dayChange}>
-                    {text}
-                  </Text>
+        )}
+        <Text style={styles.meta}>
+          {`${i18n.t("splitHistoryBy", { name: entry.byName })} · ${formatWhen(
+            entry.timestamp,
+          )}`}
+        </Text>
+        <View style={styles.changes}>
+          {sentences(entry.kind, entry.balanceChanges, entry.tripCurrency).map(
+            (text) => (
+              <Text key={text} style={styles.change}>
+                {text}
+              </Text>
+            ),
+          )}
+        </View>
+        {!!days?.length && (
+          <>
+            <Pressable
+              testID={`split-history-toggle-${entry.id}`}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              onPress={() => setExpanded((open) => !open)}
+              hitSlop={8}
+              style={({ pressed }) => [styles.toggle, pressed && Pressed.dim]}
+            >
+              <Text style={styles.toggleText}>
+                {i18n.t(
+                  expanded ? "splitHistoryHideDays" : "splitHistoryShowDays",
+                )}
+              </Text>
+              <Ionicons
+                name={expanded ? "chevron-up" : "chevron-down"}
+                size={scaled(14)}
+                color={Colors.brand2}
+              />
+            </Pressable>
+            {expanded && (
+              <View style={styles.days}>
+                {days.map((day) => (
+                  <View
+                    key={day.date}
+                    testID={`split-history-day-${entry.id}-${day.date}`}
+                    style={styles.day}
+                  >
+                    <Text style={styles.dayDate}>{formatDay(day.date)}</Text>
+                    {sentences(
+                      entry.kind,
+                      day.balanceChanges,
+                      entry.tripCurrency,
+                    ).map((text) => (
+                      <Text key={text} style={styles.dayChange}>
+                        {text}
+                      </Text>
+                    ))}
+                  </View>
                 ))}
               </View>
-            ))}
-        </>
-      )}
+            )}
+          </>
+        )}
+      </View>
     </View>
   );
 });
@@ -300,21 +334,23 @@ const SplitHistoryModal = ({ isVisible, onClose, tripid }: Props) => {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator
         nestedScrollEnabled
+        ItemSeparatorComponent={Separator}
         ListEmptyComponent={
           showEmpty ? (
-            <View testID="split-history-empty" style={styles.empty}>
-              <Text style={styles.emptyText}>
-                {i18n.t("splitHistoryEmpty")}
-              </Text>
-            </View>
+            <EmptyState
+              testID="split-history-empty"
+              icon="time-outline"
+              text={i18n.t("splitHistoryEmpty")}
+              style={styles.empty}
+            />
           ) : null
         }
         ListFooterComponent={
-          <View>
+          <View style={styles.footer}>
             {loading && (
               <ActivityIndicator
                 testID="split-history-loading"
-                color={GlobalStyles.colors.primary700}
+                color={Colors.brand2}
                 style={styles.loading}
               />
             )}
@@ -355,77 +391,93 @@ SplitHistoryModal.propTypes = {
 
 export default SplitHistoryModal;
 
+const Separator = () => <View style={styles.separator} />;
+
 const styles = StyleSheet.create({
   list: { flexGrow: 0, flexShrink: 1 },
-  listContent: { paddingBottom: dynamicScale(4, true) },
+  listContent: { paddingBottom: 4 },
   row: {
-    marginBottom: dynamicScale(10, true),
-    paddingVertical: dynamicScale(12, true),
-    paddingHorizontal: dynamicScale(14, false, 0.5),
-    borderRadius: dynamicScale(14, false, 0.5),
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GlobalStyles.colors.gray500,
-    backgroundColor: "#FFFFFF",
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    paddingVertical: 14,
+  },
+  rowBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: scaled(CHIP_SIZE) + 12,
+    backgroundColor: Colors.line,
   },
   kind: {
-    fontSize: dynamicScale(13, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.primary500,
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
   },
   description: {
-    fontSize: dynamicScale(17, false, 0.5),
-    fontWeight: "500",
-    color: GlobalStyles.colors.textColor,
-  },
-  meta: {
-    fontSize: dynamicScale(13, false, 0.5),
-    color: GlobalStyles.colors.gray700,
-    marginBottom: dynamicScale(4, true),
+    ...Type.calloutStrong,
+    marginTop: 1,
   },
   range: {
-    fontSize: dynamicScale(14, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+    ...Type.footnote,
+    color: Colors.ink2,
   },
-  toggle: { paddingVertical: dynamicScale(6, true) },
-  toggleText: {
-    fontSize: dynamicScale(14, false, 0.5),
-    fontWeight: "600",
-    color: GlobalStyles.colors.primary500,
+  meta: {
+    ...Type.footnote,
+    color: Colors.ink3,
   },
-  day: {
-    paddingLeft: dynamicScale(10, false, 0.5),
-    paddingVertical: dynamicScale(3, true),
-  },
-  dayDate: {
-    fontSize: dynamicScale(13, false, 0.5),
-    color: GlobalStyles.colors.gray700,
-  },
-  dayChange: {
-    fontSize: dynamicScale(14, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+  changes: {
+    marginTop: 6,
+    gap: 2,
   },
   change: {
-    fontSize: dynamicScale(15, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+    ...Type.subhead,
   },
-  loading: { marginVertical: dynamicScale(16, true) },
+  toggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    marginTop: 8,
+    minHeight: 28,
+  },
+  toggleText: {
+    ...Type.footnoteStrong,
+    color: Colors.brand2,
+  },
+  days: {
+    marginTop: 4,
+    paddingLeft: 12,
+    borderLeftWidth: 2,
+    borderLeftColor: Colors.line,
+    gap: 8,
+  },
+  day: {},
+  dayDate: {
+    ...Type.caption,
+    color: Colors.ink3,
+  },
+  dayChange: {
+    ...Type.footnote,
+    color: Colors.ink2,
+  },
+  footer: {
+    paddingTop: 8,
+  },
+  loading: { marginVertical: 16 },
   empty: {
-    paddingBottom: dynamicScale(8, true),
-  },
-  emptyText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    lineHeight: dynamicScale(24, false, 0.5),
-    color: GlobalStyles.colors.textColor,
+    paddingVertical: 16,
   },
   capped: {
-    fontSize: dynamicScale(13, false, 0.5),
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    color: Colors.ink3,
     textAlign: "center",
-    marginVertical: dynamicScale(8, true),
+    marginVertical: 8,
   },
   error: {
-    fontSize: dynamicScale(16, false, 0.5),
-    color: GlobalStyles.colors.error500,
-    marginBottom: dynamicScale(12, true),
+    ...Type.subhead,
+    color: Colors.negativeText,
+    marginBottom: 12,
   },
 });

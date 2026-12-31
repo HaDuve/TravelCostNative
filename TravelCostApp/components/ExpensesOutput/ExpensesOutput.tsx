@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View, ScrollView, Dimensions } from "react-native";
+import { StyleSheet, Text, View, ScrollView } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, scaled, Type } from "../../constants/theme";
 import ExpensesList from "./ExpensesList";
 import FilteredExpensesList from "./FilteredExpensesList";
 import React from "react-native";
@@ -18,7 +19,6 @@ import ActionRow from "../UI/ActionRow";
 import { useNavigation } from "@react-navigation/native";
 import { ExpensesContext, RangeString } from "../../store/expenses-context";
 import { UserContext } from "../../store/user-context";
-import { dynamicScale } from "../../util/scalingUtil";
 import { toExpenseNavigationDtos } from "../../util/expense-navigation-dto";
 
 function ExpensesOutput({
@@ -31,6 +31,9 @@ function ExpensesOutput({
   emptyCtaLabel,
   onEmptyCtaPress,
   awaitingTripFetch,
+  header = undefined,
+  isSelecting = undefined,
+  onSelectingChange = undefined,
 }) {
   const { tripName, tripid } = useContext(TripContext);
   const [showLoading, setShowLoading] = useState(true);
@@ -73,6 +76,9 @@ function ExpensesOutput({
           isFiltered={isFiltered}
           refreshControl={refreshControl}
           refreshing={refreshing}
+          header={header}
+          isSelecting={isSelecting}
+          onSelectingChange={onSelectingChange}
         />
       );
     }
@@ -84,46 +90,61 @@ function ExpensesOutput({
           refreshControl={refreshControl}
           showsVerticalScrollIndicator={false}
         >
+          {header}
           <View style={styles.fallbackInnerContainer}>
             {deferEmptyState && <LoadingOverlay></LoadingOverlay>}
             {!deferEmptyState && (
-              <Text style={styles.infoText}>{fallbackText}</Text>
+              <>
+                <View style={styles.emptyMark}>
+                  <Ionicons
+                    name="receipt-outline"
+                    size={scaled(28)}
+                    color={Colors.brand2}
+                  />
+                </View>
+                <Text style={styles.infoText}>{fallbackText}</Text>
+              </>
             )}
             {!deferEmptyState && emptyCtaLabel && onEmptyCtaPress && (
               <View testID="empty-expenses-cta" style={styles.emptyCta}>
                 <ActionRow
                   tier="primary"
                   label={emptyCtaLabel}
-                  icon="add-circle-outline"
+                  icon="add"
+                  showChevron={false}
                   onPress={onEmptyCtaPress}
                 />
               </View>
             )}
             {showYesterday && (
-              <ActionRow
-                tier="secondary"
-                label={`${i18n.t("showXResults1")} ${i18n.t("yesterday")}`}
-                icon="calendar-outline"
-                onPress={() => {
-                  (navigation as any).navigate("FilteredExpenses", {
-                    expenses: toExpenseNavigationDtos(yesterdayExpenses),
-                    dayString: i18n.t("yesterday"),
-                  });
-                }}
-              />
+              <View style={styles.emptyCta}>
+                <ActionRow
+                  tier="secondary"
+                  label={`${i18n.t("showXResults1")} ${i18n.t("yesterday")}`}
+                  icon="calendar-outline"
+                  onPress={() => {
+                    (navigation as any).navigate("FilteredExpenses", {
+                      expenses: toExpenseNavigationDtos(yesterdayExpenses),
+                      dayString: i18n.t("yesterday"),
+                    });
+                  }}
+                />
+              </View>
             )}
             {showTomorrow && (
-              <ActionRow
-                tier="secondary"
-                label={`${i18n.t("showXResults1")} ${i18n.t("tomorrow")}`}
-                icon="calendar-outline"
-                onPress={() => {
-                  (navigation as any).navigate("FilteredExpenses", {
-                    expenses: toExpenseNavigationDtos(tomorrowExpenses),
-                    dayString: i18n.t("tomorrow"),
-                  });
-                }}
-              />
+              <View style={styles.emptyCta}>
+                <ActionRow
+                  tier="secondary"
+                  label={`${i18n.t("showXResults1")} ${i18n.t("tomorrow")}`}
+                  icon="calendar-outline"
+                  onPress={() => {
+                    (navigation as any).navigate("FilteredExpenses", {
+                      expenses: toExpenseNavigationDtos(tomorrowExpenses),
+                      dayString: i18n.t("tomorrow"),
+                    });
+                  }}
+                />
+              </View>
             )}
           </View>
         </ScrollView>
@@ -135,7 +156,10 @@ function ExpensesOutput({
     expenses,
     fallback,
     fallbackText,
+    header,
     isFiltered,
+    isSelecting,
+    onSelectingChange,
     onEmptyCtaPress,
     refreshControl,
     refreshing,
@@ -169,11 +193,11 @@ ExpensesOutput.propTypes = {
   emptyCtaLabel: PropTypes.string,
   onEmptyCtaPress: PropTypes.func,
   awaitingTripFetch: PropTypes.bool,
+  /** Shown above the list and above the empty state, scrolling with them. */
+  header: PropTypes.node,
+  isSelecting: PropTypes.bool,
+  onSelectingChange: PropTypes.func,
 };
-
-// Minimum height for empty state container as fraction of screen height
-// Ensures empty state is visible without excessive whitespace
-const EMPTY_STATE_MIN_HEIGHT_RATIO = 0.5;
 
 const styles = StyleSheet.create({
   container: {
@@ -182,11 +206,7 @@ const styles = StyleSheet.create({
     paddingBottom: 0,
   },
   fallbackContainer: {
-    // Removed flex: 1 - was causing container to escape bounds and overlap separator
-    // minHeight alone is sufficient to ensure visibility
-    marginHorizontal: dynamicScale(48, false, 0.3),
-    paddingTop: dynamicScale(48, false, 0.3),
-    minHeight: Dimensions.get("window").height * EMPTY_STATE_MIN_HEIGHT_RATIO,
+    flex: 1,
   },
   fallbackScrollView: {
     flex: 1,
@@ -194,22 +214,32 @@ const styles = StyleSheet.create({
   fallbackScrollContent: {
     flexGrow: 1,
     justifyContent: "flex-start",
+    paddingBottom: 112,
   },
   fallbackInnerContainer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    // Removed paddingTop - now handled by fallbackScrollContent
+    alignSelf: "center",
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 400,
+    paddingHorizontal: 32,
+    paddingTop: 40,
   },
-  header: {
-    flexDirection: "row",
+  emptyMark: {
+    width: scaled(64),
+    height: scaled(64),
+    borderRadius: scaled(32),
+    alignItems: "center",
     justifyContent: "center",
+    backgroundColor: Colors.tint,
+    marginBottom: 16,
   },
   infoText: {
-    color: GlobalStyles.colors.textColor,
-    fontSize: dynamicScale(16, false, 0.5),
+    ...Type.body,
+    color: Colors.ink2,
     textAlign: "center",
-    marginVertical: dynamicScale(12, false, 0.3),
+    marginBottom: 20,
   },
   emptyCta: {
-    marginTop: dynamicScale(8, true),
+    alignSelf: "stretch",
   },
 });

@@ -152,7 +152,7 @@ function SignupScreen() {
   }
 
   if (isAuthenticating) {
-    return <LoadingOverlay message={i18n.t("createUserLoadText")} />;
+    return <LoadingOverlay customText={i18n.t("createUserLoadText")} />;
   }
 
   return (

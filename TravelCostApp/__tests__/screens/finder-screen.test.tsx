@@ -55,6 +55,7 @@ import LayoutContextProvider from "../../store/layout-context";
 import type { ExpenseData } from "../../util/expense";
 import { toShortFormat } from "../../util/date";
 import { formatExpenseWithCurrency } from "../../util/string";
+import { VexoEvents } from "../../util/vexo-constants";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
@@ -63,6 +64,16 @@ const asyncStorage = jest.requireMock("../../store/async-storage") as {
   asyncStoreGetObject: jest.Mock;
   asyncStoreSetItem: jest.Mock;
 };
+
+const tracking = jest.requireMock("../../util/vexo-tracking") as {
+  trackEvent: jest.Mock;
+};
+
+/** What was reported about the date filter going on and off, in order. */
+const dateFilterSwitches = () =>
+  tracking.trackEvent.mock.calls
+    .filter(([event]) => event === VexoEvents.DATE_FILTER_TOGGLED)
+    .map(([, payload]) => payload);
 
 function expenseOn(
   id: string,
@@ -364,6 +375,39 @@ describe("Finder screen", () => {
       expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
       expect(within(dateRow(screen)).getByText(i18n.t("finderAnyDate"))).toBeTruthy();
       expect(screen.queryByTestId("finder-date-clear")).toBeNull();
+    });
+
+    it("reports the date filter going on with the first picked days and off with the X", async () => {
+      const screen = await renderFinder();
+
+      pickDays(new Date(2026, 4, 11), new Date(2026, 4, 12));
+      // other days while the filter is on are no new switch
+      pickDays(new Date(2026, 4, 14), new Date(2026, 4, 14));
+
+      expect(dateFilterSwitches()).toEqual([{ enabled: true }]);
+
+      fireEvent.press(screen.getByTestId("finder-date-clear"));
+
+      expect(dateFilterSwitches()).toEqual([{ enabled: true }, { enabled: false }]);
+    });
+
+    it("reports the date filter going off when everything is cleared at once", async () => {
+      const screen = await renderFinder();
+      pickDays(new Date(2026, 4, 11), new Date(2026, 4, 12));
+      search(screen, "ramen");
+
+      fireEvent.press(screen.getByTestId("finder-clear-filters"));
+
+      expect(dateFilterSwitches()).toEqual([{ enabled: true }, { enabled: false }]);
+    });
+
+    it("reports nothing for a search that is cleared without picked days", async () => {
+      const screen = await renderFinder();
+      search(screen, "no such thing");
+
+      fireEvent.press(screen.getByTestId("finder-clear-filters"));
+
+      expect(dateFilterSwitches()).toEqual([]);
     });
 
     it("works together with the search, and both are cleared at once", async () => {

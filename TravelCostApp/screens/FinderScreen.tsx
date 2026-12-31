@@ -71,25 +71,32 @@ const FinderScreen = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setShowDatePickerRange(false);
   }, []);
-  const onConfirmRange = useCallback((output) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowDatePickerRange(false);
-    // hotfixing datebug for asian countries
-    const startDate = DateTime.fromJSDate(output.startDate).toJSDate();
-    const endDate = DateTime.fromJSDate(output.endDate).toJSDate();
-    const startDateFormat = getFormattedDate(startDate);
-    const endDateFormat = getFormattedDate(endDate);
-    setStartDate(startDateFormat);
-    setEndDate(endDateFormat);
-    setCheckedDate(true);
+  const onConfirmRange = useCallback(
+    (output) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setShowDatePickerRange(false);
+      // hotfixing datebug for asian countries
+      const startDate = DateTime.fromJSDate(output.startDate).toJSDate();
+      const endDate = DateTime.fromJSDate(output.endDate).toJSDate();
+      const startDateFormat = getFormattedDate(startDate);
+      const endDateFormat = getFormattedDate(endDate);
+      setStartDate(startDateFormat);
+      setEndDate(endDateFormat);
+      setCheckedDate(true);
+      // The first picked days switch the date filter on. Other days later don't.
+      if (!checkedDate) {
+        trackEvent(VexoEvents.DATE_FILTER_TOGGLED, { enabled: true });
+      }
 
-    const isRange = startDateFormat !== endDateFormat;
-    trackEvent(VexoEvents.DATE_RANGE_SELECTOR_CHANGED, {
-      startDate: startDateFormat,
-      endDate: endDateFormat,
-      isRange: isRange,
-    });
-  }, []);
+      const isRange = startDateFormat !== endDateFormat;
+      trackEvent(VexoEvents.DATE_RANGE_SELECTOR_CHANGED, {
+        startDate: startDateFormat,
+        endDate: endDateFormat,
+        isRange: isRange,
+      });
+    },
+    [checkedDate],
+  );
   const startDateStr = (startDate ?? "").toString();
   const endDateStr = (endDate ?? "").toString();
   const dateIsRanged = startDateStr.slice(0, 10) !== endDateStr.slice(0, 10);
@@ -285,6 +292,9 @@ const FinderScreen = () => {
       ];
 
   const resetDate = () => {
+    if (checkedDate) {
+      trackEvent(VexoEvents.DATE_FILTER_TOGGLED, { enabled: false });
+    }
     setCheckedDate(false);
     setStartDate(getFormattedDate(DateTime.now()));
     setEndDate(getFormattedDate(DateTime.now()));

@@ -1,5 +1,5 @@
 /**
- * Deleting a Trip takes its Split history with it, in one write. Databases
+ * Deleting a Trip takes its Expenses and Split history with it, in one write. Databases
  * whose rules do not allow that yet still delete the Trip.
  */
 jest.mock("axios", () => ({
@@ -34,13 +34,17 @@ beforeEach(() => {
 });
 
 describe("deleteTrip", () => {
-  it("removes the Trip and its Split history in one write", async () => {
+  it("removes the Trip, its Expenses and its Split history in one write", async () => {
     expect(await deleteTrip("trip-1")).toEqual({ status: 200 });
 
     expect(patch).toHaveBeenCalledTimes(1);
     const [url, body] = patch.mock.calls[0];
     expect(new URL(url).pathname).toBe("/.json");
-    expect(body).toEqual({ "trips/trip-1": null, "splitHistory/trip-1": null });
+    expect(body).toEqual({
+      "trips/trip-1": null,
+      "splitHistory/trip-1": null,
+      "expenses/trip-1": null,
+    });
     expect(del).not.toHaveBeenCalled();
   });
 

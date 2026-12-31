@@ -86,7 +86,8 @@ describe("fetchExpensesWithUIDs", () => {
     await expect(
       fetchExpensesWithUIDs("trip-1", ["uid-1"], false)
     ).rejects.toBeInstanceOf(AuthFailureError);
-    expect(mockedAxios.get).toHaveBeenCalledTimes(2);
+    // Once with each token, in both places Expenses are stored in.
+    expect(mockedAxios.get).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -112,9 +113,10 @@ describe("fetching every Traveller's Expenses", () => {
     );
 
     const expenseGets = mockedAxios.get.mock.calls.filter(([url]) =>
-      String(url).includes("/expenses.json")
+      String(url).includes("/expenses")
     );
-    expect(expenseGets.every(([url]) => String(url).includes("/uid-a/"))).toBe(true);
+    expect(expenseGets.length).toBeGreaterThan(0);
+    expect(expenseGets.every(([url]) => /uid-a[/.]/.test(String(url)))).toBe(true);
   });
 });
 

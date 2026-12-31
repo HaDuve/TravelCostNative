@@ -31,6 +31,20 @@
         }
       }
     },
+    "expenses": {
+      "$tripId": {
+        ".read": "auth != null && root.child('trips').child($tripId).child('members').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('trips').child($tripId).child('members').child(auth.uid).val() === true",
+        "$userId": {
+          ".indexOn": [
+            "serverTimestamp"
+          ],
+          "$expenseId": {
+            ".validate": "newData.hasChildren(['amount', 'date'])"
+          }
+        }
+      }
+    },
     "users": {
       "$uid": {
         ".read": "auth != null && $uid === auth.uid",

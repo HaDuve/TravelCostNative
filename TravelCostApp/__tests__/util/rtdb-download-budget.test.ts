@@ -105,7 +105,7 @@ describe("Realtime Database download budget", () => {
     // 10 minutes of 5s polls; the other Traveller adds an expense every minute.
     for (let tick = 1; tick <= 120; tick++) {
       if (tick % 12 === 0) {
-        await http.storeExpense(TRIP, OTHER, {
+        await http.storeExpenseWithId(TRIP, OTHER, `-new${tick}`, {
           amount: 1, calcAmount: 1, date: new Date(), startDate: new Date(),
           endDate: new Date(), description: "new", uid: OTHER, whoPaid: OTHER, splitList: [],
         });

@@ -25,7 +25,7 @@ jest.mock("../../store/mmkv", () => ({
 }));
 
 let mockRefreshCalls = 0;
-let mockRtdbPut: (url: string, body: unknown) => Promise<unknown> = async () => ({
+let mockRtdbWrite: (url: string) => Promise<unknown> = async () => ({
   data: {},
 });
 
@@ -43,12 +43,12 @@ jest.mock("axios", () => {
     }
     throw new Error(`Unexpected POST in test: ${url}`);
   });
-  const put = jest.fn((url: string, body: unknown) => mockRtdbPut(url, body));
+  const put = jest.fn((url: string) => mockRtdbWrite(url));
   const instance: any = {
     post,
     put,
     get: jest.fn(async () => ({ data: null })),
-    patch: jest.fn(async () => ({ data: {} })),
+    patch: jest.fn((url: string) => mockRtdbWrite(url)),
     delete: jest.fn(async () => ({ data: null })),
     defaults: { headers: { common: {} }, timeout: 0 },
     interceptors: { request: { use: () => 0 }, response: { use: () => 0 } },
@@ -68,6 +68,10 @@ function httpError(status: number) {
   return err;
 }
 
+/** The token of each write that was sent. */
+const tokens = (urls: string[]) =>
+  urls.map((url) => new URL(url).searchParams.get("auth"));
+
 function signedIn(token: string) {
   secureStore.token = token;
   secureStore.tokenExpiry = String(Date.now() + HOUR_MS);
@@ -77,12 +81,12 @@ function signedIn(token: string) {
 }
 
 describe("RTDB write rejected with 401/403", () => {
-  let putUrls: string[];
+  let writeUrls: string[];
 
   beforeEach(() => {
     Object.keys(secureStore).forEach((key) => delete secureStore[key]);
     mockRefreshCalls = 0;
-    putUrls = [];
+    writeUrls = [];
     jest.spyOn(console, "error").mockImplementation(() => {});
     jest.spyOn(console, "warn").mockImplementation(() => {});
   });
@@ -95,9 +99,9 @@ describe("RTDB write rejected with 401/403", () => {
     "refreshes once and retries once with the new token after a %i",
     async (status) => {
       signedIn("stale-token");
-      mockRtdbPut = async (url) => {
-        putUrls.push(url);
-        if (putUrls.length === 1) throw httpError(status);
+      mockRtdbWrite = async (url) => {
+        writeUrls.push(url);
+        if (url.includes("auth=stale-token")) throw httpError(status);
         return { data: {} };
       };
 
@@ -106,16 +110,19 @@ describe("RTDB write rejected with 401/403", () => {
       ).resolves.toBe("exp-1");
 
       expect(mockRefreshCalls).toBe(1);
-      expect(putUrls).toHaveLength(2);
-      expect(putUrls[0]).toContain("auth=stale-token");
-      expect(putUrls[1]).toContain("auth=refreshed-token-1");
+      // Refused in both places at once, then in the Trip alone.
+      expect(tokens(writeUrls)).toEqual([
+        "stale-token",
+        "stale-token",
+        "refreshed-token-1",
+      ]);
     }
   );
 
   it("surfaces a second rejection as a tagged auth failure without another refresh", async () => {
     signedIn("stale-token");
-    mockRtdbPut = async (url) => {
-      putUrls.push(url);
+    mockRtdbWrite = async (url) => {
+      writeUrls.push(url);
       throw httpError(401);
     };
 
@@ -131,7 +138,12 @@ describe("RTDB write rejected with 401/403", () => {
 
     expect(error).toBeInstanceOf(AuthFailureError);
     expect(mockRefreshCalls).toBe(1);
-    expect(putUrls).toHaveLength(2);
+    expect(tokens(writeUrls)).toEqual([
+      "stale-token",
+      "stale-token",
+      "refreshed-token-1",
+      "refreshed-token-1",
+    ]);
     expect(console.error).toHaveBeenCalledWith(
       expect.stringContaining("[AUTH-FAILURE]")
     );
@@ -140,8 +152,8 @@ describe("RTDB write rejected with 401/403", () => {
   it("does not retry a non-auth failure", async () => {
     signedIn("valid-token");
     secureStore.tokenExpiry = String(Date.now() + HOUR_MS);
-    mockRtdbPut = async (url) => {
-      putUrls.push(url);
+    mockRtdbWrite = async (url) => {
+      writeUrls.push(url);
       throw new Error("timeout");
     };
 
@@ -149,6 +161,6 @@ describe("RTDB write rejected with 401/403", () => {
       storeExpenseWithId("trip-1", "uid-1", "exp-1", makeExpense({ id: "exp-1" }))
     ).rejects.toThrow("timeout");
     expect(mockRefreshCalls).toBe(0);
-    expect(putUrls).toHaveLength(1);
+    expect(writeUrls).toHaveLength(1);
   });
 });

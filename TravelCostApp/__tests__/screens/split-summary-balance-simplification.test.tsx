@@ -7,7 +7,7 @@ jest.mock("@react-navigation/native", () => {
 });
 jest.mock("../../util/vexo-tracking", () => ({ trackEvent: jest.fn() }));
 jest.mock("expo-haptics", () => ({
-  impactAsync: jest.fn(async () => {}),
+  impactAsync: jest.fn(async () => undefined),
   ImpactFeedbackStyle: { Light: "Light" },
 }));
 jest.mock("react-native-toast-message", () => ({
@@ -23,14 +23,13 @@ import {
   equalSplit,
   makeTrip,
   resetHarnessIds,
+  type SplitSummaryTrip,
 } from "../fixtures/split-summary";
 
 beforeEach(() => resetHarnessIds());
 
 describe("Split Summary screen: Balance simplification off / on", () => {
-  // Expense order matters here: with Bob's Expense added second, simplifySplits
-  // also returns a stray 0.00 Alice->Bob row (separate bug, not asserted here).
-  it("lists every open Balance when off; pressing Simplify collapses the chain to the same nets", async () => {
+  function makeChain() {
     const trip = makeTrip(["Alice", "Bob", "Carol"]);
     // Carol paid 20 shared by Bob+Carol: Bob owes Carol 10.
     addExpense(
@@ -52,22 +51,32 @@ describe("Split Summary screen: Balance simplification off / on", () => {
       })
     );
 
+    return trip;
+  }
+
+  function renderSummary(trip: SplitSummaryTrip) {
     const navigation = { navigate: jest.fn(), pop: jest.fn() };
-    const screen = renderWithAppProviders(
-      <SplitSummaryScreen navigation={navigation as any} />,
+    return renderWithAppProviders(
+      <SplitSummaryScreen navigation={navigation} />,
       {
         trip: {
           tripid: "t1",
           tripCurrency: trip.tripCurrency,
           isPaid: "notPaid",
           isPaidTimestamp: trip.isPaidTimestamp,
-          fetchAndSettleCurrentTrip: jest.fn(async () => {}),
+          fetchAndSettleCurrentTrip: jest.fn(async () => undefined),
         },
         user: { userName: "Alice", freshlyCreated: false },
         expenses: { expenses: trip.expenses },
         orientation: { isPortrait: true, isLandscape: false, isTablet: false },
       }
     );
+  }
+
+  it.each([false, true])("simplifies the chain (reversed Expenses: %s)", async (reverse) => {
+    const trip = makeChain();
+    if (reverse) trip.expenses.reverse();
+    const screen = renderSummary(trip);
 
     // Off: every Balance listed.
     await waitFor(() => {
@@ -86,5 +95,28 @@ describe("Split Summary screen: Balance simplification off / on", () => {
       expect(screen.queryByTestId("split-balance-row-Alice-Bob")).toBeNull();
       expect(screen.queryByTestId("split-balance-row-Bob-Carol")).toBeNull();
     });
+  });
+
+  it("offers Simplify when all three Balances cancel out", async () => {
+    const trip = makeChain();
+    // Carol owes Alice 10, completing the cycle.
+    addExpense(
+      trip,
+      buildExpense(trip, {
+        amount: 20,
+        whoPaid: "Alice",
+        splitList: equalSplit(20, ["Carol", "Alice"]),
+      })
+    );
+    const screen = renderSummary(trip);
+
+    await screen.findByTestId("split-balance-row-Carol-Alice");
+    expect(screen.getByTestId("split-balance-row-Alice-Bob")).toBeTruthy();
+    expect(screen.getByTestId("split-balance-row-Bob-Carol")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("split-summary-simplify"));
+
+    expect(await screen.findByText("No open balances")).toBeTruthy();
+    expect(screen.queryAllByTestId(/^split-balance-row-/)).toHaveLength(0);
+    expect(screen.queryByTestId("split-summary-simplify")).toBeNull();
   });
 });

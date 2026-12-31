@@ -719,6 +719,38 @@ describe("Expenses in the Trip and in their own node", () => {
     );
   });
 
+  it("once the Trip refuses Expenses, every change is saved in their own node", async () => {
+    const id = await phone.add(ME, "Taxi");
+    await pollFor(POLL_MS, phone, friendsPhone);
+    const inTrip = JSON.stringify(me.ledger());
+    mockDb.current!.rules.tripTakesExpenses = false;
+
+    await phone.add(ME, "Snack");
+    await phone.sendQueue([phone.addOffline("-offline", "Coffee")]);
+    await phone.edit(ME, id, "Shared taxi").send();
+    expect(phone.serverTimestampOf("-offline")).toBe(Date.now());
+    expect(phone.serverTimestampOf(id)).toBe(Date.now());
+    await pollFor(POLL_MS, friendsPhone);
+    for (const description of ["Snack", "Coffee", "Shared taxi"]) {
+      expect([description, friendsPhone.shows(description)]).toEqual([description, true]);
+    }
+    expect(friendsPhone.shows("Taxi")).toBe(false);
+
+    jest.advanceTimersByTime(MINUTE);
+    await phone.remove(ME, id);
+    await pollFor(POLL_MS, friendsPhone);
+    expect(friendsPhone.shows("Shared taxi")).toBe(false);
+
+    jest.advanceTimersByTime(MINUTE);
+    await phone.undoRemove(ME, id);
+    // As after the old copies are removed, on a device that loads everything.
+    expect(JSON.stringify(me.ledger())).toBe(inTrip);
+    delete mockDb.current!.root.trips[TRIP][ME];
+    await friendsPhone.start();
+    expect(friendsPhone.shows("Shared taxi")).toBe(true);
+    expect(friendsPhone.shows("Snack")).toBe(true);
+  });
+
   it.each([
     ["the Trip", `/${FRIEND}/expenses`],
     ["their own node", `/expenses/${TRIP}/${FRIEND}`],

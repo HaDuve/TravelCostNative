@@ -29,6 +29,8 @@ const { isDeepStrictEqual, parseArgs } = require("util");
 const PROJECT = "travelcostnative";
 /** A change made while the script runs is copied by the next pass. */
 const MAX_PASSES = 3;
+/** How long old app versions must be silent before #406, see docs/rtdb-rules.md. */
+const OLD_APP_DAYS = 14;
 
 const isRecord = (value) => !!value && typeof value === "object";
 
@@ -81,6 +83,18 @@ function describeTrip(tripId, counts) {
   if (counts.newerInOwn) parts.push(`${counts.newerInOwn} newer in the own node`);
   if (counts.onlyInOwn) parts.push(`${counts.onlyInOwn} only in the own node`);
   return `${tripId}: ${parts.join(", ")}`;
+}
+
+/**
+ * App versions since #405 write both places, so what is newer in the trip comes
+ * from an older one. One exception: a delete of an Expense not copied yet.
+ */
+function describeOldApps(changes) {
+  const since = Date.now() - OLD_APP_DAYS * 24 * 60 * 60 * 1000;
+  const recent = changes.filter(([, expense]) => expense && savedAt(expense) > since);
+  const deleted = recent.filter(([, expense]) => expense.isDeleted).length;
+  const travellers = new Set(recent.map(([dbPath]) => dbPath.split("/")[2]));
+  return `Changed in the last ${OLD_APP_DAYS} days by app versions from before #405: ${recent.length} Expenses (${deleted} deleted) of ${travellers.size} Travellers`;
 }
 
 async function readBothPlaces(db, tripId) {
@@ -137,6 +151,8 @@ async function runBackfill(db, options = {}) {
     const deletedTrips = changes.length - toCopy;
     log(`Pass ${pass}: ${toCopy} Expenses to copy, ${deletedTrips} deleted trips`);
 
+    if (dryRun) log(describeOldApps(changes));
+
     const isDone = dryRun || changes.length === 0 || pass > MAX_PASSES;
     if (isDone || (pass === 1 && !(await confirm(toCopy, deletedTrips)))) {
       return { copied, left: changes.length };
@@ -182,7 +198,7 @@ function firebaseCliDatabase(directory) {
   };
 }
 
-async function confirmInTerminal(toCopy, deletedTrips) {
+async function confirmInTerminal(question) {
   const terminal = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -192,9 +208,7 @@ async function confirmInTerminal(toCopy, deletedTrips) {
     terminal.once("close", () => resolve(""))
   );
   const answer = await Promise.race([
-    terminal.question(
-      `Production: copy ${toCopy} Expenses to their own node and remove the copies of ${deletedTrips} deleted trips? [y/N] `
-    ),
+    terminal.question(`Production: ${question} [y/N] `),
     closed,
   ]);
   terminal.close();
@@ -207,7 +221,7 @@ function positiveNumber(value, name) {
   return number;
 }
 
-async function main() {
+function readOptions() {
   // Strict: a mistyped --dry-run must not turn into a real run.
   const { values } = parseArgs({
     options: {
@@ -218,7 +232,16 @@ async function main() {
     },
   });
   if (values["trip-id"] === "") throw new Error("--trip-id is empty");
+  return {
+    tripId: values["trip-id"],
+    dryRun: values["dry-run"],
+    batchSize: positiveNumber(values["batch-size"], "--batch-size"),
+    delayMs: positiveNumber(values.delay, "--delay"),
+  };
+}
 
+/** The production database, through a folder for its downloads. */
+function openDatabase() {
   // Holds Travellers' data: readable by this user only, and gone at the end,
   // also after Ctrl-C.
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "backfill-expenses-"));
@@ -226,20 +249,24 @@ async function main() {
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => process.exit(1));
   }
+  return firebaseCliDatabase(directory);
+}
 
-  const { copied, left } = await runBackfill(firebaseCliDatabase(directory), {
-    tripId: values["trip-id"],
-    dryRun: values["dry-run"],
-    batchSize: positiveNumber(values["batch-size"], "--batch-size"),
-    delayMs: positiveNumber(values.delay, "--delay"),
-    confirm: confirmInTerminal,
+async function main() {
+  const options = readOptions();
+  const { copied, left } = await runBackfill(openDatabase(), {
+    ...options,
+    confirm: (toCopy, deletedTrips) =>
+      confirmInTerminal(
+        `copy ${toCopy} Expenses to their own node and remove the copies of ${deletedTrips} deleted trips?`
+      ),
   });
   console.log(
-    values["dry-run"]
+    options.dryRun
       ? `Dry run: nothing was changed, ${left} changes to make.`
       : `Copied ${copied} Expenses, ${left} changes left to make.`
   );
-  if (left > 0 && !values["dry-run"]) process.exitCode = 1;
+  if (left > 0 && !options.dryRun) process.exitCode = 1;
 }
 
 if (require.main === module) {
@@ -249,4 +276,13 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runBackfill };
+module.exports = {
+  runBackfill,
+  planTrip,
+  describeTrip,
+  isRecord,
+  sleep,
+  readOptions,
+  openDatabase,
+  confirmInTerminal,
+};

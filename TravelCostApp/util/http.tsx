@@ -45,7 +45,7 @@ import {
 } from "./last-fetch-timestamp";
 import { reportSavedExpense } from "./saved-expenses";
 import {
-  changeInBothPlaces,
+  changeInLedgers,
   mergePlaces,
   ownLedgerPath,
   tripLedgerPath,
@@ -229,6 +229,10 @@ export async function storeExpenseWithId(
 /**
  * Writes an Expense to both places in one update, timed by the database, and
  * hands that time to the ledger. "patch" only changes the given fields.
+ *
+ * If that is refused, one place is enough. The Trip comes first: `expenses`
+ * refuses to delete or restore an Expense that is not copied there yet. Once
+ * the Trip takes no Expenses anymore (#406), their own node has them all.
  */
 async function writeExpense(
   context: string,
@@ -239,25 +243,28 @@ async function writeExpense(
   fields: Partial<ExpenseDataOnline>
 ) {
   const change = { ...fields, [SERVER_TIMESTAMP_FIELD]: SERVER_NOW };
+  const inTrip = tripLedgerPath(tripid, uid);
+  const inOwnNode = ownLedgerPath(tripid, uid);
   return await withAuthToken(context, async (authToken) => {
-    try {
-      const response = await axios.patch(
-        `${BACKEND_URL}/.json?auth=${authToken}`,
-        changeInBothPlaces(tripid, uid, id, change, method === "put")
-      );
-      reportSavedExpense(id, response?.data?.trips?.[tripid]?.[uid]?.expenses?.[id]);
-      return response;
-    } catch (error) {
-      if (!isAuthRejection(error)) throw error;
+    let refusal: unknown;
+    for (const ledgers of [[inTrip, inOwnNode], [inTrip], [inOwnNode]]) {
+      try {
+        const response = await axios.patch(
+          `${BACKEND_URL}/.json?auth=${authToken}`,
+          changeInLedgers(ledgers, id, change, method === "put")
+        );
+        const { trips, expenses } = response?.data ?? {};
+        reportSavedExpense(
+          id,
+          trips?.[tripid]?.[uid]?.expenses?.[id] ?? expenses?.[tripid]?.[uid]?.[id]
+        );
+        return response;
+      } catch (error) {
+        if (!isAuthRejection(error)) throw error;
+        refusal = error;
+      }
     }
-    // Refused: the rules for `expenses` are not deployed yet, or the Expense to
-    // delete or restore is not copied there yet. The Trip always has it.
-    const response = await axios[method](
-      `${BACKEND_URL}/${tripLedgerPath(tripid, uid)}/${id}.json?auth=${authToken}`,
-      change
-    );
-    reportSavedExpense(id, response?.data);
-    return response;
+    throw refusal;
   });
 }
 

@@ -29,6 +29,8 @@ export function createFakeRtdb(root: any) {
     hasIndex: true,
     // Whether the rules for `expenses/<tripId>` are deployed.
     hasExpensesNode: true,
+    // Whether Expenses can still be saved inside `trips/<tripId>` (until #406).
+    tripTakesExpenses: true,
   };
   const serverNow = () => Date.now() - clock.deviceAheadBy;
   const meter: Meter = { bytes: 0, calls: 0, byKind: {} };
@@ -51,8 +53,11 @@ export function createFakeRtdb(root: any) {
       response: { status: 401, data: { error: "Permission denied" } },
     });
   };
-  /** As database.rules.json: no fragments of an Expense in `expenses/`. */
-  const checkExpensesNodeWrite = (path: string[], written: any) => {
+  /** As the rules: no fragments of an Expense in `expenses/`, and since #406 none in a trip. */
+  const checkExpenseWrite = (path: string[], written: any) => {
+    if (path[0] === "trips" && path[3] === "expenses") {
+      if (!rules.tripTakesExpenses && written !== null) refuse();
+    }
     if (path[0] !== "expenses") return;
     if (!rules.hasExpensesNode) refuse();
     if (path.length < 4 || written === null) return;
@@ -101,7 +106,7 @@ export function createFakeRtdb(root: any) {
         ([key, value]) => ({ to: key.split("/"), value: value as any })
       );
       for (const { to, value } of written) {
-        checkExpensesNodeWrite([...path, ...to], value);
+        checkExpenseWrite([...path, ...to], value);
       }
       const data: any = {};
       for (const { to, value } of written) {
@@ -113,7 +118,7 @@ export function createFakeRtdb(root: any) {
       }
       return { data };
     },
-    put: async (url: string, body: any) => { const { path } = parse(url); return { data: set(path, body) }; },
+    put: async (url: string, body: any) => { const { path } = parse(url); checkExpenseWrite(path, body); return { data: set(path, body) }; },
     post: async (url: string, body: any) => { const { path } = parse(url); const id = "-N" + Math.random().toString(36).slice(2); set([...path, id], body); return { data: { name: id } }; },
     delete: async (url: string) => { const { path } = parse(url); set(path, null); return { data: null }; },
   };

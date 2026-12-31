@@ -147,6 +147,22 @@ describe("backfill of Expenses", () => {
     );
   });
 
+  test("tells how many Expenses old app versions changed lately", async () => {
+    const { root, lines, run } = setup();
+    await run();
+    const lately = Date.now() - 1000;
+    const { alice, bob } = root.trips[TRIP];
+    alice.expenses.bus = stored({ serverTimestamp: lately });
+    alice.expenses.taxi = { ...alice.expenses.taxi, isDeleted: true, serverTimestamp: lately };
+    bob.expenses.tram = stored({ uid: "bob", serverTimestamp: lately });
+    bob.expenses.longAgo = stored({ uid: "bob" });
+    await run({ dryRun: true });
+    expect(lines.at(-1)).toMatch(/last 14 days.*: 3 Expenses \(1 deleted\) of 2 Travellers/);
+    await run();
+    await run({ dryRun: true });
+    expect(lines.at(-1)).toMatch(/last 14 days.*: 0 Expenses/);
+  });
+
   test("a single trip can be copied alone", async () => {
     const { root, run } = setup();
     await run({ tripId: TRIP });

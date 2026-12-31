@@ -6,6 +6,7 @@ const KEYS = [
   "splitHistoryEmpty",
   "splitHistoryLoadMore",
   "splitHistoryLoadError",
+  "splitHistoryCapped",
   "splitHistoryAdded",
   "splitHistoryEdited",
   "splitHistoryDeleted",

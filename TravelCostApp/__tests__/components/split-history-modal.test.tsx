@@ -160,6 +160,33 @@ describe("SplitHistoryModal", () => {
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 
+  it("ends at the last 500 changes and says so", async () => {
+    fetchPage
+      .mockResolvedValueOnce({ entries: newestFirst(700, 490), hasMore: true })
+      .mockResolvedValueOnce({ entries: newestFirst(210, 20), hasMore: true });
+    const screen = renderModal();
+    await screen.findByText("Expense 700");
+    expect(screen.queryByTestId("split-history-capped")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("split-history-load-more"));
+    await waitFor(() => expect(listedIds(screen)).toHaveLength(500));
+
+    expect(listedIds(screen)[499]).toBe(entry(201).id);
+    expect(screen.getByText("Only the last 500 changes are listed.")).toBeTruthy();
+    expect(screen.queryByTestId("split-history-load-more")).toBeNull();
+    fireEvent(screen.getByTestId("split-history-list"), "onEndReached");
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not mention the limit when a budget has exactly 500 changes", async () => {
+    fetchPage.mockResolvedValueOnce({ entries: newestFirst(500, 500), hasMore: false });
+    const screen = renderModal();
+    await screen.findByText("Expense 500");
+
+    expect(listedIds(screen)).toHaveLength(500);
+    expect(screen.queryByTestId("split-history-capped")).toBeNull();
+  });
+
   it("shows an error with a retry when loading fails", async () => {
     fetchPage.mockRejectedValueOnce(new Error("offline"));
     fetchPage.mockResolvedValueOnce({ entries: [entry(1)], hasMore: false });

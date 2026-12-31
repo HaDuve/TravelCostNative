@@ -33,7 +33,11 @@ import { safelyParseJSON } from "./jsonParse";
 import { getValidIdToken } from "./firebase-auth";
 import { secureStoreGetItem } from "../store/secure-storage";
 import { withAuthToken } from "./authed-request";
-import { AuthFailureError, isAuthFailureError } from "./auth-failure";
+import {
+  AuthFailureError,
+  isAuthFailureError,
+  isAuthRejection,
+} from "./auth-failure";
 import {
   getLastFetchTimestamp,
   setLastFetchTimestamps,
@@ -897,18 +901,31 @@ export async function fetchTrip(tripid: string): Promise<TripData> {
   }
 }
 
+/**
+ * Deletes a trip and its split history in one write: the rules let the history
+ * go only together with its trip. A refusal falls back to deleting the trip
+ * alone, so a database without that rule never keeps a User from leaving.
+ */
 export async function deleteTrip(tripid: string) {
   try {
+    if (!tripid) throw new Error("deleteTrip: tripid is required");
     const authToken = await getValidIdToken();
     if (!authToken) {
       console.warn("[HTTP] No valid auth token for deleteTrip");
       return null;
     }
 
-    const response = await axios.delete(
+    try {
+      return await axios.patch(`${BACKEND_URL}/.json?auth=${authToken}`, {
+        [`trips/${tripid}`]: null,
+        [`splitHistory/${tripid}`]: null,
+      });
+    } catch (error) {
+      if (!isAuthRejection(error)) throw error;
+    }
+    return await axios.delete(
       `${BACKEND_URL}/trips/${tripid}.json?auth=${authToken}`
     );
-    return response;
   } catch (error) {
     safeLogError(error);
   }

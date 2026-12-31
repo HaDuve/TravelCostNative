@@ -12,8 +12,8 @@
  *
  * Runs through the firebase CLI (`firebase login` first):
  *   node scripts/backfill-expenses.js --dry-run
- *   node scripts/backfill-expenses.js --trip-id <tripId> --dry-run
- *   node scripts/backfill-expenses.js --trip-id <tripId>
+ *   node scripts/backfill-expenses.js --trip-id=<tripId> --dry-run
+ *   node scripts/backfill-expenses.js --trip-id=<tripId>
  *   node scripts/backfill-expenses.js
  *
  * Options: --batch-size <n> Expenses per write (default 500), --delay <ms>

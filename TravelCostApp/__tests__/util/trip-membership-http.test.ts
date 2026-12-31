@@ -51,7 +51,8 @@ describe("ensureTripMembership", () => {
     expect(mockedAxios.put).toHaveBeenCalledTimes(1);
     expect(mockedAxios.put).toHaveBeenCalledWith(
       `${BACKEND}/trips/trip-1/members/uid-alice.json?auth=test-token`,
-      true
+      true,
+      expect.anything()
     );
   });
 
@@ -59,7 +60,8 @@ describe("ensureTripMembership", () => {
     await ensureTripMembership("trip-1", "uid-bob");
     expect(mockedAxios.put).toHaveBeenCalledWith(
       `${BACKEND}/trips/trip-1/members/uid-bob.json?auth=test-token`,
-      true
+      true,
+      expect.anything()
     );
   });
 
@@ -73,6 +75,37 @@ describe("ensureTripMembership", () => {
     await expect(ensureTripMembership("trip-1")).resolves.toBe(false);
     await expect(ensureTripMembership("trip-1")).resolves.toBe(true);
     expect(mockedAxios.put).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the request body of a bare true", () => {
+  // React Native drops a body that is not text: the database then answers 400
+  // "No data supplied" and nobody can join by invite. A mocked axios.put hides
+  // that, so these run the real axios up to the point where it would send.
+  const sentBodies: unknown[] = [];
+
+  beforeEach(() => {
+    sentBodies.length = 0;
+    const realAxios = jest.requireActual<typeof axios>("axios");
+    mockedAxios.put.mockImplementation((url, data, config) =>
+      realAxios.put(url, data, {
+        ...config,
+        adapter: async (request) => {
+          sentBodies.push(request.data);
+          return { data: true, status: 200, statusText: "OK", headers: {}, config: request };
+        },
+      })
+    );
+  });
+
+  it("is sent as JSON text for a membership", async () => {
+    await expect(ensureTripMembership("trip-1", "uid-bob")).resolves.toBe(true);
+    expect(sentBodies).toEqual(["true"]);
+  });
+
+  it("is sent as JSON text for the Premium mark", async () => {
+    await expect(putPremiumTraveller("trip-1", "uid-bob", true)).resolves.toBe(true);
+    expect(sentBodies).toEqual(["true"]);
   });
 });
 
@@ -181,7 +214,7 @@ describe("the limit of Travellers", () => {
     const url = `${BACKEND}/trips/trip-1/premiumTravellers/uid-bob.json?auth=test-token`;
     mockedAxios.delete.mockResolvedValue({ data: null });
     await expect(putPremiumTraveller("trip-1", "uid-bob", true)).resolves.toBe(true);
-    expect(mockedAxios.put).toHaveBeenCalledWith(url, true);
+    expect(mockedAxios.put).toHaveBeenCalledWith(url, true, expect.anything());
     await expect(putPremiumTraveller("trip-1", "uid-bob", false)).resolves.toBe(true);
     expect(mockedAxios.delete).toHaveBeenCalledWith(url);
     mockedAxios.put.mockRejectedValueOnce(new Error("offline"));

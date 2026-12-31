@@ -110,8 +110,9 @@ describe("RTDB write rejected with 401/403", () => {
       ).resolves.toBe("exp-1");
 
       expect(mockRefreshCalls).toBe(1);
-      // Refused in both places at once, then in the Trip alone.
+      // Refused in both places at once, then in each alone.
       expect(tokens(writeUrls)).toEqual([
+        "stale-token",
         "stale-token",
         "stale-token",
         "refreshed-token-1",
@@ -141,6 +142,8 @@ describe("RTDB write rejected with 401/403", () => {
     expect(tokens(writeUrls)).toEqual([
       "stale-token",
       "stale-token",
+      "stale-token",
+      "refreshed-token-1",
       "refreshed-token-1",
       "refreshed-token-1",
     ]);

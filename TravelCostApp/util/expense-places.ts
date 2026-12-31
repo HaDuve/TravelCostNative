@@ -45,18 +45,17 @@ export function mergePlaces(
 }
 
 /**
- * A multi-path update that makes the same change to an Expense in both places.
- * Without `isWholeExpense` the fields it doesn't name stay as they are.
+ * A multi-path update that makes the same change to an Expense in every given
+ * ledger. Without `isWholeExpense` the fields it doesn't name stay as they are.
  */
-export function changeInBothPlaces(
-  tripid: string,
-  uid: string,
+export function changeInLedgers(
+  ledgers: string[],
   id: string,
   change: object,
   isWholeExpense: boolean
 ): Record<string, unknown> {
   const update: Record<string, unknown> = {};
-  for (const ledger of [tripLedgerPath(tripid, uid), ownLedgerPath(tripid, uid)]) {
+  for (const ledger of ledgers) {
     if (isWholeExpense) {
       update[`${ledger}/${id}`] = change;
       continue;

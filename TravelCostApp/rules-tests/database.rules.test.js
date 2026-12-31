@@ -10,6 +10,8 @@
  *   Travellers, Expenses, push tokens).
  * - A signed-in non-member can read only the trip name, and can add only
  *   themselves to `members` (joining by invite link).
+ * - Expenses are also stored at `expenses/<tripId>/<uid>/<expenseId>` (#405),
+ *   with the same access as inside the trip.
  * - Users read and write their own node; other users see only `userName`.
  * - Split history lives at `splitHistory/<tripId>/<entryId>`: trip members
  *   read it and may only append (create-only, author = caller, valid shape).
@@ -56,6 +58,17 @@ function historyEntry(id, byUid, overrides = {}) {
   };
 }
 
+function expense(overrides = {}) {
+  return {
+    uid: CO_MEMBER_UID,
+    description: "Dinner",
+    amount: 7,
+    date: "2026-01-01T00:00:00.000Z",
+    serverTimestamp: 1700000000001,
+    ...overrides,
+  };
+}
+
 const SEED = {
   server: {
     VEXO: "vexo-key",
@@ -97,6 +110,18 @@ const SEED = {
       tripName: "Porto",
       members: { [OUTSIDER_UID]: true },
       travellers: { [OUTSIDER_UID]: { uid: OUTSIDER_UID, userName: "Cem" } },
+    },
+  },
+  expenses: {
+    [TRIP_ID]: {
+      [MEMBER_UID]: {
+        "exp-1": expense({
+          uid: MEMBER_UID,
+          amount: 42,
+          serverTimestamp: 1700000000000,
+        }),
+      },
+      [CO_MEMBER_UID]: { "exp-2": expense() },
     },
   },
   splitHistory: {
@@ -155,6 +180,21 @@ const TRIP_PATHS = [
     path: `/trips/${TRIP_ID}/tokens`,
     value: { "token-2": { token: { data: "ExponentPushToken[xyz]" } } },
   },
+  {
+    name: "the trip's Expenses in their own node",
+    path: `/expenses/${TRIP_ID}`,
+    value: { [MEMBER_UID]: { "exp-3": expense() } },
+  },
+  {
+    name: "own Expenses in their own node",
+    path: `/expenses/${TRIP_ID}/${MEMBER_UID}`,
+    value: { "exp-3": expense() },
+  },
+  {
+    name: "a co-member's Expense in its own node",
+    path: `/expenses/${TRIP_ID}/${CO_MEMBER_UID}/exp-2`,
+    value: expense({ amount: 8 }),
+  },
 ];
 
 let testEnv;
@@ -201,6 +241,7 @@ describe("anonymous access is denied", () => {
     "/server/VEXO",
     "/server/feedback",
     "/trips",
+    "/expenses",
     "/splitHistory",
     `/splitHistory/${TRIP_ID}`,
     `/splitHistory/${TRIP_ID}/0000000001000-aaaaaa`,
@@ -269,6 +310,7 @@ describe("trip members", () => {
 
   test("member cannot list all trips", async () => {
     await assertFails(memberDb().ref("/trips").once("value"));
+    await assertFails(memberDb().ref("/expenses").once("value"));
     await assertFails(memberDb().ref("/").once("value"));
   });
 });
@@ -718,6 +760,149 @@ describe("split history", () => {
   test("a member still cannot reach history through the trip node", async () => {
     await assertSucceeds(memberDb().ref(`/trips/${TRIP_ID}`).once("value"));
     expect(await readAdmin(`/trips/${TRIP_ID}/splitHistory`)).toBeNull();
+  });
+});
+
+/**
+ * The app's Expense requests, sent over REST as util/http.tsx does: every
+ * change goes to the trip node and to the Expenses' own node in one write.
+ */
+describe("Expenses in both places", () => {
+  const IN_TRIP = `trips/${TRIP_ID}/${CO_MEMBER_UID}/expenses`;
+  const OWN_NODE = `expenses/${TRIP_ID}/${CO_MEMBER_UID}`;
+  const SERVER_NOW = { ".sv": "timestamp" };
+
+  const base64 = (value) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  /** The emulator takes unsigned ID tokens. */
+  function tokenOf(uid) {
+    const now = Math.floor(Date.now() / 1000);
+    const claims = {
+      sub: uid,
+      user_id: uid,
+      iat: now,
+      exp: now + 3600,
+      aud: PROJECT_ID,
+      iss: `https://securetoken.google.com/${PROJECT_ID}`,
+      firebase: { sign_in_provider: "custom", identities: {} },
+    };
+    return `${base64({ alg: "none", typ: "JWT" })}.${base64(claims)}.`;
+  }
+
+  async function restAs(uid, method, pathName, { query = "", body } = {}) {
+    const response = await fetch(
+      `http://${EMULATOR_HOST}:${EMULATOR_PORT}/${pathName}.json?ns=${PROJECT_ID}${query}&auth=${tokenOf(uid)}`,
+      { method, body: body && JSON.stringify(body) }
+    );
+    return { status: response.status, data: await response.json() };
+  }
+
+  const addToBoth = (uid, id, fields) =>
+    restAs(uid, "PATCH", "", {
+      body: {
+        [`${IN_TRIP}/${id}`]: { ...fields, serverTimestamp: SERVER_NOW },
+        [`${OWN_NODE}/${id}`]: { ...fields, serverTimestamp: SERVER_NOW },
+      },
+    });
+  const deleteInBoth = (uid, id) =>
+    restAs(uid, "PATCH", "", {
+      body: Object.fromEntries(
+        [IN_TRIP, OWN_NODE].flatMap((place) => [
+          [`${place}/${id}/isDeleted`, true],
+          [`${place}/${id}/serverTimestamp`, SERVER_NOW],
+        ])
+      ),
+    });
+
+  test("one write reaches both places with the same database time, and answers with it", async () => {
+    const { serverTimestamp, ...fields } = expense();
+    const { status, data } = await addToBoth(MEMBER_UID, "exp-9", fields);
+    expect(status).toBe(200);
+    const saved = data.trips[TRIP_ID][CO_MEMBER_UID].expenses["exp-9"];
+    expect(saved).toEqual({ ...fields, serverTimestamp: expect.any(Number) });
+    expect(await readAdmin(`${IN_TRIP}/exp-9`)).toEqual(saved);
+    expect(await readAdmin(`${OWN_NODE}/exp-9`)).toEqual(saved);
+  });
+
+  test("a soft delete changes both copies and answers with the database's time", async () => {
+    const { status, data } = await deleteInBoth(MEMBER_UID, "exp-2");
+    expect(status).toBe(200);
+    const deleted = data.trips[TRIP_ID][CO_MEMBER_UID].expenses["exp-2"];
+    expect(deleted).toEqual({
+      isDeleted: true,
+      serverTimestamp: expect.any(Number),
+    });
+    expect(await readAdmin(`${IN_TRIP}/exp-2`)).toMatchObject({ amount: 7, ...deleted });
+    expect(await readAdmin(`${OWN_NODE}/exp-2`)).toEqual(expense(deleted));
+  });
+
+  test("an Expense not copied yet is not soft-deleted into a fragment: the whole write is refused", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.database().ref(`${OWN_NODE}/exp-2`).remove();
+    });
+    expect((await deleteInBoth(MEMBER_UID, "exp-2")).status).toBe(401);
+    expect(await readAdmin(`${OWN_NODE}/exp-2`)).toBeNull();
+    expect((await readAdmin(`${IN_TRIP}/exp-2`)).isDeleted).toBeUndefined();
+  });
+
+  test("a non-Traveller's write is refused in both places", async () => {
+    expect((await addToBoth(OUTSIDER_UID, "exp-9", expense())).status).toBe(401);
+    expect((await deleteInBoth(OUTSIDER_UID, "exp-2")).status).toBe(401);
+    expect(await readAdmin(`${OWN_NODE}/exp-2`)).toEqual(expense());
+  });
+
+  test("the index lets a Traveller ask for newer Expenses only, and nobody else", async () => {
+    const query = `&orderBy="serverTimestamp"&startAt=`;
+    expect(
+      await restAs(MEMBER_UID, "GET", OWN_NODE, { query: `${query}1700000000001` })
+    ).toEqual({ status: 200, data: { "exp-2": expense() } });
+    expect(
+      await restAs(MEMBER_UID, "GET", OWN_NODE, { query: `${query}1700000000002` })
+    ).toEqual({ status: 200, data: {} });
+    expect(
+      (await restAs(OUTSIDER_UID, "GET", OWN_NODE, { query: `${query}1` })).status
+    ).toBe(401);
+  });
+
+  const deleteTripWithAll = (uid) =>
+    restAs(uid, "PATCH", "", {
+      body: {
+        [`trips/${TRIP_ID}`]: null,
+        [`splitHistory/${TRIP_ID}`]: null,
+        [`expenses/${TRIP_ID}`]: null,
+      },
+    });
+
+  test("a member deletes the trip together with its Expenses and history", async () => {
+    expect((await deleteTripWithAll(OUTSIDER_UID)).status).toBe(401);
+    expect(await readAdmin(`expenses/${TRIP_ID}`)).not.toBeNull();
+    expect((await deleteTripWithAll(MEMBER_UID)).status).toBe(200);
+    for (const node of ["trips", "splitHistory", "expenses"]) {
+      expect(await readAdmin(`${node}/${TRIP_ID}`)).toBeNull();
+    }
+  });
+
+  test.each(["expenses", "splitHistory"])(
+    "what an older app version leaves in %s is not opened by creating the trip again",
+    async (leftover) => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const other = leftover === "expenses" ? "splitHistory" : "expenses";
+        await ctx.database().ref("/").update({
+          [`trips/${TRIP_ID}`]: null,
+          [`${other}/${TRIP_ID}`]: null,
+        });
+      });
+      const trip = { tripName: "Mine", members: { [OUTSIDER_UID]: true } };
+      await assertFails(outsiderDb().ref(`/trips/${TRIP_ID}`).set(trip));
+      await assertFails(outsiderDb().ref(`/${leftover}/${TRIP_ID}`).once("value"));
+      await assertSucceeds(outsiderDb().ref("/trips/brand-new").set(trip));
+    }
+  );
+
+  test("nobody stores Expenses for a trip that does not exist", async () => {
+    await assertFails(
+      memberDb().ref(`/expenses/no-trip/${MEMBER_UID}/exp-1`).set(expense())
+    );
   });
 });
 

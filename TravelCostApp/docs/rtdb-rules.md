@@ -9,16 +9,17 @@
 | `trips/<tripId>` (metadata, categories, Travellers, Expenses, tokens, `premiumTravellers`) | members | members |
 | `trips/<tripId>/tripName` | any signed-in user (join preview) | members |
 | `trips/<tripId>/members/<uid>` | members | members; any signed-in user can add **their own** uid with `true` (joining by invite) |
-| new `trips/<pushId>` | n/a | signed-in user, if the new trip lists them under `members` |
+| `expenses/<tripId>` (Expenses, see "Expenses in two places") | members of `<tripId>` | members of `<tripId>`; an Expense needs at least `amount` and `date` |
+| new `trips/<pushId>` | n/a | signed-in user, if the new trip lists them under `members` and nothing is left of a deleted trip with that id |
 | `splitHistory/<tripId>/<entryId>` (Split Summary change history) | members of `<tripId>` | members, **create only**: the entry must be new, authored by the caller (`byUid`), keyed by its own `id`, with a valid `kind`, bounded string lengths (`byName`/`userName` 100, `description` 500), `balanceChanges` as a collection of at most 100 `{userName: string, amount: number}` elements, an optional `range` (`rangeId`, `startDate`, `endDate`) and `days` (per-day lines of a grouped **Ranged expense** change), both validated for shape, and no other fields |
 | `splitHistory/<tripId>` as a whole | see above | members, **delete only**, and only in the same write that deletes `trips/<tripId>` |
 | `users/<uid>` | that user | that user |
 | `users/<uid>/userName` | any signed-in user | that user |
 | `server/<configKey>` | any signed-in user | nobody (console/admin only) |
 | `server/feedback/<id>` | nobody | create only, with `uid` equal to the sender |
-| `/`, `/trips`, `/users`, `/server`, `/splitHistory` as a whole | nobody | nobody |
+| `/`, `/trips`, `/expenses`, `/users`, `/server`, `/splitHistory` as a whole | nobody | nobody |
 
-Split history sits beside `trips`, not under it, because the member write on `trips/<tripId>` cascades to everything below and could not be made append-only. Entries are never edited or deleted one by one. Deleting a trip deletes its history in the same write (`deleteTrip` sends one `PATCH` with both paths set to `null`); on its own the history cannot be wiped while the trip exists. Until these rules are live that write is refused and the app deletes only the trip, which leaves its history behind, unreadable because the `members` are gone. App versions from before #448 always leave it behind.
+Split history sits beside `trips`, not under it, because the member write on `trips/<tripId>` cascades to everything below and could not be made append-only. Entries are never edited or deleted one by one. Deleting a trip deletes its history and its Expenses in the same write (`deleteTrip` sends one `PATCH` with all three paths set to `null`); on its own the history cannot be wiped while the trip exists. Until these rules are live that write is refused and the app deletes only the trip, which leaves its history and its copied Expenses behind. They are unreadable because the `members` are gone, and the rules refuse creating a trip under an id that still has any. App versions from before #448 always leave the history behind, those from before #405 the Expenses.
 
 Limits of the history rules: rules cannot sum children, so "balance changes add up to zero" is not enforced there (the client computes it in integer cents; the history modal skips malformed rows rather than crashing). The cap of 500 entries per trip is not enforceable either, so it applies where history is read: the history modal ends at the newest 500 (`SPLIT_HISTORY_MAX_ENTRIES`). Older entries stay in the database, because letting members delete entries would end append-only. Entry ids start with the writing device's clock, so ordering and the paging cursor trust device clocks. The balance deltas are computed from the writing device's local state at edit time (see `CONTEXT.md`, Split history). Moving an Expense offline to a trip this device has never shown writes no entry on that trip, because its currency is unknown.
 
@@ -29,9 +30,46 @@ A trip member is a uid with `trips/<tripId>/members/<uid> = true`. The trip id w
 
 ## Index for syncing Expenses
 
-`trips/<tripId>/<uid>/expenses` has `.indexOn: ["serverTimestamp"]`. The app asks for Expenses newer than the newest one it has (`orderBy="serverTimestamp"&startAt=<newest + 1>`), and the database refuses that query without the index ("Index not defined", HTTP 400).
+`trips/<tripId>/<uid>/expenses` and `expenses/<tripId>/<uid>` have `.indexOn: ["serverTimestamp"]`. The app asks for Expenses newer than the newest one it has (`orderBy="serverTimestamp"&startAt=<newest + 1>`), and the database refuses that query without the index ("Index not defined", HTTP 400).
 
 If the index is ever missing, the app logs `[SYNC-INDEX-MISSING]` and downloads that Traveller's Expenses in full on every check. Sync keeps working, but downloads grow: run `pnpm deploy:rules`.
+
+## Expenses in two places
+
+Expenses are moving from `trips/<tripId>/<uid>/expenses` to `expenses/<tripId>/<uid>` (#405), so that reading or writing a trip can never touch them. App versions from before #405 only know the place in the trip, so both are in use until #406 removes it.
+
+| | What the app does |
+|---|---|
+| Write | Add, edit, delete and undo go to both places in one `PATCH`, with the same `serverTimestamp`. If that is refused, the write goes to the trip alone |
+| Read | Both places, full or newer only. Of an Expense in both, the one with the newest `serverTimestamp` counts |
+| Rules not deployed yet | Works in the trip alone and logs `[EXPENSES-NODE-REFUSED]` once per app start |
+
+The trip has every Expense. `expenses` can miss some, or have an older version: what was not copied yet, and what an older app version changed. Requiring `amount` and `date` keeps fragments out: deleting an Expense that is not copied yet is refused there, and goes to the trip alone. The trip has no such rule, so a fragment there changes the copy instead of replacing it.
+
+To fill `expenses`, after the rules are deployed:
+
+```bash
+node scripts/backfill-expenses.js --trip-id <tripId> --dry-run
+```
+```bash
+node scripts/backfill-expenses.js --trip-id <tripId>
+```
+```bash
+node scripts/backfill-expenses.js --dry-run
+```
+```bash
+node scripts/backfill-expenses.js
+```
+
+It needs `firebase login`, logs the counts per trip, asks before it writes, and only writes below `expenses`. A run for all trips also removes the copies of trips that an older app version deleted. Run it again any time: it copies what older app versions have changed since, so the last run belongs right before #406.
+
+Until #406:
+
+- A full download (app start, switching budgets) loads a copied Expense twice. Copying later keeps that time short.
+- App versions from before 1.3.001 delete an Expense for good instead of marking it as deleted. Its copy stays, so newer versions still show it. The backfill counts these as "only in the own node".
+- If an older app version runs on a device with a slow clock, its change can look older than the copy. Newer versions then show the copy.
+
+For #406: this app version falls back to the trip when a write to both places is refused, never to `expenses` alone. Once the rules refuse Expenses in the trip, it can no longer save, so the minimum app version has to be the one from #406.
 
 ## Commands
 

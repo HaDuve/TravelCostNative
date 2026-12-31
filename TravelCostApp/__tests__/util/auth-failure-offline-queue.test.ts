@@ -52,15 +52,15 @@ jest.mock("../../util/connectionSpeed", () => ({
   isConnectionFastEnough: jest.fn(async () => ({ isFastEnough: true })),
 }));
 
-let mockRtdbWrites: { method: string; url: string }[] = [];
+let mockRtdbWrites: { method: string; url: string; body: unknown }[] = [];
 
 jest.mock("axios", () => {
   const put = jest.fn(async (url: string, body: unknown) => {
-    mockRtdbWrites.push({ method: "put", url });
+    mockRtdbWrites.push({ method: "put", url, body });
     return { data: body };
   });
   const patch = jest.fn(async (url: string, body: unknown) => {
-    mockRtdbWrites.push({ method: "patch", url });
+    mockRtdbWrites.push({ method: "patch", url, body });
     return { data: body };
   });
   const post = jest.fn(async (url: string) => {
@@ -136,8 +136,10 @@ describe("Auth failures never silently drop Expenses (#424)", () => {
     await sendOfflineQueue(false, jest.fn());
 
     expect(mockRtdbWrites).toHaveLength(1);
-    expect(mockRtdbWrites[0].method).toBe("put");
-    expect(mockRtdbWrites[0].url).toContain("/trips/trip-1/uid-1/expenses/local-exp-1.json");
+    expect(Object.keys(mockRtdbWrites[0].body as object)).toEqual([
+      "trips/trip-1/uid-1/expenses/local-exp-1",
+      "expenses/trip-1/uid-1/local-exp-1",
+    ]);
     expect(mockRtdbWrites[0].url).toContain("auth=fresh-token");
     expect(queue()).toEqual([]);
   });

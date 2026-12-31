@@ -44,6 +44,12 @@ import {
   setLastFetchTimestamps,
 } from "./last-fetch-timestamp";
 import { reportSavedExpense } from "./saved-expenses";
+import {
+  changeInBothPlaces,
+  mergePlaces,
+  ownLedgerPath,
+  tripLedgerPath,
+} from "./expense-places";
 import { isLedgerCheckDue, retryLedgerCheckSoon } from "./ledger-check";
 import { noteServerDate, toServerTime } from "./server-clock";
 import {
@@ -203,35 +209,6 @@ export async function patchCategories(tripid: string, categories: Category[]) {
   }
 }
 
-/**
- * storeExpense posts expense data under the specified path:
- * #### trips/$tripid/$user/expenses.json
- * @param tripid
- * @param uid
- * @param expenseData
- * @returns id
- */
-export async function storeExpense(
-  tripid: string,
-  uid: string,
-  expenseData: ExpenseData
-) {
-  return await withAuthToken("storeExpense", async (authToken) => {
-    // Add serverTimestamp to expense data
-    const expenseDataWithTimestamp = {
-      ...toExpenseOnline(expenseData),
-      [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
-    };
-
-    const response = await axios.post(
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`,
-      expenseDataWithTimestamp
-    );
-    const id: string = response.data.name;
-    return id;
-  });
-}
-
 export async function storeExpenseWithId(
   tripid: string,
   uid: string,
@@ -249,7 +226,10 @@ export async function storeExpenseWithId(
   return id;
 }
 
-/** Writes an Expense, timed by the database, and hands that time to the ledger. */
+/**
+ * Writes an Expense to both places in one update, timed by the database, and
+ * hands that time to the ledger. "patch" only changes the given fields.
+ */
 async function writeExpense(
   context: string,
   method: "put" | "patch",
@@ -258,14 +238,27 @@ async function writeExpense(
   id: string,
   fields: Partial<ExpenseDataOnline>
 ) {
-  const response = await withAuthToken(context, (authToken) =>
-    axios[method](
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses/${id}.json?auth=${authToken}`,
-      { ...fields, [SERVER_TIMESTAMP_FIELD]: SERVER_NOW }
-    )
-  );
-  reportSavedExpense(id, response?.data);
-  return response;
+  const change = { ...fields, [SERVER_TIMESTAMP_FIELD]: SERVER_NOW };
+  return await withAuthToken(context, async (authToken) => {
+    try {
+      const response = await axios.patch(
+        `${BACKEND_URL}/.json?auth=${authToken}`,
+        changeInBothPlaces(tripid, uid, id, change, method === "put")
+      );
+      reportSavedExpense(id, response?.data?.trips?.[tripid]?.[uid]?.expenses?.[id]);
+      return response;
+    } catch (error) {
+      if (!isAuthRejection(error)) throw error;
+    }
+    // Refused: the rules for `expenses` are not deployed yet, or the Expense to
+    // delete or restore is not copied there yet. The Trip always has it.
+    const response = await axios[method](
+      `${BACKEND_URL}/${tripLedgerPath(tripid, uid)}/${id}.json?auth=${authToken}`,
+      change
+    );
+    reportSavedExpense(id, response?.data);
+    return response;
+  });
 }
 
 const processExpenseResponse = (data: any): ExpenseData[] => {
@@ -353,7 +346,23 @@ async function downloadNewExpenses(
   }
 }
 
-/** Downloads one Traveller's Expenses, only those newer than `newerThan` if given. */
+/** Log tag for a database without the rules for `expenses`. */
+const EXPENSES_NODE_REFUSED_TAG = "[EXPENSES-NODE-REFUSED]";
+let isExpensesNodeRefusalLogged = false;
+
+/** Once per app start: until the deploy this is true for every download. */
+function logExpensesNodeRefusal() {
+  if (isExpensesNodeRefusalLogged) return;
+  isExpensesNodeRefusalLogged = true;
+  safeLogError(
+    `${EXPENSES_NODE_REFUSED_TAG} deploy database.rules.json, see docs/rtdb-rules.md. Using the Expenses in the trip only.`
+  );
+}
+
+/**
+ * Downloads one Traveller's Expenses from both places, only those newer than
+ * `newerThan` if given.
+ */
 async function downloadExpenses(
   tripid: string,
   uid: string,
@@ -365,15 +374,29 @@ async function downloadExpenses(
       ? `orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${newerThan + 1}&`
       : "";
   let requestedAt = 0;
-  const response = await withAuthToken("downloadExpenses", (authToken) => {
-    requestedAt = Date.now();
-    return axios.get(
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?${query}auth=${authToken}`,
-      { timeout: AXIOS_TIMOUT_LONG }
-    );
-  });
-  noteServerDate(response?.headers?.date, requestedAt);
-  const expenses = processExpenseResponse(response.data);
+  const [inTrip, inOwnNode] = await withAuthToken(
+    "downloadExpenses",
+    (authToken) => {
+      requestedAt = Date.now();
+      const download = (path: string) =>
+        axios.get(`${BACKEND_URL}/${path}.json?${query}auth=${authToken}`, {
+          timeout: AXIOS_TIMOUT_LONG,
+        });
+      return Promise.all([
+        download(tripLedgerPath(tripid, uid)),
+        download(ownLedgerPath(tripid, uid)).catch((error) => {
+          if (isAuthRejection(error)) return null;
+          throw error;
+        }),
+      ]);
+    }
+  );
+  // The Trip answered, so the User is a member: only the rules are missing.
+  if (!inOwnNode) logExpensesNodeRefusal();
+  noteServerDate(inTrip?.headers?.date, requestedAt);
+  const expenses = processExpenseResponse(
+    mergePlaces(inTrip.data, inOwnNode?.data ?? null)
+  );
   // An Expense dated in the future, by a device with a wrong clock, must not
   // hide the ones written since this request.
   const beforeRequest = Math.floor(toServerTime(requestedAt)) - 1;
@@ -873,9 +896,9 @@ export async function fetchTrip(tripid: string): Promise<TripData> {
 }
 
 /**
- * Deletes a trip and its split history in one write: the rules let the history
- * go only together with its trip. A refusal falls back to deleting the trip
- * alone, so a database without that rule never keeps a User from leaving.
+ * Deletes a trip, its split history and its Expenses in one write: the rules
+ * let the history go only together with its trip. A refusal leaves out what the
+ * deployed rules may not know yet, so it never keeps a User from leaving.
  */
 export async function deleteTrip(tripid: string) {
   try {
@@ -886,13 +909,18 @@ export async function deleteTrip(tripid: string) {
       return null;
     }
 
-    try {
-      return await axios.patch(`${BACKEND_URL}/.json?auth=${authToken}`, {
-        [`trips/${tripid}`]: null,
-        [`splitHistory/${tripid}`]: null,
-      });
-    } catch (error) {
-      if (!isAuthRejection(error)) throw error;
+    for (const nodes of [
+      ["trips", "splitHistory", "expenses"],
+      ["trips", "splitHistory"],
+    ]) {
+      try {
+        return await axios.patch(
+          `${BACKEND_URL}/.json?auth=${authToken}`,
+          Object.fromEntries(nodes.map((node) => [`${node}/${tripid}`, null]))
+        );
+      } catch (error) {
+        if (!isAuthRejection(error)) throw error;
+      }
     }
     return await axios.delete(
       `${BACKEND_URL}/trips/${tripid}.json?auth=${authToken}`

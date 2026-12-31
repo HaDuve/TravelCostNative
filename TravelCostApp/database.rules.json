@@ -13,7 +13,7 @@
     "trips": {
       "$tripId": {
         ".read": "auth != null && data.child('members').child(auth.uid).val() === true",
-        ".write": "auth != null && (data.child('members').child(auth.uid).val() === true || (!data.exists() && newData.child('members').child(auth.uid).val() === true))",
+        ".write": "auth != null && (data.child('members').child(auth.uid).val() === true || (!data.exists() && newData.child('members').child(auth.uid).val() === true && !root.child('expenses').child($tripId).exists() && !root.child('splitHistory').child($tripId).exists()))",
         "members": {
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && newData.val() === true && root.child('trips').child($tripId).exists()"
@@ -27,6 +27,20 @@
             ".indexOn": [
               "serverTimestamp"
             ]
+          }
+        }
+      }
+    },
+    "expenses": {
+      "$tripId": {
+        ".read": "auth != null && root.child('trips').child($tripId).child('members').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('trips').child($tripId).child('members').child(auth.uid).val() === true",
+        "$userId": {
+          ".indexOn": [
+            "serverTimestamp"
+          ],
+          "$expenseId": {
+            ".validate": "newData.hasChildren(['amount', 'date'])"
           }
         }
       }

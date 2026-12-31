@@ -123,7 +123,8 @@ function startDevice() {
       );
     },
     async add(uid: string, description: string): Promise<string> {
-      const id = await http.storeExpense(TRIP, uid, expense(uid, description));
+      const id = newId();
+      await http.storeExpenseWithId(TRIP, uid, id, expense(uid, description));
       await http.touchAllTravelers(TRIP, true);
       return id;
     },
@@ -175,6 +176,9 @@ function startDevice() {
 
 type Device = ReturnType<typeof startDevice>;
 
+let addedExpenses = 0;
+const newId = () => `-added${addedExpenses++}`;
+
 function expense(uid: string, description: string) {
   return {
     amount: 1, calcAmount: 1, date: new Date(), startDate: new Date(),
@@ -214,6 +218,9 @@ function slowDownloads(ms: number) {
   };
 }
 
+const isDownloadOf = (uid: string, url: string) =>
+  url.includes(`/${uid}/expenses`) || url.includes(`/expenses/${TRIP}/${uid}.json`);
+
 /** Runs `action` once, 5 s after the database read `uid`'s Expenses and 5 s before they arrive. */
 function duringNextDownloadOf(uid: string, action: () => Promise<unknown>) {
   const db = mockDb.current!;
@@ -235,7 +242,7 @@ function failDownloadsOf(uid: string) {
   const db = mockDb.current!;
   const realGet = db.axiosImpl.get;
   db.axiosImpl.get = async (url: string) => {
-    if (url.includes(`/${uid}/expenses`)) throw new Error("timeout");
+    if (isDownloadOf(uid, url)) throw new Error("timeout");
     return realGet(url);
   };
   return () => {
@@ -502,7 +509,9 @@ describe("sync between devices", () => {
 
   it("a change nobody announced arrives within a few minutes", async () => {
     // An app version without touchedAt, whose flag the phone already cleared.
-    await friendsPhone.http.storeExpense(TRIP, FRIEND, expense(FRIEND, "Old app"));
+    await friendsPhone.http.storeExpenseWithId(
+      TRIP, FRIEND, newId(), expense(FRIEND, "Old app")
+    );
     await pollFor(6 * MINUTE, mac);
     expect(mac.shows("Old app")).toBe(true);
   });
@@ -523,5 +532,208 @@ describe("sync between devices", () => {
     await pollFor(30 * MINUTE, phone);
     // two Travellers, one check every 5 minutes
     expect(delta() - before).toBeLessThanOrEqual(12);
+  });
+});
+
+/** What an app version from before #405 does: it only knows the trip node. */
+function oldApp(uid: string) {
+  const ledger = () => mockDb.current!.root.trips[TRIP][uid].expenses;
+  return {
+    ledger,
+    put(id: string, description: string) {
+      ledger()[id] = {
+        ...JSON.parse(JSON.stringify(expense(uid, description))),
+        editedTimestamp: String(Date.now()),
+        serverTimestamp: Date.now(),
+      };
+    },
+    remove(id: string) {
+      Object.assign(ledger()[id], {
+        isDeleted: true,
+        serverTimestamp: Date.now(),
+      });
+    },
+  };
+}
+
+describe("Expenses in the Trip and in their own node", () => {
+  let phone: Device, friendsPhone: Device;
+  const me = oldApp(ME);
+  const ownNode = (uid: string) =>
+    mockDb.current!.root.expenses?.[TRIP]?.[uid] ?? {};
+
+  beforeEach(async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-31T04:00:00Z") });
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    mockDb.current = createFakeRtdb({
+      trips: { [TRIP]: makeTrip({ uids: [ME, FRIEND], expensesPerUid: 3 }) },
+    });
+    [phone, friendsPhone] = [startDevice(), startDevice()];
+    await phone.start();
+    await friendsPhone.start();
+    await pollFor(POLL_MS, phone, friendsPhone);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it("every change is written to both places, with the same database time", async () => {
+    const id = await phone.add(ME, "Taxi");
+    const writes: [string, () => Promise<unknown>][] = [
+      ["add", async () => undefined],
+      ["edit", () => phone.edit(ME, id, "Taxi to the airport").send()],
+      ["delete", () => phone.remove(ME, id)],
+      ["undo", () => phone.undoRemove(ME, id)],
+    ];
+    for (const [change, write] of writes) {
+      jest.advanceTimersByTime(MINUTE);
+      await write();
+      expect([change, ownNode(ME)[id]]).toEqual([change, me.ledger()[id]]);
+    }
+    expect(me.ledger()[id]).toMatchObject({
+      description: "Taxi to the airport",
+      isDeleted: false,
+    });
+  });
+
+  it("changes made offline reach both places when the queue is sent", async () => {
+    const id = await phone.add(ME, "Taxi");
+    const edited = { ...expense(ME, "Shared taxi"), editedTimestamp: Date.now() };
+    const steps = [
+      [phone.addOffline("-offline", "Snack")],
+      [{ type: "update", id, data: edited }],
+      [{ type: "delete", id }],
+      [{ type: "restore", id }],
+    ];
+    for (const items of steps) {
+      jest.advanceTimersByTime(MINUTE);
+      await phone.sendQueue(items);
+      const changed = items[0].id;
+      expect(ownNode(ME)[changed]).toEqual(me.ledger()[changed]);
+      expect(ownNode(ME)[changed].serverTimestamp).toBe(Date.now());
+    }
+    expect(ownNode(ME)[id]).toMatchObject({
+      description: "Shared taxi",
+      isDeleted: false,
+    });
+  });
+
+  it("an Expense from an old app version arrives, and so do its edit and delete", async () => {
+    const seesOnEveryWay = async (description: string) => {
+      await friendsPhone.http.touchAllTravelers(TRIP, true);
+      await pollFor(POLL_MS, friendsPhone);
+      const afterPoll = friendsPhone.shows(description);
+      const restarted = startDevice();
+      await restarted.start();
+      return [afterPoll, restarted.shows(description)];
+    };
+    me.put("-old", "Bus");
+    expect(await seesOnEveryWay("Bus")).toEqual([true, true]);
+
+    const id = await phone.add(ME, "Taxi");
+    jest.advanceTimersByTime(MINUTE);
+    me.put(id, "Taxi, edited");
+    expect(await seesOnEveryWay("Taxi, edited")).toEqual([true, true]);
+    expect(friendsPhone.shows("Taxi")).toBe(false);
+
+    jest.advanceTimersByTime(MINUTE);
+    me.remove(id);
+    expect(await seesOnEveryWay("Taxi, edited")).toEqual([false, false]);
+  });
+
+  it("an Expense in both places is listed once, and a deleted one stays deleted", async () => {
+    await phone.add(ME, "Taxi");
+    await phone.remove(ME, await phone.add(ME, "Mistake"));
+    const all = await friendsPhone.http.getAllExpenses(TRIP, ME, false);
+    const ids = all.map((e: ExpenseData) => e.id);
+    expect(ids).toHaveLength(new Set(ids).size);
+    // 3 seeded Expenses per Traveller, and the two added here
+    expect(ids).toHaveLength(8);
+    await friendsPhone.start();
+    expect(friendsPhone.shows("Taxi")).toBe(true);
+    expect(friendsPhone.shows("Mistake")).toBe(false);
+  });
+
+  it("an Expense found only in its own node is shown", async () => {
+    mockDb.current!.root.expenses = {
+      [TRIP]: {
+        [ME]: { "-new": { ...expense(ME, "Newer app"), serverTimestamp: Date.now() } },
+      },
+    };
+    await friendsPhone.http.touchAllTravelers(TRIP, true);
+    await pollFor(POLL_MS, friendsPhone);
+    expect(friendsPhone.shows("Newer app")).toBe(true);
+    await friendsPhone.start();
+    expect(friendsPhone.shows("Newer app")).toBe(true);
+  });
+
+  it("undoing the delete of an Expense missing in the Trip brings all of it back", async () => {
+    const id = await phone.add(ME, "Taxi");
+    // Erased by an app version from before soft deletes.
+    delete me.ledger()[id];
+    await pollFor(POLL_MS, phone);
+    await phone.remove(ME, id);
+    jest.advanceTimersByTime(MINUTE);
+    await phone.undoRemove(ME, id);
+    const all = await friendsPhone.http.getAllExpenses(TRIP, ME, false);
+    expect(all.find((e: ExpenseData) => e.id === id)).toMatchObject({
+      description: "Taxi",
+      amount: 1,
+      isDeleted: false,
+    });
+  });
+
+  it("deleting an Expense that is not copied yet leaves no fragment of it", async () => {
+    const id = "-old";
+    me.put(id, "Bus");
+    await phone.http.touchAllTravelers(TRIP, true);
+    await pollFor(POLL_MS, phone, friendsPhone);
+    expect(friendsPhone.shows("Bus")).toBe(true);
+    await phone.remove(ME, id);
+    expect(me.ledger()[id].isDeleted).toBe(true);
+    expect(phone.serverTimestampOf(id)).toBe(Date.now());
+    expect(ownNode(ME)[id]).toBeUndefined();
+    await pollFor(POLL_MS, friendsPhone);
+    expect(friendsPhone.shows("Bus")).toBe(false);
+  });
+
+  it("before the rules are deployed everything works in the Trip alone", async () => {
+    mockDb.current!.rules.hasExpensesNode = false;
+    const id = await phone.add(ME, "Taxi");
+    await pollFor(POLL_MS, phone, friendsPhone);
+    expect(friendsPhone.shows("Taxi")).toBe(true);
+
+    jest.advanceTimersByTime(MINUTE);
+    await phone.edit(ME, id, "Shared taxi").send();
+    expect(phone.serverTimestampOf(id)).toBe(Date.now());
+    await friendsPhone.start();
+    expect(friendsPhone.shows("Shared taxi")).toBe(true);
+
+    await phone.remove(ME, id);
+    await pollFor(POLL_MS, friendsPhone);
+    expect(friendsPhone.shows("Shared taxi")).toBe(false);
+    expect(mockDb.current!.root.expenses).toBeUndefined();
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("[EXPENSES-NODE-REFUSED]")
+    );
+  });
+
+  it.each([
+    ["the Trip", `/${FRIEND}/expenses`],
+    ["their own node", `/expenses/${TRIP}/${FRIEND}`],
+  ])("Expenses that could not be loaded from %s are caught up", async (_place, path) => {
+    await friendsPhone.add(FRIEND, "Dinner");
+    const db = mockDb.current!;
+    const realGet = db.axiosImpl.get;
+    db.axiosImpl.get = async (url: string) => {
+      if (url.includes(path)) throw new Error("timeout");
+      return realGet(url);
+    };
+    await expect(phone.start()).rejects.toThrow("timeout");
+    await pollFor(POLL_MS, phone);
+    db.axiosImpl.get = realGet;
+    await pollFor(MINUTE, phone);
+    expect(phone.shows("Dinner")).toBe(true);
   });
 });

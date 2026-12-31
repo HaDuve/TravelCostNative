@@ -24,8 +24,12 @@ function resolveServerValues(value: any, now: number): any {
 export function createFakeRtdb(root: any) {
   // How far the clock of the calling device is ahead of the database.
   const clock = { deviceAheadBy: 0 };
-  // Whether the rules have `.indexOn: "serverTimestamp"`.
-  const rules = { hasIndex: true };
+  const rules = {
+    // Whether the rules have `.indexOn: "serverTimestamp"`.
+    hasIndex: true,
+    // Whether the rules for `expenses/<tripId>` are deployed.
+    hasExpensesNode: true,
+  };
   const serverNow = () => Date.now() - clock.deviceAheadBy;
   const meter: Meter = { bytes: 0, calls: 0, byKind: {} };
   const parse = (url: string) => {
@@ -42,8 +46,22 @@ export function createFakeRtdb(root: any) {
     else n[path[path.length - 1]] = v;
     return v;
   };
+  const refuse = () => {
+    throw Object.assign(new Error("Request failed with status code 401"), {
+      response: { status: 401, data: { error: "Permission denied" } },
+    });
+  };
+  /** As database.rules.json: no fragments of an Expense in `expenses/`. */
+  const checkExpensesNodeWrite = (path: string[], written: any) => {
+    if (path[0] !== "expenses") return;
+    if (!rules.hasExpensesNode) refuse();
+    if (path.length < 4 || written === null) return;
+    const [record, field] = [path.slice(0, 4), path[4]];
+    const after = field ? { ...get(record), [field]: written } : written;
+    if (after.amount == null || after.date == null) refuse();
+  };
   const kindOf = (path: string[], q: URLSearchParams) => {
-    const p = path.map((s, i) => (i === 1 && path[0] === "trips" ? "$trip" : i === 2 && path[0] === "trips" && path[3] === "expenses" ? "$uid" : i === 1 && path[0] === "users" ? "$uid" : s)).join("/");
+    const p = path.map((s, i) => (i === 1 && path[0] === "trips" ? "$trip" : i === 2 && path[0] === "trips" && path[3] === "expenses" ? "$uid" : i === 1 && path[0] === "users" ? "$uid" : path[0] === "expenses" && i > 0 ? ["$trip", "$uid", "$id"][i - 1] : s)).join("/");
     return p + (q.get("shallow") ? "?shallow" : "") + (q.get("orderBy") ? "?delta" : "");
   };
   const record = (kind: string, data: unknown) => {
@@ -55,6 +73,7 @@ export function createFakeRtdb(root: any) {
   const axiosImpl = {
     get: async (url: string) => {
       const { path, q } = parse(url);
+      if (path[0] === "expenses" && !rules.hasExpensesNode) refuse();
       let data = get(path);
       if (q.get("shallow") && data && typeof data === "object") data = Object.fromEntries(Object.keys(data).map((k) => [k, true]));
       const orderBy = q.get("orderBy");
@@ -74,12 +93,25 @@ export function createFakeRtdb(root: any) {
       record(kindOf(path, q), data);
       return { data: data ?? null, headers: { date: new Date(serverNow()).toUTCString() } };
     },
-    // Both answer with what was written, server values filled in.
+    // Both answer with what was written, server values filled in. A patch can
+    // name deeper paths ("trips/t1/name"); it is applied as a whole or refused.
     patch: async (url: string, body: any) => {
       const { path } = parse(url);
-      const written = resolveServerValues(body, serverNow());
-      set(path, { ...(get(path) ?? {}), ...written });
-      return { data: written };
+      const written = Object.entries(resolveServerValues(body, serverNow())).map(
+        ([key, value]) => ({ to: key.split("/"), value: value as any })
+      );
+      for (const { to, value } of written) {
+        checkExpensesNodeWrite([...path, ...to], value);
+      }
+      const data: any = {};
+      for (const { to, value } of written) {
+        set([...path, ...to], value);
+        to.reduce(
+          (n: any, k, i) => (n[k] = i === to.length - 1 ? value : n[k] ?? {}),
+          data
+        );
+      }
+      return { data };
     },
     put: async (url: string, body: any) => { const { path } = parse(url); return { data: set(path, body) }; },
     post: async (url: string, body: any) => { const { path } = parse(url); const id = "-N" + Math.random().toString(36).slice(2); set([...path, id], body); return { data: { name: id } }; },

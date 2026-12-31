@@ -264,13 +264,16 @@ const TripForm = ({ navigation, route }) => {
     if (!isActiveTrip) return;
 
     // Only the metadata changed: roster and Expenses on screen stay as they
-    // are, and so does the marker of the last settlement.
+    // are, and so does the marker of the last settlement. The ledger is not
+    // written back, or Expenses that arrived while saving would be lost.
     await activateTrip(editedTripId, {
       ...activateDeps(),
       uid,
       tripData: { ...tripCtx.getcurrentTrip(), ...tripData },
       getTravellers: async () => tripCtx.travellers,
       getAllExpenses: async () => expenseCtx.expenses,
+      setExpenses: () => undefined,
+      setExpensesCache: () => undefined,
     });
   }
 

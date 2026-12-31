@@ -40,10 +40,18 @@ import {
 } from "./auth-failure";
 import {
   getLastFetchTimestamp,
+  noteFullDownload,
   setLastFetchTimestamps,
 } from "./last-fetch-timestamp";
+import { reportSavedExpense } from "./saved-expenses";
+import {
+  changeInLedgers,
+  mergePlaces,
+  ownLedgerPath,
+  tripLedgerPath,
+} from "./expense-places";
 import { isLedgerCheckDue, retryLedgerCheckSoon } from "./ledger-check";
-import { noteServerDate } from "./server-clock";
+import { noteServerDate, toServerTime } from "./server-clock";
 import {
   TRIP_METADATA_FIELD_KEYS,
   tripMetadataFromLeaves,
@@ -201,54 +209,63 @@ export async function patchCategories(tripid: string, categories: Category[]) {
   }
 }
 
-/**
- * storeExpense posts expense data under the specified path:
- * #### trips/$tripid/$user/expenses.json
- * @param tripid
- * @param uid
- * @param expenseData
- * @returns id
- */
-export async function storeExpense(
-  tripid: string,
-  uid: string,
-  expenseData: ExpenseData
-) {
-  return await withAuthToken("storeExpense", async (authToken) => {
-    // Add serverTimestamp to expense data
-    const expenseDataWithTimestamp = {
-      ...toExpenseOnline(expenseData),
-      [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
-    };
-
-    const response = await axios.post(
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`,
-      expenseDataWithTimestamp
-    );
-    const id: string = response.data.name;
-    return id;
-  });
-}
-
 export async function storeExpenseWithId(
   tripid: string,
   uid: string,
   id: string,
   expenseData: ExpenseData
 ) {
-  await withAuthToken("storeExpenseWithId", async (authToken) => {
-    // Add serverTimestamp to expense data
-    const expenseDataWithTimestamp = {
-      ...toExpenseOnline(expenseData),
-      [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
-    };
-
-    await axios.put(
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses/${id}.json?auth=${authToken}`,
-      expenseDataWithTimestamp
-    );
-  });
+  await writeExpense(
+    "storeExpenseWithId",
+    "put",
+    tripid,
+    uid,
+    id,
+    toExpenseOnline(expenseData)
+  );
   return id;
+}
+
+/**
+ * Writes an Expense to both places in one update, timed by the database, and
+ * hands that time to the ledger. "patch" only changes the given fields.
+ *
+ * If that is refused, one place is enough. The Trip comes first: `expenses`
+ * refuses to delete or restore an Expense that is not copied there yet. Once
+ * the Trip takes no Expenses anymore (#406), their own node has them all.
+ */
+async function writeExpense(
+  context: string,
+  method: "put" | "patch",
+  tripid: string,
+  uid: string,
+  id: string,
+  fields: Partial<ExpenseDataOnline>
+) {
+  const change = { ...fields, [SERVER_TIMESTAMP_FIELD]: SERVER_NOW };
+  const inTrip = tripLedgerPath(tripid, uid);
+  const inOwnNode = ownLedgerPath(tripid, uid);
+  return await withAuthToken(context, async (authToken) => {
+    let refusal: unknown;
+    for (const ledgers of [[inTrip, inOwnNode], [inTrip], [inOwnNode]]) {
+      try {
+        const response = await axios.patch(
+          `${BACKEND_URL}/.json?auth=${authToken}`,
+          changeInLedgers(ledgers, id, change, method === "put")
+        );
+        const { trips, expenses } = response?.data ?? {};
+        reportSavedExpense(
+          id,
+          trips?.[tripid]?.[uid]?.expenses?.[id] ?? expenses?.[tripid]?.[uid]?.[id]
+        );
+        return response;
+      } catch (error) {
+        if (!isAuthRejection(error)) throw error;
+        refusal = error;
+      }
+    }
+    throw refusal;
+  });
 }
 
 const processExpenseResponse = (data: any): ExpenseData[] => {
@@ -301,11 +318,96 @@ function newestTimestamp(expenses: ExpenseData[]): number {
   );
 }
 
-async function downloadExpenses(url: string) {
-  const requestedAt = Date.now();
-  const response = await axios.get(url, { timeout: AXIOS_TIMOUT_LONG });
-  noteServerDate(response?.headers?.date, requestedAt);
-  return response;
+/** Log tag for a database without the index that delta downloads need. */
+const INDEX_MISSING_TAG = "[SYNC-INDEX-MISSING]";
+
+function isIndexMissing(error: unknown): boolean {
+  const response = (
+    error as { response?: { status?: number; data?: { error?: unknown } } }
+  )?.response;
+  return (
+    response?.status === 400 &&
+    /index not defined/i.test(String(response.data?.error))
+  );
+}
+
+type ExpenseDownload = { expenses: ExpenseData[]; newest: number };
+
+/** Only what the Traveller added or changed since the last download. */
+async function downloadNewExpenses(
+  tripid: string,
+  uid: string
+): Promise<ExpenseDownload> {
+  try {
+    return await downloadExpenses(
+      tripid,
+      uid,
+      getLastFetchTimestamp(tripid, uid)
+    );
+  } catch (error) {
+    if (!isIndexMissing(error)) throw error;
+    safeLogError(
+      `${INDEX_MISSING_TAG} deploy database.rules.json, see docs/rtdb-rules.md. Downloading all Expenses instead.`
+    );
+    return downloadExpenses(tripid, uid);
+  }
+}
+
+/** Log tag for a database without the rules for `expenses`. */
+const EXPENSES_NODE_REFUSED_TAG = "[EXPENSES-NODE-REFUSED]";
+let isExpensesNodeRefusalLogged = false;
+
+/** Once per app start: until the deploy this is true for every download. */
+function logExpensesNodeRefusal() {
+  if (isExpensesNodeRefusalLogged) return;
+  isExpensesNodeRefusalLogged = true;
+  safeLogError(
+    `${EXPENSES_NODE_REFUSED_TAG} deploy database.rules.json, see docs/rtdb-rules.md. Using the Expenses in the trip only.`
+  );
+}
+
+/**
+ * Downloads one Traveller's Expenses from both places, only those newer than
+ * `newerThan` if given.
+ */
+async function downloadExpenses(
+  tripid: string,
+  uid: string,
+  newerThan = 0
+): Promise<ExpenseDownload> {
+  // `startAt` is inclusive; server times are whole milliseconds.
+  const query =
+    newerThan > 0
+      ? `orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${newerThan + 1}&`
+      : "";
+  let requestedAt = 0;
+  const [inTrip, inOwnNode] = await withAuthToken(
+    "downloadExpenses",
+    (authToken) => {
+      requestedAt = Date.now();
+      const download = (path: string) =>
+        axios.get(`${BACKEND_URL}/${path}.json?${query}auth=${authToken}`, {
+          timeout: AXIOS_TIMOUT_LONG,
+        });
+      return Promise.all([
+        download(tripLedgerPath(tripid, uid)),
+        download(ownLedgerPath(tripid, uid)).catch((error) => {
+          if (isAuthRejection(error)) return null;
+          throw error;
+        }),
+      ]);
+    }
+  );
+  // The Trip answered, so the User is a member: only the rules are missing.
+  if (!inOwnNode) logExpensesNodeRefusal();
+  noteServerDate(inTrip?.headers?.date, requestedAt);
+  const expenses = processExpenseResponse(
+    mergePlaces(inTrip.data, inOwnNode?.data ?? null)
+  );
+  // An Expense dated in the future, by a device with a wrong clock, must not
+  // hide the ones written since this request.
+  const beforeRequest = Math.floor(toServerTime(requestedAt)) - 1;
+  return { expenses, newest: Math.min(newestTimestamp(expenses), beforeRequest) };
 }
 
 // Clean callback interface for sync loading
@@ -353,23 +455,14 @@ async function fetchExpensesWithUIDsOnce(
   // Notify sync start
   loadingCallback?.onStart?.();
 
-  for (let i = 0; i < uidlist.length; i++) {
-    const uid = uidlist[i];
-    // only what this device doesn't have yet; 0 downloads everything
-    const startAt = useDelta ? getLastFetchTimestamp(tripid, uid) : 0;
+  for (const uid of uidlist) {
     try {
-      const response = await withAuthToken(
-        "fetchExpensesWithUIDs",
-        (authToken) => {
-          const serverFilteredUrl = `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${startAt}&auth=${authToken}`;
-          const allDataUrl = `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`;
-          return downloadExpenses(startAt > 0 ? serverFilteredUrl : allDataUrl);
-        }
+      const download = await (useDelta ? downloadNewExpenses : downloadExpenses)(
+        tripid,
+        uid
       );
-      const userExpenses = processExpenseResponse(response.data);
-
-      newestByUid[uid] = newestTimestamp(userExpenses);
-      expenses.push(...userExpenses);
+      newestByUid[uid] = download.newest;
+      expenses.push(...download.expenses);
     } catch (error) {
       // withAuthToken already logged it.
       if (isAuthFailureError(error)) {
@@ -390,94 +483,16 @@ async function fetchExpensesWithUIDsOnce(
     throw authFailure;
   }
 
-  // A failed full replace throws below and must not move anything. On a delta,
-  // a failing Traveller keeps their own timestamp and is caught up later,
-  // without holding back the others.
-  if (useDelta || !anyUidFailed) setLastFetchTimestamps(tripid, newestByUid);
+  // On a delta, a failing Traveller keeps their own timestamp and is caught up
+  // later, without holding back the others.
+  if (useDelta) setLastFetchTimestamps(tripid, newestByUid);
+  else noteFullDownload(expenses, newestByUid);
 
   // Notify sync completion
   loadingCallback?.onComplete?.();
   // A full replace must not apply a partial ledger.
   if (anyUidFailed && !useDelta) throw firstError;
   return expenses;
-}
-
-export async function fetchExpenses(
-  tripid: string,
-  uid: string,
-  useDelta = true,
-  loadingCallback?: SyncLoadingCallback
-) {
-  if (!tripid || DEBUG_NO_DATA) return [];
-
-  // Notify sync start
-  loadingCallback?.onStart?.();
-
-  try {
-    const processExpenseResponse = (data: any): ExpenseData[] => {
-      const expenses: ExpenseData[] = [];
-      if (!data) return expenses;
-
-      for (const key in data) {
-        const r: ExpenseDataOnline = data[key];
-
-        const editedTimestamp = r.editedTimestamp
-          ? parseInt(r.editedTimestamp, 10)
-          : 0;
-
-        const expenseObj: ExpenseData = {
-          id: key,
-          amount: r.amount,
-          date: new Date(r.date),
-          startDate: new Date(r.startDate),
-          endDate: new Date(r.endDate),
-          description: r.description,
-          category: r.category,
-          country: r.country,
-          currency: r.currency,
-          whoPaid: r.whoPaid,
-          uid: r.uid,
-          calcAmount: r.calcAmount,
-          splitType: r.splitType,
-          splitList: r.splitList,
-          categoryString: r.categoryString,
-          duplOrSplit: r.duplOrSplit,
-          rangeId: r.rangeId,
-          paidBack: readPaidBackFromOnlineRecord(r),
-          isSpecialExpense: r.isSpecialExpense,
-          editedTimestamp: editedTimestamp,
-          isDeleted: r.isDeleted || false,
-          serverTimestamp: r.serverTimestamp,
-        };
-
-        // Include ALL expenses (including deleted ones) - filtering happens in MERGE
-        expenses.push(expenseObj);
-      }
-      return expenses;
-    };
-
-    const startAt = useDelta ? getLastFetchTimestamp(tripid, uid) : 0;
-
-    const response = await withAuthToken("fetchExpenses", (authToken) => {
-      const url = startAt > 0
-        ? `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${startAt}&auth=${authToken}`
-        : `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`;
-      return downloadExpenses(url);
-    });
-    const expenses: ExpenseData[] = processExpenseResponse(response.data);
-
-    setLastFetchTimestamps(tripid, { [uid]: newestTimestamp(expenses) });
-
-    // Notify sync completion
-    loadingCallback?.onComplete?.();
-    return expenses;
-  } catch (error) {
-    // withAuthToken already logged it.
-    loadingCallback?.onComplete?.();
-    // An auth failure is reported, not shown as an empty ledger.
-    if (isAuthFailureError(error)) throw error;
-    return [];
-  }
 }
 
 /**
@@ -494,18 +509,14 @@ export async function updateExpense(
   id: string,
   expenseData: ExpenseData
 ) {
-  return await withAuthToken("updateExpense", (authToken) => {
-    // Add serverTimestamp to expense data
-    const expenseDataWithTimestamp = {
-      ...toExpenseOnline(expenseData),
-      [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
-    };
-
-    return axios.put(
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses/${id}.json?auth=${authToken}`,
-      expenseDataWithTimestamp
-    );
-  });
+  return await writeExpense(
+    "updateExpense",
+    "put",
+    tripid,
+    uid,
+    id,
+    toExpenseOnline(expenseData)
+  );
 }
 
 async function splitHistoryEntryExists(
@@ -602,34 +613,18 @@ export async function fetchSplitHistoryPage(
  */
 export async function deleteExpense(tripid: string, uid: string, id: string) {
   // Soft delete: mark as deleted instead of removing
-  const deletionData = {
+  return await writeExpense("deleteExpense", "patch", tripid, uid, id, {
     isDeleted: true,
-    [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
-  };
-
-  return await withAuthToken("deleteExpense", (authToken) =>
-    axios.patch(
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses/${id}.json?auth=${authToken}`,
-      deletionData
-    )
-  );
+  });
 }
 
 /**
  * Restores a soft-deleted expense on a trip.
  */
 export async function restoreExpense(tripid: string, uid: string, id: string) {
-  const restoreData = {
+  return await writeExpense("restoreExpense", "patch", tripid, uid, id, {
     isDeleted: false,
-    [SERVER_TIMESTAMP_FIELD]: SERVER_NOW,
-  };
-
-  return await withAuthToken("restoreExpense", (authToken) =>
-    axios.patch(
-      `${BACKEND_URL}/trips/${tripid}/${uid}/expenses/${id}.json?auth=${authToken}`,
-      restoreData
-    )
-  );
+  });
 }
 
 /**
@@ -772,6 +767,14 @@ export async function updateTrip(tripid: string, tripData: TripData) {
 }
 
 /**
+ * PUTs a bare `true`. axios only turns objects into JSON on its own, and React
+ * Native drops a body that is not text, so without the JSON header the request
+ * goes out empty and the database refuses it (400 "No data supplied").
+ */
+const putTrue = (url: string) =>
+  axios.put(url, true, { headers: { "Content-Type": "application/json" } });
+
+/**
  * Writes `trips/<tripid>/members/<uid> = true` once per app session. Called
  * before a trip is loaded, so a Traveller whose membership predates the
  * `members` index (or was missed by the backfill) regains access on their own.
@@ -794,9 +797,8 @@ export async function ensureTripMembership(
       return false;
     }
 
-    await axios.put(
-      `${BACKEND_URL}/trips/${tripid}/members/${memberUid}.json?auth=${authToken}`,
-      true
+    await putTrue(
+      `${BACKEND_URL}/trips/${tripid}/members/${memberUid}.json?auth=${authToken}`
     );
     ensuredTripMemberships.add(key);
     return true;
@@ -843,7 +845,7 @@ export async function putPremiumTraveller(
   try {
     await withAuthToken("putPremiumTraveller", (authToken) => {
       const url = `${premiumTravellersPath(tripid)}/${uid}.json?auth=${authToken}`;
-      return isPremium ? axios.put(url, true) : axios.delete(url);
+      return isPremium ? putTrue(url) : axios.delete(url);
     });
     return true;
   } catch {
@@ -908,9 +910,9 @@ export async function fetchTrip(tripid: string): Promise<TripData> {
 }
 
 /**
- * Deletes a trip and its split history in one write: the rules let the history
- * go only together with its trip. A refusal falls back to deleting the trip
- * alone, so a database without that rule never keeps a User from leaving.
+ * Deletes a trip, its split history and its Expenses in one write: the rules
+ * let the history go only together with its trip. A refusal leaves out what the
+ * deployed rules may not know yet, so it never keeps a User from leaving.
  */
 export async function deleteTrip(tripid: string) {
   try {
@@ -921,13 +923,18 @@ export async function deleteTrip(tripid: string) {
       return null;
     }
 
-    try {
-      return await axios.patch(`${BACKEND_URL}/.json?auth=${authToken}`, {
-        [`trips/${tripid}`]: null,
-        [`splitHistory/${tripid}`]: null,
-      });
-    } catch (error) {
-      if (!isAuthRejection(error)) throw error;
+    for (const nodes of [
+      ["trips", "splitHistory", "expenses"],
+      ["trips", "splitHistory"],
+    ]) {
+      try {
+        return await axios.patch(
+          `${BACKEND_URL}/.json?auth=${authToken}`,
+          Object.fromEntries(nodes.map((node) => [`${node}/${tripid}`, null]))
+        );
+      } catch (error) {
+        if (!isAuthRejection(error)) throw error;
+      }
     }
     return await axios.delete(
       `${BACKEND_URL}/trips/${tripid}.json?auth=${authToken}`

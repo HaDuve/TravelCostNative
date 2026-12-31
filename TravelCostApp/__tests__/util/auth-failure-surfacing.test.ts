@@ -1,6 +1,6 @@
 /**
  * Auth failures on Expense reads are reported, never shown as an empty ledger:
- * fetchExpenses throws AuthFailureError, a multi-Traveller fetch stops at the
+ * a download throws AuthFailureError, a multi-Traveller fetch stops at the
  * first auth failure, retries do not repeat an auth failure, and the
  * RecentExpenses refresh tells the Traveller.
  */
@@ -43,7 +43,7 @@ import axios from "axios";
 import Toast from "react-native-toast-message";
 import { AuthFailureError } from "../../util/auth-failure";
 import { invalidateAuthSession } from "../../util/firebase-auth";
-import { fetchExpenses, getAllExpenses } from "../../util/http";
+import { fetchExpensesWithUIDs, getAllExpenses } from "../../util/http";
 import { withRetries } from "../../util/sync-with-retries";
 import { fetchAndSetExpenses } from "../../components/ExpensesOutput/RecentExpensesUtil";
 
@@ -68,11 +68,11 @@ function signedIn() {
   secureStore.refreshToken = "stored-refresh";
 }
 
-describe("fetchExpenses", () => {
+describe("fetchExpensesWithUIDs", () => {
   it("throws AuthFailureError without a token instead of returning an empty list", async () => {
-    await expect(fetchExpenses("trip-1", "uid-1", false)).rejects.toBeInstanceOf(
-      AuthFailureError
-    );
+    await expect(
+      fetchExpensesWithUIDs("trip-1", ["uid-1"], false)
+    ).rejects.toBeInstanceOf(AuthFailureError);
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
@@ -83,16 +83,11 @@ describe("fetchExpenses", () => {
       data: { access_token: "fresh", refresh_token: "r", expires_in: "3600" },
     });
 
-    await expect(fetchExpenses("trip-1", "uid-1", false)).rejects.toBeInstanceOf(
-      AuthFailureError
-    );
-    expect(mockedAxios.get).toHaveBeenCalledTimes(2);
-  });
-
-  it("still returns an empty list for a non-auth error", async () => {
-    signedIn();
-    mockedAxios.get.mockRejectedValue(new Error("Network Error"));
-    await expect(fetchExpenses("trip-1", "uid-1", false)).resolves.toEqual([]);
+    await expect(
+      fetchExpensesWithUIDs("trip-1", ["uid-1"], false)
+    ).rejects.toBeInstanceOf(AuthFailureError);
+    // Once with each token, in both places Expenses are stored in.
+    expect(mockedAxios.get).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -118,9 +113,10 @@ describe("fetching every Traveller's Expenses", () => {
     );
 
     const expenseGets = mockedAxios.get.mock.calls.filter(([url]) =>
-      String(url).includes("/expenses.json")
+      String(url).includes("/expenses")
     );
-    expect(expenseGets.every(([url]) => String(url).includes("/uid-a/"))).toBe(true);
+    expect(expenseGets.length).toBeGreaterThan(0);
+    expect(expenseGets.every(([url]) => /uid-a[/.]/.test(String(url)))).toBe(true);
   });
 });
 

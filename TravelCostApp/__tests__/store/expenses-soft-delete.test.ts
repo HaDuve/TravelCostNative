@@ -115,7 +115,8 @@ describe("deleted expense tombstones in expenses state", () => {
     expect(state).toHaveLength(1);
     expect(state[0].isDeleted).toBe(false);
     expect(state[0].editedTimestamp).toBe(deleteTime);
-    expect(state[0].serverTimestamp).toBe(deleteTime);
+    // Not timed by the database yet.
+    expect(state[0].serverTimestamp).toBeUndefined();
     expect(activeExpenses(state).map((expense) => expense.id)).toEqual(["e1"]);
 
     jest.restoreAllMocks();

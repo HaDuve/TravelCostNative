@@ -35,7 +35,6 @@ export type ExpenseFormSnapshot = {
   isSoloTraveller: boolean;
   userName: string;
   lastCountry: string;
-  lastCurrency: string;
 };
 
 export type ExpenseFieldValidity = {
@@ -122,7 +121,8 @@ export function buildFastExpenseData(
     categoryString: getCatLocalized(snapshot.pickedCat),
     calcAmount: +snapshot.amountValue,
     country: snapshot.lastCountry ? snapshot.lastCountry : "",
-    currency: snapshot.lastCurrency,
+    // The one the form shows next to the price. A new account has no lastCurrency.
+    currency: snapshot.currency,
     whoPaid: snapshot.userName,
     listEQUAL: snapshot.listEQUAL,
     alreadyDividedAmountByDays: snapshot.alreadyDividedAmountByDays,

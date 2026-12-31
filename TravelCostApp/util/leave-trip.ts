@@ -61,7 +61,8 @@ export type ResolveLeaverOpenBalancesDeps = {
   userNameFallback?: string;
   getAllExpenses: (
     tripid: string,
-    uid: string
+    uid: string,
+    useDelta?: boolean
   ) => Promise<ExpenseData[] | null | undefined>;
   fetchTrip: (tripid: string) => Promise<{
     tripCurrency?: string;
@@ -96,7 +97,8 @@ export async function resolveLeaverOpenBalances(
   }
 
   const [expenses, trip] = await Promise.all([
-    deps.getAllExpenses(tripid, uid),
+    // Full list: a delta leaves out what this device already downloaded.
+    deps.getAllExpenses(tripid, uid, false),
     deps.fetchTrip(tripid),
   ]);
   return openBalancesForTraveller(

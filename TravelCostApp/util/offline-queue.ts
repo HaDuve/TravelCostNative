@@ -1,6 +1,5 @@
 import { Expense } from "./expense";
 import {
-  storeExpense,
   storeExpenseWithId,
   updateExpense,
   deleteExpense,
@@ -131,20 +130,10 @@ const resolveTripidOrThrow = async (
 const attemptStoreExpenseOnline = async (
   item: OfflineQueueManageExpenseItem,
 ): Promise<string> => {
-  const expenseId = ensureAddItemId(item);
-  if (expenseId && item.expense.expenseData) {
-    await storeExpenseWithId(
-      item.expense.tripid,
-      item.expense.uid,
-      expenseId,
-      item.expense.expenseData,
-    );
-    await appendHistory(item);
-    return expenseId;
-  }
-  const id = await storeExpense(
+  const id = await storeExpenseWithId(
     item.expense.tripid,
     item.expense.uid,
+    ensureAddItemId(item),
     item.expense.expenseData,
   );
   await appendHistory(item);

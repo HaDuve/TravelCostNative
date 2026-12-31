@@ -77,8 +77,14 @@ describe("fetchExpensesWithUIDs", () => {
   it("a permanently failing Traveller does not hold back the others on delta polls", async () => {
     const { db } = setup();
     const http = require("../../util/http");
-    await http.fetchExpensesWithUIDs(TRIP, [ME, OTHER], false);
-    const { getLastFetchTimestamp } = require("../../util/last-fetch-timestamp");
+    const {
+      getLastFetchTimestamp,
+      startDeltasAfterFullDownload,
+    } = require("../../util/last-fetch-timestamp");
+    startDeltasAfterFullDownload(
+      TRIP,
+      await http.fetchExpensesWithUIDs(TRIP, [ME, OTHER], false)
+    );
     const before = getLastFetchTimestamp(TRIP, ME);
     const exp = db.root.trips[TRIP][ME].expenses;
     exp["-new"] = { ...Object.values(exp)[0], serverTimestamp: before + 1000, editedTimestamp: String(before + 1000) };

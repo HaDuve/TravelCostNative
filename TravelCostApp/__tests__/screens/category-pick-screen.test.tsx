@@ -415,6 +415,29 @@ describe("CategoryPickScreen", () => {
     );
   });
 
+  it("stands every tile in the same plain cell, so the tiles of a row are equally wide", async () => {
+    const { screen } = renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("category-pick-tile-food")).toBeTruthy();
+    });
+
+    const tiles = screen.getAllByTestId(/^category-pick-tile-/);
+    const cells = screen
+      .getAllByTestId("category-pick-cell")
+      .map((cell) => StyleSheet.flatten(cell.props.style));
+
+    expect(tiles.map((tile) => tile.props.testID)).toContain(
+      "category-pick-tile-newCat"
+    );
+    expect(cells).toHaveLength(tiles.length);
+    cells.forEach((cell) => {
+      expect(cell).toEqual(cells[0]);
+      expect(cell.flex).toBe(1);
+      expect(cell.borderWidth).toBeUndefined();
+    });
+  });
+
   it("does not show a full-screen spinner when picking a cached category", async () => {
     const { screen, navigation } = renderScreen();
 

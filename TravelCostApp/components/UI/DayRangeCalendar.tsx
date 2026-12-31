@@ -47,6 +47,8 @@ type DayRangeCalendarProps = {
 const DAY = scaled(40);
 const NAV = scaled(36);
 const MONTH_HEIGHT = scaled(48);
+/** The most weeks a month touches. Every month gets the room of that many. */
+const WEEKS = 6;
 
 /** 4 January 2026 is a Sunday: the week from it on has every weekday once. */
 const A_SUNDAY = DateTime.local(2026, 1, 4);
@@ -166,6 +168,9 @@ function DayRangeCalendar({
   today,
 }: DayRangeCalendarProps) {
   const [isChoosingMonth, setIsChoosingMonth] = useState(false);
+  // The months of the year take the room of the days, so nothing around the
+  // calendar moves when the title switches between the two.
+  const [daysHeight, setDaysHeight] = useState<number>();
 
   const weeks = useMemo(
     () => monthWeeks(shown.year, shown.month, firstWeekday),
@@ -238,7 +243,13 @@ function DayRangeCalendar({
       </View>
 
       {isChoosingMonth ? (
-        <View testID="calendar-months" style={styles.months}>
+        <View
+          testID="calendar-months"
+          style={[
+            styles.months,
+            daysHeight !== undefined && { height: daysHeight },
+          ]}
+        >
           {monthNames.map((name, month) => {
             const isShown = month === shown.month;
             return (
@@ -270,7 +281,10 @@ function DayRangeCalendar({
           })}
         </View>
       ) : (
-        <View>
+        <View
+          testID="calendar-days"
+          onLayout={(event) => setDaysHeight(event.nativeEvent.layout.height)}
+        >
           <View
             style={styles.week}
             accessibilityElementsHidden
@@ -300,6 +314,15 @@ function DayRangeCalendar({
                 />
               ))}
             </View>
+          ))}
+          {/* A short month keeps the room of a long one: the arrows and
+              Done stay where they are from month to month. */}
+          {Array.from({ length: WEEKS - weeks.length }, (_, row) => (
+            <View
+              key={`room-${row}`}
+              testID="calendar-week-room"
+              style={[styles.week, styles.weekRoom]}
+            />
           ))}
         </View>
       )}
@@ -340,6 +363,9 @@ const styles = StyleSheet.create({
   week: {
     flexDirection: "row",
     marginVertical: 2,
+  },
+  weekRoom: {
+    height: DAY,
   },
   weekday: {
     ...Type.caption,
@@ -414,6 +440,7 @@ const styles = StyleSheet.create({
   months: {
     flexDirection: "row",
     flexWrap: "wrap",
+    alignContent: "space-between",
     rowGap: 8,
     paddingVertical: 8,
   },

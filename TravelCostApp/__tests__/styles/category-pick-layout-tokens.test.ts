@@ -1,4 +1,5 @@
 import {
+  CATEGORY_TILE_BORDER,
   categoryGridFontSize,
   categoryPickLayoutTokens,
   categoryTileFontSize,
@@ -46,6 +47,33 @@ describe("categoryPickLayoutTokens", () => {
     expect(long).toBeGreaterThanOrEqual(11);
   });
 
+  it("gives a word with wide letters less than a word as long with narrow ones", () => {
+    const tokens = categoryPickLayoutTokens(layout, 1, 390);
+
+    // 13 letters each: two m here, i and t there
+    expect(categoryTileFontSize("Accommodation", tokens)).toBeLessThan(
+      categoryTileFontSize("Subscriptions", tokens)
+    );
+  });
+
+  it("counts the room for a label inside the border of the tile", () => {
+    const tokens = categoryPickLayoutTokens(layout, 1, 390);
+    const tileWidth = (390 - layout.space(2) * 2) / 3 - layout.space(1) * 2;
+
+    expect(tokens.tileLabelWidth).toBe(
+      tileWidth - CATEGORY_TILE_BORDER * 2 - tokens.tilePaddingHorizontal * 2
+    );
+  });
+
+  it("takes a glyph that fills its square as a whole one", () => {
+    const tokens = categoryPickLayoutTokens(layout, 1, 390);
+
+    // ten of them are wider than ten Latin letters
+    expect(categoryTileFontSize("\u65c5\u884c".repeat(5), tokens)).toBeLessThan(
+      categoryTileFontSize("abcdefghno", tokens)
+    );
+  });
+
   describe("the one label size of a grid", () => {
     const tokens = categoryPickLayoutTokens(layout, 1, 390);
 
@@ -56,9 +84,13 @@ describe("categoryPickLayoutTokens", () => {
     });
 
     it("is the size of the label that needs the most room", () => {
+      const needed = categoryTileFontSize("Subscriptions", tokens);
+      expect(needed).toBeLessThan(tokens.labelFontSize);
+      expect(needed).toBeGreaterThan(13);
+
       expect(
-        categoryGridFontSize(["Food", "Accommodation", "Transport"], tokens)
-      ).toBe(categoryTileFontSize("Accommodation", tokens));
+        categoryGridFontSize(["Food", "Subscriptions", "Transport"], tokens)
+      ).toBe(needed);
     });
 
     it("does not follow one very long name below a readable size", () => {

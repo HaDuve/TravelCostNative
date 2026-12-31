@@ -77,6 +77,7 @@ import {
   shouldShowCategoryPickSpinner,
 } from "../util/category-pick";
 import {
+  CATEGORY_TILE_BORDER,
   categoryGridFontSize,
   categoryPickLayoutTokens,
   categoryTileFontSize,
@@ -117,6 +118,7 @@ function CategoryTileContent({
 }) {
   const wobble = useSharedValue(0);
   const isNewTile = item.cat === NEW_CATEGORY_CAT;
+  const isOneWord = !/\s/.test(label.trim());
 
   useEffect(() => {
     if (!isReordering || reduceMotion || isNewTile) {
@@ -178,11 +180,15 @@ function CategoryTileContent({
           styles.itemText,
           isNewTile && styles.itemTextNew,
           {
-            fontSize: categoryTileFontSize(label, tokens),
+            // One word on one line is fitted by the system, to the point.
+            // Several words get the size at which none of them breaks.
+            fontSize: isOneWord
+              ? tokens.labelFontSize
+              : categoryTileFontSize(label, tokens),
             marginTop: tokens.tileLabelMarginTop,
           },
         ]}
-        numberOfLines={/\s/.test(label.trim()) ? 2 : 1}
+        numberOfLines={isOneWord ? 1 : 2}
         adjustsFontSizeToFit
       >
         {label}
@@ -538,8 +544,11 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
 
   function renderCatItem(itemData: { item: Category }) {
     const item = itemData.item;
+    // Every cell of a row is the same plain box, so the tiles in it are the
+    // same width whatever border they draw.
+    const cell = [styles.cell, { margin: tokens.tileMargin }];
     if (isFillerTile(item)) {
-      return <View style={{ flex: 1, margin: tokens.tileMargin }} />;
+      return <View style={cell} />;
     }
 
     const label = tileLabel(item);
@@ -552,37 +561,38 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
         : undefined;
 
     return (
-      <Pressable
-        {...tileAccessibilityProps(item, tag ? `${label}, ${tag}` : label)}
-        accessibilityState={{ selected }}
-        testID={`category-pick-tile-${item.cat ?? "unknown"}`}
-        style={({ pressed }) => [
-          styles.tile,
-          {
-            flex: 1,
-            margin: tokens.tileMargin,
-            minHeight: Math.max(tokens.tileMinHeight, MIN_TOUCH_TARGET),
-            borderRadius: tokens.tileBorderRadius,
-          },
-          item.cat === NEW_CATEGORY_CAT && styles.newTile,
-          selected && styles.selectedTile,
-          pressed && Pressed.scale,
-        ]}
-        onPress={() => void catPressHandler(item)}
-        onLongPress={() => void tryEnterReorder(item)}
-        delayLongPress={350}
-      >
-        <CategoryTileContent
-          item={item}
-          label={label}
-          color={tileColor(item)}
-          isSelected={selected}
-          isReordering={false}
-          reduceMotion={reduceMotion}
-          tag={tag}
-          tokens={tileTokens}
-        />
-      </Pressable>
+      <View style={cell} testID="category-pick-cell">
+        <Pressable
+          {...tileAccessibilityProps(item, tag ? `${label}, ${tag}` : label)}
+          accessibilityState={{ selected }}
+          testID={`category-pick-tile-${item.cat ?? "unknown"}`}
+          style={({ pressed }) => [
+            styles.tile,
+            {
+              flexGrow: 1,
+              minHeight: Math.max(tokens.tileMinHeight, MIN_TOUCH_TARGET),
+              borderRadius: tokens.tileBorderRadius,
+            },
+            item.cat === NEW_CATEGORY_CAT && styles.newTile,
+            selected && styles.selectedTile,
+            pressed && Pressed.scale,
+          ]}
+          onPress={() => void catPressHandler(item)}
+          onLongPress={() => void tryEnterReorder(item)}
+          delayLongPress={350}
+        >
+          <CategoryTileContent
+            item={item}
+            label={label}
+            color={tileColor(item)}
+            isSelected={selected}
+            isReordering={false}
+            reduceMotion={reduceMotion}
+            tag={tag}
+            tokens={tileTokens}
+          />
+        </Pressable>
+      </View>
     );
   }
 
@@ -837,9 +847,12 @@ const styles = StyleSheet.create({
     top: 6,
     right: 6,
   },
+  cell: {
+    flex: 1,
+  },
   tile: {
     backgroundColor: Colors.surface,
-    borderWidth: 2,
+    borderWidth: CATEGORY_TILE_BORDER,
     borderColor: "transparent",
     ...Elevation.card,
   },

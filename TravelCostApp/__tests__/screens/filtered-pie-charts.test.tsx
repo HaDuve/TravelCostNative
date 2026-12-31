@@ -165,6 +165,13 @@ describe("FilteredPieCharts views", () => {
     ).toBe("€849.51");
   });
 
+  it("leaves the tabs under the header clear: nothing fades over them", () => {
+    const { screen } = renderScreen();
+
+    expect(screen.queryByTestId("modal-screen-header-fade")).toBeNull();
+    expect(screen.getByTestId("filtered-pie-charts-tabs")).toBeTruthy();
+  });
+
   it.each([
     ["opened from a tab, it closes with the X", ["home", "charts"], "icon-close"],
     [

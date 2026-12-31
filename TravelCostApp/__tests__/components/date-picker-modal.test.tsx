@@ -256,6 +256,39 @@ describe("DatePickerModal", () => {
     expect(screen.getByText("December 2026")).toBeTruthy();
   });
 
+  it("keeps the room of six weeks in every month, so the arrows stay where they are", () => {
+    renderPicker();
+    const weeksOfRoom = () =>
+      screen.queryAllByTestId("calendar-week-room").length;
+
+    // December 2026 touches five weeks from Monday on
+    expect(weeksOfRoom()).toBe(1);
+
+    // February 2027 starts on a Monday and fills four weeks
+    fireEvent.press(screen.getByTestId("calendar-next"));
+    fireEvent.press(screen.getByTestId("calendar-next"));
+    expect(screen.getByText("February 2027")).toBeTruthy();
+    expect(weeksOfRoom()).toBe(2);
+
+    // May 2027 starts on a Saturday and touches six
+    fireEvent.press(screen.getByTestId("calendar-next"));
+    fireEvent.press(screen.getByTestId("calendar-next"));
+    fireEvent.press(screen.getByTestId("calendar-next"));
+    expect(screen.getByText("May 2027")).toBeTruthy();
+    expect(weeksOfRoom()).toBe(0);
+  });
+
+  it("shows the months of the year in the room the days took", () => {
+    renderPicker();
+
+    fireEvent(screen.getByTestId("calendar-days"), "layout", {
+      nativeEvent: { layout: { height: 292 } },
+    });
+    fireEvent.press(screen.getByTestId("calendar-title"));
+
+    expect(screen.getByTestId("calendar-months")).toHaveStyle({ height: 292 });
+  });
+
   it("jumps to a month far away through the title", () => {
     const { onConfirmRange } = renderPicker();
 

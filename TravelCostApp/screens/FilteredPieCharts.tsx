@@ -119,6 +119,9 @@ const FilteredPieCharts = ({ navigation, route }) => {
           leading={sheetLeading(navigation, route?.key, "close")}
           leadingTestID="filtered-pie-charts-close"
           onLeadingPress={() => navigation.goBack()}
+          // The tabs follow at once and stay in place: nothing scrolls away
+          // under the header, and a fade would lie over the tabs.
+          fadeColor={null}
         />
         <View style={{ paddingBottom: layout.space(2) }}>
           <PillTabs<number>

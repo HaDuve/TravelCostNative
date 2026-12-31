@@ -8,7 +8,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, type ParamListBase } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import PropTypes from "prop-types";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -26,7 +27,8 @@ const NOTHING_INVALID = { name: false, email: false, password: false };
 
 /** A sign-in or sign-up screen: the form and the way to the other one. */
 function AuthContent({ isLogin, onAuthenticate, isConnected }) {
-  const navigation = useNavigation();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const layout = useLayoutProfile();
   const insets = useSafeAreaInsets();
 
@@ -38,9 +40,9 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
       toMode: isLogin ? "signup" : "login",
     });
     if (isLogin) {
-      (navigation as any).replace("Signup");
+      navigation.replace("Signup");
     } else {
-      (navigation as any).replace("Login");
+      navigation.replace("Login");
     }
   }
 

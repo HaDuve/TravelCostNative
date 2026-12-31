@@ -1,8 +1,9 @@
-import { readFileSync, readdirSync, statSync } from "fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { join, relative } from "path";
 
 const appRoot = join(__dirname, "../..");
 
+/** The buttons that ActionRow replaced. They are deleted and must not come back. */
 const LEGACY_IMPORT_PATTERNS: Array<{ name: string; pattern: RegExp }> = [
   {
     name: "GradientButton",
@@ -18,13 +19,6 @@ const LEGACY_IMPORT_PATTERNS: Array<{ name: string; pattern: RegExp }> = [
   },
 ];
 
-const ALLOWED_LEGACY_IMPORT_SUFFIXES = [
-  "__tests__/",
-  "components/UI/GradientButton.tsx",
-  "components/UI/FlatButton.tsx",
-  "components/UI/Button.tsx",
-];
-
 function walkSourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -38,24 +32,15 @@ function walkSourceFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
-function isAllowedLegacyImport(relPath: string): boolean {
-  return ALLOWED_LEGACY_IMPORT_SUFFIXES.some((allowed) =>
-    relPath.includes(allowed)
-  );
-}
-
-describe("legacy button deprecation", () => {
-  it("keeps deprecated button components out of production imports", () => {
+describe("legacy buttons", () => {
+  it("are imported nowhere in the app", () => {
     const offenders: string[] = [];
 
     for (const file of walkSourceFiles(appRoot)) {
-      const rel = relative(appRoot, file);
-      if (isAllowedLegacyImport(rel)) continue;
-
       const src = readFileSync(file, "utf8");
       for (const { name, pattern } of LEGACY_IMPORT_PATTERNS) {
         if (pattern.test(src)) {
-          offenders.push(`${rel} (${name})`);
+          offenders.push(`${relative(appRoot, file)} (${name})`);
           break;
         }
       }
@@ -68,8 +53,7 @@ describe("legacy button deprecation", () => {
     "components/UI/GradientButton.tsx",
     "components/UI/FlatButton.tsx",
     "components/UI/Button.tsx",
-  ])("marks %s @deprecated with ActionRow migration note", (relPath) => {
-    const src = readFileSync(join(appRoot, relPath), "utf8");
-    expect(src).toMatch(/@deprecated[\s\S]*ActionRow/);
+  ])("%s is gone: ActionRow is the app's button", (relPath) => {
+    expect(existsSync(join(appRoot, relPath))).toBe(false);
   });
 });

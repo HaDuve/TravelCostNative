@@ -87,7 +87,7 @@ import ActionRow from "../UI/ActionRow";
 import DatePickerModal from "../UI/DatePickerModal";
 import {
   FORM_ROW_INSET,
-  FORM_ROW_VALUE_START,
+  FORM_ROW_SHORT_VALUE_START,
   FormCard,
   FormRow,
   FormStackedRow,
@@ -510,7 +510,7 @@ const TripForm = ({ navigation, route }) => {
     const invalid = invalidFields.includes(field);
     return (
       <View key={field}>
-        <FormRow label={label} invalid={invalid}>
+        <FormRow label={label} invalid={invalid} shortValue>
           <Input
             inputStyle={styles.rowInput}
             placeholder="0"
@@ -633,6 +633,8 @@ const TripForm = ({ navigation, route }) => {
               <FormRow
                 label={i18n.t("infoHomeCurrencyTitle")}
                 invalid={invalidFields.includes("tripCurrency")}
+                // The value is a currency code, and "Devise du domicile" is long.
+                shortValue
                 labelAction={
                   <InfoButton
                     testID="trip-form-currency-info"
@@ -643,6 +645,7 @@ const TripForm = ({ navigation, route }) => {
               >
                 <CurrencyPicker
                   variant="row"
+                  shortValue
                   placeholder={values.tripCurrency}
                   countryValue={pickedCurrency?.split(" ")[0] || ""}
                   setCountryValue={setPickedCurrency}
@@ -781,7 +784,7 @@ const styles = StyleSheet.create({
   rowInput: {
     ...Type.numeric,
     minHeight: CONTROL_HEIGHT,
-    paddingLeft: FORM_ROW_VALUE_START,
+    paddingLeft: FORM_ROW_SHORT_VALUE_START,
     paddingRight: FORM_ROW_INSET,
     borderWidth: 0,
     borderRadius: 0,

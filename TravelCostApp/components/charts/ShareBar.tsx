@@ -56,15 +56,11 @@ function ShareBar({
         style,
       ]}
     >
-      {drawn.map((segment) => (
+      {drawn.map(({ key, value: share, color }) => (
         <View
-          key={segment.key}
+          key={key}
           testID={testID ? `${testID}-segment` : undefined}
-          style={{
-            flexGrow: segment.value,
-            flexBasis: 0,
-            backgroundColor: segment.color,
-          }}
+          style={{ flexGrow: share, flexBasis: 0, backgroundColor: color }}
         />
       ))}
       {rest > 0 && (

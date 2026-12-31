@@ -1,5 +1,11 @@
 import React from "react";
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { Colors, scaled } from "../../constants/theme";
 
@@ -53,7 +59,9 @@ function Avatar({
         style={[
           styles.initial,
           {
-            fontSize: Math.round(diameter * (label && label.length > 1 ? 0.4 : 0.46)),
+            fontSize: Math.round(
+              diameter * (label && label.length > 1 ? 0.4 : 0.46),
+            ),
             color: filled ? Colors.onBrand : Colors.brand,
           },
         ]}

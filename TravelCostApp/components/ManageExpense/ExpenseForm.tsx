@@ -1470,7 +1470,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
           onChangeValue={updateCurrency}
           placeholder={currencyPlaceholder}
           inputCurrencyCode={inputs.currency.value}
-        ></CurrencyPicker>
+        />
       </FormRow>
       <View testID="expense-form-field-date">
         <FormRow label={i18n.t("dateLabel")}>
@@ -1860,7 +1860,6 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
           >
             <ActionRow
               testID="expense-form-get-local-price"
-              tier="gradient"
               label={i18n.t("getLocalPriceTitle")}
               hint={getLocalPriceRowHint}
               imageIconSource={require("../../assets/chatgpt-logo.jpeg")}
@@ -1900,6 +1899,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
         }
       />
       <ScrollView
+        testID="expense-form-scroll"
         style={styles.scroll}
         contentContainerStyle={{
           padding: blockGap,

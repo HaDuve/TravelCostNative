@@ -23,7 +23,11 @@ import {
  * Nomad, country or currency. Also the last view of FilteredPieCharts,
  * which hands the Expenses over and keeps header and footer to itself.
  */
-const FilteredExpenses = ({ route, expensesAsArg, dayStringAsArg }) => {
+const FilteredExpenses = ({
+  route = undefined,
+  expensesAsArg = undefined,
+  dayStringAsArg = undefined,
+}) => {
   const routeParams = route?.params;
   const { expenses, dayString, showSumForTravellerName } = expensesAsArg
     ? {

@@ -1,6 +1,11 @@
 import * as React from "react";
-import { Dimensions, ScrollView, StyleSheet } from "react-native";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { Dimensions, FlatList, StyleSheet } from "react-native";
+import {
+  act,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 
 const mockNavigate = jest.fn();
 
@@ -18,283 +23,423 @@ jest.mock("../../util/vexo-tracking", () => ({
 }));
 
 jest.mock("expo-haptics", () => ({
-  impactAsync: jest.fn(async () => {}),
+  impactAsync: jest.fn(async () => undefined),
   ImpactFeedbackStyle: { Light: "Light" },
 }));
 
 jest.mock("../../store/async-storage", () => ({
   asyncStoreGetItem: jest.fn(async () => null),
   asyncStoreGetObject: jest.fn(async () => null),
-  asyncStoreSetItem: jest.fn(async () => {}),
-  asyncStoreSetObject: jest.fn(async () => {}),
+  asyncStoreSetItem: jest.fn(async () => undefined),
+  asyncStoreSetObject: jest.fn(async () => undefined),
 }));
 
 jest.mock("react-native-toast-message/lib/src/Toast", () => ({
   Toast: { show: jest.fn(), hide: jest.fn() },
 }));
 
-jest.mock("../../components/UI/Autocomplete", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockAutocomplete(props: { containerStyle?: object }) {
-    return <View testID="mock-autocomplete" style={props.containerStyle} />;
-  };
-});
-
-jest.mock("../../components/UI/DatePickerContainer", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockDatePickerContainer(props: { containerStyle?: object }) {
-    return <View testID="mock-date-picker" style={props.containerStyle} />;
-  };
-});
-jest.mock("../../components/UI/DatePickerModal", () => () => null);
+// The calendar is a library of its own: the test only answers for it.
+const mockDatePickerModal = jest.fn();
+jest.mock("../../components/UI/DatePickerModal", () => ({
+  __esModule: true,
+  default: (props: unknown) => {
+    mockDatePickerModal(props);
+    return null;
+  },
+}));
 
 import FinderScreen from "../../screens/FinderScreen";
-import { ActionRowTokens } from "../../styles/action-row-tokens";
-import {
-  FINDER_FILTER_CLEAR_SLOT_WIDTH,
-  FINDER_FILTER_CONTENT_WIDTH,
-  finderFilterRowStyles,
-} from "../../styles/finder-filter-row-styles";
+import { i18n } from "../../i18n/i18n";
 import { ExpensesContext } from "../../store/expenses-context";
 import LayoutContextProvider from "../../store/layout-context";
 import type { ExpenseData } from "../../util/expense";
+import { toShortFormat } from "../../util/date";
+import { formatExpenseWithCurrency } from "../../util/string";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
-function flattenStyle(screen: { getByTestId: (id: string) => any }, testID: string) {
-  return StyleSheet.flatten(screen.getByTestId(testID).props.style) as Record<
-    string,
-    unknown
-  >;
+const asyncStorage = jest.requireMock("../../store/async-storage") as {
+  asyncStoreGetItem: jest.Mock;
+  asyncStoreGetObject: jest.Mock;
+  asyncStoreSetItem: jest.Mock;
+};
+
+function expenseOn(
+  id: string,
+  description: string,
+  date: Date,
+  overrides: Partial<ExpenseData> = {}
+) {
+  return makeExpense({
+    id,
+    description,
+    date,
+    startDate: date,
+    endDate: date,
+    ...overrides,
+  });
+}
+
+const taxi = expenseOn("e1", "Taxi", new Date(2026, 4, 11, 9, 30), {
+  calcAmount: 12,
+  category: "transport",
+  categoryString: "Transport",
+});
+const train = expenseOn("e2", "Night train", new Date(2026, 4, 12, 21, 0), {
+  calcAmount: 40,
+  category: "transport",
+  categoryString: "Transport",
+  currency: "JPY",
+});
+const ramen = expenseOn("e3", "Ramen", new Date(2026, 4, 14, 12, 0), {
+  calcAmount: 9,
+  splitList: [{ userName: "Carla", amount: 9 }],
+});
+const EXPENSES = [taxi, train, ramen];
+
+type RenderOptions = {
+  expenses?: ExpenseData[];
+  size?: [number, number];
+};
+
+async function renderFinder({ expenses = EXPENSES, size }: RenderOptions = {}) {
+  if (size) {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: size[0], height: size[1], scale: 2, fontScale: 1 });
+  }
+  const screen = renderWithAppProviders(
+    <LayoutContextProvider>
+      <FinderScreen />
+    </LayoutContextProvider>,
+    { wrapNavigation: false, expenses: { expenses } }
+  );
+  // what was searched for last time is read first
+  await waitFor(() =>
+    expect(asyncStorage.asyncStoreGetItem).toHaveBeenCalledWith(
+      "FINDER_searchQuery"
+    )
+  );
+  await act(async () => undefined);
+  return screen;
+}
+
+type Screen = Awaited<ReturnType<typeof renderFinder>>;
+
+/** Descriptions of the listed Expenses, from the top. */
+const found = (screen: Screen) =>
+  within(screen.getByTestId("finder-results-list"))
+    .queryAllByText(/^(Taxi|Night train|Ramen)$/)
+    .map((row) => row.props.children);
+
+const summary = (screen: Screen) =>
+  screen.getByTestId("finder-results-sum").props.children as string;
+
+const sumOf = (...expenses: ExpenseData[]) =>
+  formatExpenseWithCurrency(
+    expenses.reduce((sum, expense) => sum + expense.calcAmount, 0),
+    "EUR"
+  );
+
+const search = (screen: Screen, text: string) =>
+  fireEvent.changeText(screen.getByTestId("autocomplete-field"), text);
+
+const datePicker = () =>
+  mockDatePickerModal.mock.calls[mockDatePickerModal.mock.calls.length - 1][0];
+
+function pickDays(start: Date, end: Date) {
+  act(() => datePicker().onConfirmRange({ startDate: start, endDate: end }));
 }
 
 describe("Finder screen", () => {
-  it("shows the Finder title and empty-results state", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-      expect(screen.getByText("No Results")).toBeTruthy();
-    });
-
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+  beforeEach(() => {
+    asyncStorage.asyncStoreGetItem.mockImplementation(async () => null);
+    asyncStorage.asyncStoreGetObject.mockImplementation(async () => null);
   });
 
-  it("shows no query line while no filter is active", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-    });
+  it("opens with every Expense of the Trip, newest first, under its tab title", async () => {
+    const screen = await renderFinder();
+    const header = screen.getByTestId("finder-header");
 
-    expect(screen.queryByTestId("finder-query")).toBeNull();
+    expect(within(header).getByText(i18n.t("finderTab"))).toBeTruthy();
+    expect(within(header).getByText("Japan 2026")).toBeTruthy();
+    expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+    expect(summary(screen)).toBe(
+      `${i18n.t("finderResultCount", { count: 3 })} · ${sumOf(...EXPENSES)}`
+    );
+    expect(screen.queryByTestId("finder-no-results")).toBeNull();
+    expect(screen.queryByTestId("finder-nothing-yet")).toBeNull();
+  });
+
+  it("groups what it finds under date dividers", async () => {
+    const screen = await renderFinder({ expenses: [taxi, train] });
+
+    expect(
+      screen
+        .getAllByText(/^(Taxi|Night train|\w+day \d\d\.05)$/)
+        .map((row) => row.props.children)
+    ).toEqual(["Tuesday 12.05", "Night train", "Monday 11.05", "Taxi"]);
+  });
+
+  it("says that there is nothing to find yet in a Trip without Expenses", async () => {
+    const screen = await renderFinder({ expenses: [] });
+    const empty = screen.getByTestId("finder-nothing-yet");
+
+    expect(
+      within(empty).getByText(i18n.t("finderNothingYetTitle"))
+    ).toBeTruthy();
+    expect(within(empty).getByText(i18n.t("finderNothingYetText"))).toBeTruthy();
+    // nothing is filtered, so there is nothing to count, chart or clear
     expect(screen.queryByTestId("finder-results-sum")).toBeNull();
+    expect(screen.queryByTestId("finder-show-results")).toBeNull();
+    expect(screen.queryByTestId("finder-clear-filters")).toBeNull();
+    expect(screen.queryByText(i18n.t("noResults"))).toBeNull();
   });
 
-  it("delivers taps to controls while the keyboard is open", () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
+  describe("search", () => {
+    it("narrows the list down while typing and counts what is left", async () => {
+      const screen = await renderFinder();
 
-    const scrollView = screen.UNSAFE_getByType(ScrollView);
-    expect(scrollView.props.keyboardShouldPersistTaps).toBe("handled");
-  });
+      search(screen, "tax");
 
-  it("reserves a clear column on both Finder filter rows when filters are inactive", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-    });
-
-    expect(screen.getByTestId("finder-search-filter-clear-slot")).toBeTruthy();
-    expect(screen.getByTestId("finder-date-filter-clear-slot")).toBeTruthy();
-  });
-
-  it("gives search and date filter content the same fixed width", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-    });
-
-    const searchContent = flattenStyle(screen, "finder-search-filter-content");
-    const dateContent = flattenStyle(screen, "finder-date-filter-content");
-
-    expect(searchContent.width).toBe(FINDER_FILTER_CONTENT_WIDTH);
-    expect(dateContent.width).toBe(FINDER_FILTER_CONTENT_WIDTH);
-    expect(searchContent.width).toBe(
-      finderFilterRowStyles.filterContentColumn.width
-    );
-  });
-
-  it("vertically centers filter row checkbox and clear with content", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-    });
-
-    expect(flattenStyle(screen, "finder-search-filter").alignItems).toBe(
-      "center"
-    );
-    expect(flattenStyle(screen, "finder-date-filter").alignItems).toBe(
-      "center"
-    );
-    expect(
-      flattenStyle(screen, "finder-search-filter-checkbox").marginTop
-    ).toBeUndefined();
-    expect(
-      flattenStyle(screen, "finder-date-filter-checkbox").marginTop
-    ).toBeUndefined();
-  });
-
-  it("keeps the search clear column width when the filter becomes active", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-    });
-
-    const widthBefore = flattenStyle(
-      screen,
-      "finder-search-filter-clear-slot"
-    ).width;
-
-    fireEvent.press(screen.getAllByRole("checkbox")[0]);
-
-    const widthAfter = flattenStyle(
-      screen,
-      "finder-search-filter-clear-slot"
-    ).width;
-    expect(widthAfter).toBe(widthBefore);
-    expect(widthAfter).toBe(FINDER_FILTER_CLEAR_SLOT_WIDTH);
-  });
-
-  it("uses a full-width ActionRow with standard border radius for results", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId("finder-show-results")).toBeTruthy();
-    });
-
-    const rowStyle = flattenStyle(screen, "finder-show-results");
-    expect(rowStyle.borderRadius).toBe(ActionRowTokens.borderRadius);
-    expect(rowStyle.alignSelf).toBe("stretch");
-  });
-
-  it("keeps the date clear column width when the filter becomes active", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-    });
-
-    const widthBefore = flattenStyle(
-      screen,
-      "finder-date-filter-clear-slot"
-    ).width;
-
-    fireEvent.press(screen.getAllByRole("checkbox")[1]);
-
-    const widthAfter = flattenStyle(screen, "finder-date-filter-clear-slot")
-      .width;
-    expect(widthAfter).toBe(widthBefore);
-    expect(widthAfter).toBe(FINDER_FILTER_CLEAR_SLOT_WIDTH);
-  });
-
-  it("uses the same clear column width on search and date filter rows", async () => {
-    const screen = renderWithAppProviders(<FinderScreen />, {
-      wrapNavigation: false,
-      expenses: { expenses: [] },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Finder")).toBeTruthy();
-    });
-
-    const searchClear = flattenStyle(
-      screen,
-      "finder-search-filter-clear-slot"
-    );
-    const dateClear = flattenStyle(screen, "finder-date-filter-clear-slot");
-
-    expect(searchClear.width).toBe(dateClear.width);
-    expect(searchClear.width).toBe(FINDER_FILTER_CLEAR_SLOT_WIDTH);
-    expect(searchClear.width).toBe(finderFilterRowStyles.clearColumn.width);
-  });
-
-  describe("on desktop windows", () => {
-    afterEach(() => {
-      jest.restoreAllMocks();
-      mockNavigate.mockClear();
-    });
-
-    it("lists the results next to the filters instead of behind a button", async () => {
-      jest
-        .spyOn(Dimensions, "get")
-        .mockReturnValue({ width: 1512, height: 945, scale: 2, fontScale: 1 });
-      const screen = renderWithAppProviders(
-        <LayoutContextProvider>
-          <FinderScreen />
-        </LayoutContextProvider>,
-        {
-          wrapNavigation: false,
-          expenses: {
-            expenses: [makeExpense({ id: "e1", description: "Night train" })],
-          },
-        }
+      expect(found(screen)).toEqual(["Taxi"]);
+      expect(summary(screen)).toBe(
+        `${i18n.t("finderResultOne")} · ${sumOf(taxi)}`
       );
+    });
 
-      await waitFor(() => {
-        expect(screen.getByTestId("finder-results-list")).toBeTruthy();
-      });
+    it.each([
+      ["a category", "transport", ["Night train", "Taxi"]],
+      ["a currency", "jpy", ["Night train"]],
+      ["a Traveller of the Split", "carla", ["Ramen"]],
+      ["every word of several", "night transport", ["Night train"]],
+      ["any letter case", "RAMEN", ["Ramen"]],
+    ])("finds Expenses by %s", async (_what, query, expected) => {
+      const screen = await renderFinder();
+
+      search(screen, query);
+
+      expect(found(screen)).toEqual(expected);
+    });
+
+    it("offers a few things to search for before anything is typed", async () => {
+      const screen = await renderFinder();
+
+      fireEvent(screen.getByTestId("autocomplete-field"), "focus");
+
+      const chips = within(screen.getByTestId("autocomplete-suggestions"));
+      // the Travellers of the Trip come first
+      expect(chips.getByText("Alice")).toBeTruthy();
+      expect(chips.getByText("Bob")).toBeTruthy();
+
+      fireEvent.press(chips.getByText("Bob"));
+
+      expect(screen.getByTestId("autocomplete-field").props.value).toBe("Bob");
+      expect(found(screen)).toEqual(["Night train", "Taxi"]);
+    });
+
+    it("says so once when nothing matches, and gets back with one tap", async () => {
+      const screen = await renderFinder();
+
+      search(screen, "zeppelin");
+
+      const empty = screen.getByTestId("finder-no-results");
+      expect(within(empty).getByText(i18n.t("noResults"))).toBeTruthy();
+      expect(within(empty).getByText(i18n.t("finderNoResultsHint"))).toBeTruthy();
+      expect(screen.getAllByText(i18n.t("noResults"))).toHaveLength(1);
+      expect(screen.queryByTestId("finder-results-sum")).toBeNull();
       expect(screen.queryByTestId("finder-show-results")).toBeNull();
-      // With flex set, iOS gives the card no height and cuts off its title.
-      const filters = screen.UNSAFE_getAllByType(ScrollView)[0];
+
+      fireEvent.press(screen.getByTestId("finder-clear-filters"));
+
+      expect(screen.getByTestId("autocomplete-field").props.value).toBe("");
+      expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+      expect(screen.queryByTestId("finder-no-results")).toBeNull();
+    });
+
+    it("empties the field with its X and shows everything again", async () => {
+      const screen = await renderFinder();
+      expect(screen.queryByTestId("autocomplete-clear")).toBeNull();
+
+      search(screen, "ramen");
+      fireEvent.press(screen.getByTestId("autocomplete-clear"));
+
+      expect(screen.getByTestId("autocomplete-field").props.value).toBe("");
+      expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+    });
+
+    it("picks up the search of last time", async () => {
+      asyncStorage.asyncStoreGetItem.mockImplementation(async (key: string) =>
+        key === "FINDER_searchQuery" ? "taxi" : null
+      );
+      const screen = await renderFinder();
+
+      await waitFor(() => expect(found(screen)).toEqual(["Taxi"]));
+      expect(screen.getByTestId("autocomplete-field").props.value).toBe("taxi");
+    });
+
+    it("remembers what is searched for", async () => {
+      const screen = await renderFinder();
+
+      search(screen, "ramen");
+
+      await waitFor(() =>
+        expect(asyncStorage.asyncStoreSetItem).toHaveBeenCalledWith(
+          "FINDER_searchQuery",
+          "ramen"
+        )
+      );
+    });
+  });
+
+  describe("date", () => {
+    const dateRow = (screen: Screen) => screen.getByTestId("finder-date-filter");
+
+    it("is open to any date until days are picked", async () => {
+      const screen = await renderFinder();
+
+      expect(within(dateRow(screen)).getByText(i18n.t("finderAnyDate"))).toBeTruthy();
+      expect(dateRow(screen).props.accessibilityLabel).toBe(
+        `${i18n.t("dateLabel")}, ${i18n.t("finderAnyDate")}`
+      );
+      expect(screen.queryByTestId("finder-date-clear")).toBeNull();
+      expect(datePicker().showDatePickerRange).toBe(false);
+    });
+
+    it("opens the calendar, and closes it again without a change on cancel", async () => {
+      const screen = await renderFinder();
+
+      fireEvent.press(dateRow(screen));
+      expect(datePicker().showDatePickerRange).toBe(true);
+
+      act(() => datePicker().onCancelRange());
+
+      expect(datePicker().showDatePickerRange).toBe(false);
+      expect(within(dateRow(screen)).getByText(i18n.t("finderAnyDate"))).toBeTruthy();
+      expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+    });
+
+    it("keeps the Expenses of the picked days, the last day included", async () => {
+      const screen = await renderFinder();
+      const from = new Date(2026, 4, 11);
+      const to = new Date(2026, 4, 12);
+
+      fireEvent.press(dateRow(screen));
+      pickDays(from, to);
+
+      expect(datePicker().showDatePickerRange).toBe(false);
+      // the train left at 21:00 on the last day of the span
+      expect(found(screen)).toEqual(["Night train", "Taxi"]);
       expect(
-        StyleSheet.flatten(filters.props.contentContainerStyle).flex
-      ).toBeUndefined();
+        within(dateRow(screen)).getByText(
+          `${toShortFormat(from)} – ${toShortFormat(to)}`
+        )
+      ).toBeTruthy();
+      expect(summary(screen)).toBe(
+        `${i18n.t("finderResultCount", { count: 2 })} · ${sumOf(taxi, train)}`
+      );
+    });
+
+    it("names one day as one day", async () => {
+      const screen = await renderFinder();
+      const day = new Date(2026, 4, 14);
+
+      pickDays(day, day);
+
+      expect(found(screen)).toEqual(["Ramen"]);
+      expect(within(dateRow(screen)).getByText(toShortFormat(day))).toBeTruthy();
+    });
+
+    it("takes the days away again with the X of the row", async () => {
+      const screen = await renderFinder();
+      pickDays(new Date(2026, 4, 14), new Date(2026, 4, 14));
+
+      fireEvent.press(screen.getByTestId("finder-date-clear"));
+
+      expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+      expect(within(dateRow(screen)).getByText(i18n.t("finderAnyDate"))).toBeTruthy();
+      expect(screen.queryByTestId("finder-date-clear")).toBeNull();
+    });
+
+    it("works together with the search, and both are cleared at once", async () => {
+      const screen = await renderFinder();
+
+      pickDays(new Date(2026, 4, 11), new Date(2026, 4, 12));
+      search(screen, "ramen");
+
+      expect(found(screen)).toEqual([]);
+
+      fireEvent.press(screen.getByTestId("finder-clear-filters"));
+
+      expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+      expect(within(dateRow(screen)).getByText(i18n.t("finderAnyDate"))).toBeTruthy();
+    });
+  });
+
+  describe("results", () => {
+    it("opens an Expense from its row", async () => {
+      const screen = await renderFinder();
 
       fireEvent.press(screen.getByText("Night train"));
+
       expect(mockNavigate).toHaveBeenCalledWith("ManageExpense", {
-        expenseId: "e1",
+        expenseId: "e2",
       });
     });
 
-    it("shows an edited expense right away", async () => {
-      jest
-        .spyOn(Dimensions, "get")
-        .mockReturnValue({ width: 1512, height: 945, scale: 2, fontScale: 1 });
+    it("opens the charts of exactly what was found, named after the search", async () => {
+      const screen = await renderFinder();
+      search(screen, "transport");
+
+      fireEvent.press(screen.getByTestId("finder-show-results"));
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      const [route, params] = mockNavigate.mock.calls[0];
+      expect(route).toBe("FilteredPieCharts");
+      expect(params.dayString).toBe("transport");
+      expect(params.expenses.map((expense: { id: string }) => expense.id)).toEqual(
+        ["e1", "e2"]
+      );
+    });
+
+    it("names the charts of an unfiltered list after all Expenses", async () => {
+      const screen = await renderFinder();
+
+      fireEvent.press(screen.getByTestId("finder-show-results"));
+
+      expect(mockNavigate.mock.calls[0][1].dayString).toBe(
+        i18n.t("allExpenses")
+      );
+    });
+
+    it("names the charts after the search word and the days when both are set", async () => {
+      const screen = await renderFinder();
+      const from = new Date(2026, 4, 11);
+      const to = new Date(2026, 4, 12);
+      pickDays(from, to);
+      search(screen, " transport ");
+
+      fireEvent.press(screen.getByTestId("finder-show-results"));
+
+      expect(mockNavigate.mock.calls[0][1].dayString).toBe(
+        `transport, ${toShortFormat(from)} – ${toShortFormat(to)}`
+      );
+    });
+
+    it("delivers taps to rows and closes the keyboard on scroll", async () => {
+      const screen = await renderFinder();
+      const list = screen.UNSAFE_getByType(FlatList);
+
+      expect(list.props.keyboardShouldPersistTaps).toBe("handled");
+      expect(list.props.keyboardDismissMode).toBe("on-drag");
+    });
+
+    it("shows an edited Expense right away", async () => {
       let edit: (expenses: ExpenseData[]) => void;
       const FinderWithStore = () => {
         const base = React.useContext(ExpensesContext);
@@ -321,35 +466,64 @@ describe("Finder screen", () => {
       expect(screen.getByText("Night bus")).toBeTruthy();
       expect(screen.queryByText("Taxi")).toBeNull();
     });
+  });
 
-    it("groups the results under date dividers, newest first", async () => {
-      jest
-        .spyOn(Dimensions, "get")
-        .mockReturnValue({ width: 1512, height: 945, scale: 2, fontScale: 1 });
-      const on = (id: string, description: string, date: Date) =>
-        makeExpense({ id, description, date, startDate: date, endDate: date });
-      const taxi = on("e1", "Taxi", new Date(2026, 4, 11, 9, 30));
-      const train = on("e2", "Night train", new Date(2026, 4, 12, 21, 0));
-      const screen = renderWithAppProviders(
-        <LayoutContextProvider>
-          <FinderScreen />
-        </LayoutContextProvider>,
-        { wrapNavigation: false, expenses: { expenses: [taxi, train] } }
-      );
+  describe("layout", () => {
+    const styleOf = (screen: Screen, testID: string) =>
+      StyleSheet.flatten(screen.getByTestId(testID).props.style) as Record<
+        string,
+        unknown
+      >;
 
-      const rows = () =>
-        screen
-          .getAllByText(/^(Taxi|Night train|\w+day \d\d\.05)$/)
-          .map((row) => row.props.children);
+    const bodyDirection = (screen: Screen) =>
+      styleOf(screen, "finder-body").flexDirection;
 
-      await waitFor(() => {
-        expect(rows()).toEqual([
-          "Tuesday 12.05",
-          "Night train",
-          "Monday 11.05",
-          "Taxi",
-        ]);
+    it.each([
+      ["a phone", 390, 844],
+      ["a phone on its side", 844, 390],
+      ["an iPad upright", 834, 1194],
+    ])("stacks the filters above the results on %s", async (_name, width, height) => {
+      const screen = await renderFinder({ size: [width, height] });
+
+      expect(bodyDirection(screen)).toBeUndefined();
+      expect(styleOf(screen, "finder-filters").width).toBeUndefined();
+      expect(screen.getByTestId("finder-results-list")).toBeTruthy();
+    });
+
+    it.each([
+      ["a Mac window", 1512, 945],
+      ["a 13 inch iPad on its side", 1376, 1032],
+    ])("lists the results beside the filters on %s", async (_name, width, height) => {
+      const screen = await renderFinder({ size: [width, height] });
+
+      expect(bodyDirection(screen)).toBe("row");
+      expect(styleOf(screen, "finder-filters").width).toBe(380);
+      expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+
+      fireEvent.press(screen.getByText("Night train"));
+      expect(mockNavigate).toHaveBeenCalledWith("ManageExpense", {
+        expenseId: "e2",
       });
+    });
+
+    it("keeps the title, the filters and the results in one centered page on an iPad on its side", async () => {
+      const screen = await renderFinder({ size: [1180, 820] });
+      const page = within(screen.getByTestId("finder-page"));
+
+      expect(styleOf(screen, "finder-page")).toMatchObject({
+        maxWidth: 960,
+        alignSelf: "center",
+      });
+      expect(page.getByTestId("finder-header")).toBeTruthy();
+      expect(page.getByTestId("finder-filters")).toBeTruthy();
+      // the results end where the filters end
+      expect(styleOf(screen, "finder-results-list").maxWidth).toBeUndefined();
+    });
+
+    it("keeps the search suggestions above the results", async () => {
+      const screen = await renderFinder();
+
+      expect(styleOf(screen, "finder-filters").zIndex).toBeGreaterThan(1);
     });
   });
 });

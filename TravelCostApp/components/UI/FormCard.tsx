@@ -25,6 +25,11 @@ export const FORM_ROW_INSET = 16;
  * the whole row answers a tap, and keeps its content right of this line.
  */
 export const FORM_ROW_VALUE_START = "44%";
+/**
+ * The same next to a long label, where the value is short: "Tägliches Budget
+ * in EUR" and "45", "Devise du domicile" and "EUR".
+ */
+export const FORM_ROW_SHORT_VALUE_START = "62%";
 
 type FormCardProps = {
   /** Rows. Leave out a hidden row here instead of letting it render nothing. */
@@ -59,6 +64,11 @@ type FormRowProps = {
   labelAction?: React.ReactNode;
   invalid?: boolean;
   /**
+   * The value is short, a number or a currency code, so the label gets most
+   * of the row. The control starts at FORM_ROW_SHORT_VALUE_START then.
+   */
+  shortValue?: boolean;
+  /**
    * The control: a picker or a pressable that shows the value. It lies under
    * the label and spans the row.
    */
@@ -75,16 +85,21 @@ export function FormRow({
   accessory,
   labelAction,
   invalid = false,
+  shortValue = false,
   children,
   testID,
 }: FormRowProps) {
   return (
     <View testID={testID} style={styles.row}>
       {children}
-      <View pointerEvents="box-none" style={styles.label}>
+      <View
+        pointerEvents="box-none"
+        style={[styles.label, shortValue && styles.labelWide]}
+      >
         <View pointerEvents="none" style={styles.labelContent}>
+          {/* A long label takes a second line; only then does it shrink. */}
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             adjustsFontSizeToFit
             minimumFontScale={0.85}
             style={[styles.labelText, invalid && styles.labelInvalid]}
@@ -179,9 +194,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
+  labelWide: {
+    width: "58%",
+  },
   labelContent: {
-    // A fixed share of the label's room, so a button after it keeps its place.
-    flex: 1,
+    // As wide as its text, so a button after it stands right behind the text.
+    flexShrink: 1,
     minWidth: 0,
     flexDirection: "row",
     alignItems: "center",

@@ -23,6 +23,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import Toast from "react-native-toast-message";
 
 import { alertDestructive } from "../components/Errors/Alert";
+import { ControlFrame } from "../components/layout/ContentFrame";
 import BlurPremium from "../components/Premium/BlurPremium";
 import ActionRow from "../components/UI/ActionRow";
 import IconChip from "../components/UI/IconChip";
@@ -100,7 +101,7 @@ const ManageCategoryScreen = ({
   // not lock the screen while Undo is still on it.
   const list = categoryList ?? [];
   const hasFreeCategory = ownCategories(list).some(({ cat }) =>
-    isCategoryFreeToEdit(list, cat)
+    isCategoryFreeToEdit(list, cat),
   );
   const [isOpenForFree, setIsOpenForFree] = useState(hasFreeCategory);
   if (hasFreeCategory && !isOpenForFree) setIsOpenForFree(true);
@@ -125,7 +126,7 @@ const ManageCategoryScreen = ({
         setCategoryList(cached);
       }
       void loadCategories();
-    }, [categoryStore, loadCategories])
+    }, [categoryStore, loadCategories]),
   );
 
   async function refresh() {
@@ -139,7 +140,7 @@ const ManageCategoryScreen = ({
 
   /** Shows the change at once and takes it back when it could not be saved. */
   async function saveChange(
-    change: (current: Category[]) => Category[]
+    change: (current: Category[]) => Category[],
   ): Promise<boolean> {
     const previousList = categoryList ?? defaultTripCategoryList();
     changeCount.current += 1;
@@ -184,7 +185,9 @@ const ManageCategoryScreen = ({
     });
     Toast.show({
       type: "deletedExpense",
-      text1: i18n.t("toastDeletedCategory", { name: getCategoryLabel(removed) }),
+      text1: i18n.t("toastDeletedCategory", {
+        name: getCategoryLabel(removed),
+      }),
       visibilityTime: UNDO_DELETE_CATEGORY_WINDOW_MS,
       autoHide: true,
       position: "bottom",
@@ -195,7 +198,7 @@ const ManageCategoryScreen = ({
           return saveChange((current) =>
             current.some((item) => item.cat === cat)
               ? current
-              : insertCategoryAt(current, removed, index)
+              : insertCategoryAt(current, removed, index),
           );
         },
       },
@@ -225,7 +228,7 @@ const ManageCategoryScreen = ({
       i18n.t("restoreDefaultCategories"),
       i18n.t("sureResetCategories"),
       i18n.t("restore"),
-      () => void saveChange(() => defaultTripCategoryList())
+      () => void saveChange(() => defaultTripCategoryList()),
     );
   }
 
@@ -341,15 +344,17 @@ const ManageCategoryScreen = ({
         }}
       >
         <ModalFooter>
-          <ActionRow
-            testID="manage-category-new"
-            tier="primary"
-            label={i18n.t("catNewString")}
-            icon="add-outline"
-            showChevron={false}
-            style={styles.footerAction}
-            onPress={() => openEditor()}
-          />
+          <ControlFrame layout={layout}>
+            <ActionRow
+              testID="manage-category-new"
+              tier="primary"
+              label={i18n.t("catNewString")}
+              icon="add-outline"
+              showChevron={false}
+              style={styles.footerAction}
+              onPress={() => openEditor()}
+            />
+          </ControlFrame>
         </ModalFooter>
       </View>
       {isOpenForFree ? null : (

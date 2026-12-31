@@ -43,14 +43,16 @@ const Autocomplete = ({
   value: origValue,
   label,
   data,
-  containerStyle,
-  showOnEmpty,
+  containerStyle = undefined,
+  showOnEmpty = false,
   onChange: origOnChange,
-  placeholder,
-  variant = "field",
+  placeholder = undefined,
+  variant = "field" as "field" | "row",
   hideLabel = false,
-  suggestionsAs = "list",
-  leadingIcon = undefined,
+  suggestionsAs = "list" as "list" | "chips",
+  leadingIcon = undefined as
+    | React.ComponentProps<typeof Ionicons>["name"]
+    | undefined,
   onClear = undefined,
   clearLabel = undefined,
   style = {},
@@ -165,7 +167,7 @@ const Autocomplete = ({
             scheduleBlurDismiss();
           }}
           placeholder={isRow ? placeholder || label : placeholder}
-          placeholderTextColor={Colors.ink4}
+          placeholderTextColor={Colors.ink3}
           style={[
             styles.field,
             isRow ? styles.fieldRow : isFocused && styles.fieldFocused,

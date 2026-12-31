@@ -52,11 +52,18 @@ function renderScreen(fetchAndSettleCurrentTrip = jest.fn(async () => {})) {
 describe("Split Summary change history", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("offers Change history as a secondary button that opens the history modal", async () => {
+  it("offers Change history as a round button in the header that opens the history modal", async () => {
     const { screen } = renderScreen();
 
     const button = await screen.findByTestId("split-summary-history");
-    expect(within(button).getByText("Change history")).toBeTruthy();
+    // an icon, so VoiceOver gets the name
+    expect(button.props.accessibilityLabel).toBe("Change history");
+    expect(button.props.accessibilityRole).toBe("button");
+    expect(
+      within(screen.getByTestId("split-summary-header")).getByTestId(
+        "split-summary-history"
+      )
+    ).toBeTruthy();
     expect(screen.queryByTestId("split-history-modal")).toBeNull();
     expect(fetchSplitHistoryPage).not.toHaveBeenCalled();
 

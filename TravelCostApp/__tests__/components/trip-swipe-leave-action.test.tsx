@@ -1,38 +1,39 @@
 import * as React from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import { fireEvent } from "@testing-library/react-native";
 
 import TripSwipeLeaveAction from "../../components/ProfileOutput/TripSwipeLeaveAction";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { GlobalStyles } from "../../constants/styles";
+import { i18n } from "../../i18n/i18n";
 
 describe("TripSwipeLeaveAction", () => {
-  it("centers the exit-door icon within the red swipe action background", () => {
+  it("is one red button with the exit icon above its label, both centered", () => {
+    const onPress = jest.fn();
     const screen = renderWithAppProviders(
-      <TripSwipeLeaveAction onPress={jest.fn()} />,
+      <TripSwipeLeaveAction onPress={onPress} />,
       { wrapNavigation: false }
     );
 
-    const container = screen.getByTestId("trip-swipe-leave-action");
+    const button = screen.getByTestId("trip-swipe-leave-action");
+    const rawStyle = button.props.style;
+    const style = StyleSheet.flatten(
+      typeof rawStyle === "function" ? rawStyle({ pressed: false }) : rawStyle
+    ) as Record<string, unknown>;
+
+    expect(button.props.accessibilityRole).toBe("button");
+    expect(button.props.accessibilityLabel).toBe(i18n.t("leaveTrip"));
     expect(screen.getByTestId("icon-exit-outline")).toBeTruthy();
-    const containerStyle = StyleSheet.flatten(
-      container.props.style
-    ) as Record<string, unknown>;
+    expect(screen.getByText(i18n.t("leaveTrip"))).toBeTruthy();
 
-    expect(containerStyle.alignItems).toBe("center");
-    expect(containerStyle.justifyContent).toBe("center");
-    expect(containerStyle.backgroundColor).toBe(GlobalStyles.colors.error500);
-    expect(containerStyle.paddingLeft).toBeUndefined();
-    expect(containerStyle.paddingTop).toBeUndefined();
+    expect(style.alignItems).toBe("center");
+    expect(style.justifyContent).toBe("center");
+    // the darker red, which small white text can be read on
+    expect(style.backgroundColor).toBe(GlobalStyles.colors.error500);
+    expect(style.paddingLeft).toBeUndefined();
+    expect(style.paddingTop).toBeUndefined();
 
-    const button = container.findByType(Pressable);
-    const rawButtonStyle = button.props.style;
-    const buttonStyle = StyleSheet.flatten(
-      typeof rawButtonStyle === "function"
-        ? rawButtonStyle({ pressed: false })
-        : rawButtonStyle
-    ) as Record<string, unknown>;
-
-    expect(buttonStyle.marginLeft).toBeUndefined();
-    expect(buttonStyle.marginTop).toBeUndefined();
+    fireEvent.press(button);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

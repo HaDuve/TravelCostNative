@@ -117,10 +117,6 @@ export const GlobalStyles = {
   pressedWithShadow: Pressed.scale,
   pressedWithShadowNoScale: Pressed.dim,
   pressed: Pressed.scale,
-  pressedTripListItem: {
-    transform: [{ scale: 0.985 }],
-    opacity: 0.92,
-  },
   pressedActionRow: Pressed.dim,
   countryFlagStyle: {
     width: scaled(22),

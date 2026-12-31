@@ -78,8 +78,8 @@ const ExpensesOverview = ({
     6,
   );
 
-  // the breakdown adds each row's own sum after the dash
-  const breakdownPeriodName = periodLabel ? `${periodLabel} -` : periodName;
+  // the breakdown adds each row's own sum to the name of the period
+  const breakdownPeriodName = periodLabel || periodName;
 
   let titleString = "";
   switch (periodName) {
@@ -104,6 +104,8 @@ const ExpensesOverview = ({
         )}
         <SegmentedControl
           testID="breakdown-switch"
+          // "Währungen" needs more room than "Länder".
+          width="content"
           options={pieChartTitles.map((label, index) => ({
             value: String(index),
             label,

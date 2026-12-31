@@ -16,7 +16,9 @@ export type ExpenseGroup = {
 export function groupExpenses(
   expenses: ExpenseData[] | null | undefined,
   keysOf: (expense: ExpenseData) => string[],
-  sumOf: (expenses: ExpenseData[], key: string) => number = getExpensesSum,
+  // Not getExpensesSum itself: its second argument hides Special expenses.
+  sumOf: (expenses: ExpenseData[], key: string) => number = (group) =>
+    getExpensesSum(group),
 ): ExpenseGroup[] {
   if (!expenses || expenses.length === 0) return [];
 

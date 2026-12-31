@@ -1,7 +1,6 @@
 import React, { useContext, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -237,7 +236,7 @@ const CategoryEditorScreen = ({
             style={styles.nameInput}
             accessibilityLabel={i18n.t("newCatNamePlaceholder")}
             placeholder={i18n.t("newCatNamePlaceholder")}
-            placeholderTextColor={Colors.ink4}
+            placeholderTextColor={Colors.ink3}
             selectionColor={Colors.brand2}
             cursorColor={Colors.brand2}
             value={name}

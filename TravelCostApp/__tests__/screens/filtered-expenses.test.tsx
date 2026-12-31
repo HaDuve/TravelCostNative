@@ -1,14 +1,24 @@
 import * as React from "react";
-import { within } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { DateTime } from "luxon";
 
+const mockNavigation = {
+  pop: jest.fn(),
+  navigate: jest.fn(),
+  goBack: jest.fn(),
+};
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
   return {
     ...actual,
-    useNavigation: () => ({ pop: jest.fn(), navigate: jest.fn() }),
+    useNavigation: () => mockNavigation,
   };
 });
+
+jest.mock("expo-haptics", () => ({
+  impactAsync: jest.fn(async () => undefined),
+  ImpactFeedbackStyle: { Light: "Light" },
+}));
 
 const mockExpensesOutput = jest.fn(() => null);
 jest.mock("../../components/ExpensesOutput/ExpensesOutput", () => ({
@@ -24,10 +34,13 @@ import { renderWithAppProviders } from "../fixtures/app-providers";
 import { makeExpense } from "../fixtures/expense";
 import { toExpenseNavigationDtos } from "../../util/expense-navigation-dto";
 import { i18n } from "../../i18n/i18n";
+import { toShortFormat } from "../../util/date";
 
 describe("FilteredExpenses route params", () => {
   beforeEach(() => {
     mockExpensesOutput.mockClear();
+    mockNavigation.goBack.mockClear();
+    mockNavigation.navigate.mockClear();
   });
 
   it("hydrates serializable expense DTOs from route params for list rendering", () => {
@@ -97,7 +110,7 @@ describe("FilteredExpenses route params", () => {
     );
   });
 
-  it("stacks primary add-expense above secondary back in the footer", () => {
+  it("keeps adding an Expense as the one action in the footer", () => {
     const expenses = [
       makeExpense({
         id: "earlier",
@@ -121,7 +134,49 @@ describe("FilteredExpenses route params", () => {
       (child: React.ReactElement) => child.props.testID
     );
 
-    expect(testIds).toEqual(["add-expense-here", "filtered-expenses-back"]);
+    expect(testIds).toEqual(["add-expense-here"]);
+  });
+
+  it("names what is listed in the header, which goes one step back", () => {
+    const screen = renderWithAppProviders(
+      <FilteredExpenses
+        route={{
+          params: {
+            expenses: toExpenseNavigationDtos([makeExpense({ id: "e1" })]),
+            dayString: "Mar 2026 · €120.00",
+          },
+        }}
+      />
+    );
+    const header = screen.getByTestId("filtered-expenses-header");
+
+    // a title that ends in an amount wraps instead of losing it
+    expect(
+      within(header).getByText("Mar 2026 · €120.00").props.numberOfLines
+    ).toBe(2);
+    expect(within(header).getByTestId("icon-chevron-back")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("filtered-expenses-back"));
+
+    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves header and footer to the screen it is shown inside of", () => {
+    const screen = renderWithAppProviders(
+      <FilteredExpenses
+        expensesAsArg={[makeExpense({ id: "e1" })]}
+        dayStringAsArg="Mar 2026"
+      />
+    );
+
+    expect(screen.queryByTestId("filtered-expenses-header")).toBeNull();
+    expect(screen.queryByTestId("action-row-stack")).toBeNull();
+    expect(mockExpensesOutput).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isFiltered: true,
+        expenses: [expect.objectContaining({ id: "e1" })],
+      })
+    );
   });
 
   it("shows add-expense title and date hint on separate lines", () => {
@@ -149,7 +204,7 @@ describe("FilteredExpenses route params", () => {
     expect(
       within(row).getByText(
         i18n.t("addExpHereHint", {
-          date: DateTime.fromISO(earliestDate).toLocaleString(),
+          date: toShortFormat(DateTime.fromISO(earliestDate)),
         })
       )
     ).toBeTruthy();

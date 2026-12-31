@@ -48,7 +48,7 @@ import { type ExpenseData, getAllExpensesData } from "../util/expense";
 import { toExpenseNavigationDtos } from "../util/expense-navigation-dto";
 import { fetchTripName, lookUpTripName } from "../util/http";
 import { controlWidthStyle } from "../util/layout";
-import { formatExpenseWithCurrency } from "../util/string";
+import { formatExpenseWithCurrency, TITLE_SEPARATOR } from "../util/string";
 import { getTripData } from "../util/trip";
 import {
   type SummaryTrip,
@@ -198,9 +198,9 @@ const TripSummaryScreen = ({ navigation }) => {
     const { expenses } = await addUpSelectedTrips();
     navigation.navigate("FilteredPieCharts", {
       expenses: toExpenseNavigationDtos(expenses),
-      dayString: `${i18n.t("summary")}\n${expenses.length} ${i18n.t(
-        "expensesTab"
-      )}`,
+      dayString: `${i18n.t("summary")}${TITLE_SEPARATOR}${
+        expenses.length
+      } ${i18n.t("expensesTab")}`,
     });
   }
 

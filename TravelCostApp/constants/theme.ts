@@ -10,6 +10,11 @@ import { Dimensions, type TextStyle, type ViewStyle } from "react-native";
 import { DESKTOP_TYPE_SCALE } from "../util/layout";
 import { usesDesktopSizes } from "../util/scalingUtil";
 
+/**
+ * Every text color reads at 4.5:1 or more on the page, on cards and in wells
+ * (`__tests__/styles/theme.test.ts` measures it), so a text style never has
+ * to ask what is behind it.
+ */
 export const Colors = {
   /** Page behind everything. */
   canvas: "#F3F6F5",
@@ -25,17 +30,17 @@ export const Colors = {
   /** Main text. */
   ink: "#0E1F1C",
   /** Secondary text: labels, sub lines. */
-  ink2: "#566360",
-  /** Tertiary text: hints, captions, original-currency amounts. */
-  ink3: "#6A7774",
-  /** Not text: chevrons, placeholder icons, disabled glyphs. */
+  ink2: "#4D5956",
+  /** Tertiary text: hints, captions, placeholders, original-currency amounts. */
+  ink3: "#626D6B",
+  /** Never text: chevrons, placeholder icons, disabled glyphs. */
   ink4: "#A0AAA7",
 
   /** Main actions, selection, links. */
   brand: "#0D5A58",
   brandPressed: "#0A4644",
-  /** Lighter teal: progress, charts, icons on white. */
-  brand2: "#14857A",
+  /** Lighter teal: progress, charts, icons, and the text of links. */
+  brand2: "#12786E",
   brandSoft: "#7FC2B6",
   /** Backgrounds of selected or tinted things. */
   tint: "#E6F3F0",
@@ -48,11 +53,10 @@ export const Colors = {
 
   /** Within budget, money you get back. */
   positive: "#12755C",
-  positiveFill: "#17876A",
   positiveTint: "#E3F4EE",
   /** Over budget today, still fine on average. */
   warning: "#D9730D",
-  warningText: "#B25E08",
+  warningText: "#A65707",
   warningTint: "#FCEFDD",
   /** Over budget, money you owe, destructive actions. */
   negative: "#D5483B",
@@ -63,9 +67,10 @@ export const Colors = {
 } as const;
 
 /**
- * Sizes are fixed on phones. iPads get 20% more and the Mac 10%, the same
- * steps as `layout.type()`, but decided by the device and not by the current
- * window, because most styles are computed once at launch.
+ * Sizes are fixed on phones. iPads get 20% more; the Mac and every iPad that
+ * shows the desktop layout get 10%. These are the steps of `layout.type()`,
+ * but most styles call this once at launch, so they keep the size of the
+ * window the app started in.
  */
 export function scaled(size: number): number {
   if (usesDesktopSizes()) return Math.round(size * DESKTOP_TYPE_SCALE);
@@ -75,18 +80,6 @@ export function scaled(size: number): number {
   if (shortSide >= 600) return Math.round(size * 1.05);
   return size;
 }
-
-/** Spacing steps in points. Not scaled: more room comes from the layout, not from bigger gaps. */
-export const Space = {
-  xxs: 2,
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  xxl: 24,
-  xxxl: 32,
-} as const;
 
 export const Radius = {
   /** Small tags, flags. */
@@ -124,8 +117,6 @@ const type = (
 export const Type = {
   /** The one big number of a screen. */
   display: type(44, 50, "700", -1),
-  /** Large amounts in tiles. */
-  amount: type(28, 34, "700", -0.5),
   /** Title of a tab. */
   title1: type(28, 34, "700", -0.5),
   /** Title of a card or section that leads the screen. */
@@ -170,7 +161,6 @@ const shadow = (
 
 /** Shadows. A view with a shadow needs its own solid background. */
 export const Elevation = {
-  none: shadow(0, 0, 0, 0),
   /** Cards resting on the page. */
   card: shadow(2, 8, 0.05, 1),
   /** Things lifted above cards: menus, toasts, the selected segment. */
@@ -221,7 +211,7 @@ const DATA_GLYPH_COLORS: Record<string, string> = {
   "#257DE0": "#1E72D0",
   "#F47230": "#CA4B0B",
   "#00B894": "#00856B",
-  "#F2A600": "#A06E00",
+  "#F2A600": "#9C6B00",
   "#EE7FAC": "#E11E6D",
   "#008A17": "#008216",
   "#6A4CE2": "#6A4CE2",

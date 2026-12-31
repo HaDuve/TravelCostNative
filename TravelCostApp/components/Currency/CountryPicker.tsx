@@ -33,7 +33,7 @@ const CountryPicker = ({
   onChangeValue,
   placeholder,
   valid = true,
-  variant = "field",
+  variant = "field" as "field" | "row",
 }) => {
   const expCtx = useContext(ExpensesContext);
   const userCtx = useContext(UserContext);

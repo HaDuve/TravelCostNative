@@ -10,7 +10,7 @@ import {
   Type,
 } from "../../constants/theme";
 import { ModalTokens } from "../../styles/modal-tokens";
-import { FORM_ROW_VALUE_START } from "./FormCard";
+import { FORM_ROW_SHORT_VALUE_START, FORM_ROW_VALUE_START } from "./FormCard";
 
 type PickerModalOptions = {
   /** Header text of a short list. */
@@ -47,6 +47,11 @@ type PickerFieldOptions = {
    * no frame of its own, the value on the right.
    */
   variant?: "field" | "row";
+  /**
+   * The value of this row is short, such as a currency code: it starts where
+   * a FormRow with `shortValue` ends its label.
+   */
+  shortValue?: boolean;
 };
 
 /**
@@ -56,21 +61,25 @@ type PickerFieldOptions = {
 export function pickerFieldProps({
   valid = true,
   variant = "field",
+  shortValue = false,
 }: PickerFieldOptions = {}) {
   const isRow = variant === "row";
   return {
     style: [
       isRow ? styles.fieldRow : styles.field,
+      isRow && shortValue && styles.fieldRowShort,
       !valid && (isRow ? styles.fieldRowInvalid : styles.fieldInvalid),
     ],
     containerStyle: styles.fieldContainer,
     textStyle: styles.fieldText,
     labelStyle: isRow ? styles.fieldRowValue : undefined,
-    placeholderStyle: [
-      styles.fieldPlaceholder,
-      isRow && styles.fieldRowValue,
-    ],
-    labelProps: { numberOfLines: 1 },
+    placeholderStyle: [styles.fieldPlaceholder, isRow && styles.fieldRowValue],
+    // A long value gets a little smaller before it is cut.
+    labelProps: {
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+      minimumFontScale: 0.8,
+    },
     arrowIconContainerStyle: styles.fieldArrow,
     ArrowDownIconComponent: ChevronIcon,
     ArrowUpIconComponent: ChevronIcon,
@@ -137,6 +146,9 @@ const styles = StyleSheet.create({
     borderRadius: 0,
     borderWidth: 0,
     backgroundColor: "transparent",
+  },
+  fieldRowShort: {
+    paddingLeft: FORM_ROW_SHORT_VALUE_START,
   },
   fieldRowInvalid: {
     backgroundColor: Colors.negativeTint,

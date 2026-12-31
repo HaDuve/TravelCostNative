@@ -52,6 +52,12 @@ export function toNumericDayMonth(dateTime: DateTime): string {
     month: "numeric",
   });
 }
+/** "Dec 7 – Dec 13" or "7. Dez. – 13. Dez.": a span of days, in the app language. */
+export function toDaySpanLabel(start: DateTime, end: DateTime): string {
+  const dayMonth = (dateTime: DateTime) =>
+    inAppLanguage(dateTime).toLocaleString({ day: "numeric", month: "short" });
+  return `${dayMonth(start)} – ${dayMonth(end)}`;
+}
 /** "Thursday, Dec 31", in the app language. */
 export function toWeekdayDateLabel(dateTime: DateTime): string {
   return inAppLanguage(dateTime).toLocaleString({

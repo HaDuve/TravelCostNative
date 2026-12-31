@@ -425,13 +425,26 @@ describe("ExpenseForm", () => {
     });
   });
 
-  it("renders add-expense actions for a new expense", async () => {
+  it("renders one commit and the X for a new expense, without a Cancel", async () => {
     const screen = renderNewExpenseForm();
 
     await waitFor(() => {
       expect(screen.getByText(i18n.t("add"))).toBeTruthy();
-      expect(screen.getByText(i18n.t("cancel"))).toBeTruthy();
     });
+    expect(screen.getByTestId("expense-form-submit")).toBeTruthy();
+    expect(screen.getByTestId("expense-form-close")).toBeTruthy();
+    expect(screen.queryByText(i18n.t("cancel"))).toBeNull();
+  });
+
+  it("delivers taps to controls while the keyboard is open, and closes it on scroll", async () => {
+    const screen = renderNewExpenseForm();
+
+    await waitFor(() => {
+      expect(screen.getByText(i18n.t("add"))).toBeTruthy();
+    });
+    const scroll = screen.getByTestId("expense-form-scroll");
+    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+    expect(scroll.props.keyboardDismissMode).toBe("on-drag");
   });
 
   it("defaults new expense currency to latest-used currency instead of trip home currency", async () => {

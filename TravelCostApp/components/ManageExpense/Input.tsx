@@ -22,12 +22,12 @@ import { i18n } from "../../i18n/i18n";
  * for the value.
  */
 const Input = ({
-  label,
-  style,
+  label = undefined,
+  style = undefined,
   textInputConfig,
-  invalid,
+  invalid = false,
   autoFocus = false,
-  inputStyle,
+  inputStyle = undefined,
   inputAccessoryViewID = undefined,
   placeholder = "",
   editable = true,
@@ -53,7 +53,7 @@ const Input = ({
         returnKeyLabel={i18n.t("done")}
         returnKeyType="done"
         onSubmitEditing={Keyboard.dismiss}
-        placeholderTextColor={Colors.ink4}
+        placeholderTextColor={Colors.ink3}
         selectionColor={Colors.brand2}
         cursorColor={Colors.brand2}
         {...numberPadButton}

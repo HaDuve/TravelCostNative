@@ -2,12 +2,11 @@ import * as React from "react";
 import { StyleSheet } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 
-import { TextInput as PaperTextInput } from "react-native-paper";
-
 import Autocomplete, {
   AUTOCOMPLETE_BLUR_DISMISS_MS,
 } from "../../components/UI/Autocomplete";
 import { GlobalStyles } from "../../constants/styles";
+import { Colors, CONTROL_HEIGHT } from "../../constants/theme";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
 function flattenStyle(style: unknown): Record<string, unknown> {
@@ -39,47 +38,67 @@ describe("Autocomplete", () => {
     expect(Number(menuStyle.elevation ?? 0)).toBeGreaterThan(0);
   });
 
-  it("matches the field surface background on the outlined input", () => {
+  it("draws the field as a white well with a border", () => {
     const screen = renderWithAppProviders(
       <Autocomplete
         value=""
         label="Suchen"
         data={suggestions}
         onChange={jest.fn()}
-        style={{ backgroundColor: GlobalStyles.colors.backgroundColorLight }}
       />,
       { wrapNavigation: false }
     );
 
-    const input = screen.UNSAFE_getByType(PaperTextInput);
-    const background = input.props.theme?.colors?.background;
+    const fieldStyle = flattenStyle(
+      screen.getByTestId("autocomplete-field").props.style
+    );
 
-    expect(background).toBe(GlobalStyles.colors.backgroundColorLight);
-    expect(background).not.toBe("transparent");
+    expect(fieldStyle.backgroundColor).toBe(Colors.surface);
+    expect(fieldStyle.borderWidth).toBe(1);
+    expect(fieldStyle.borderColor).toBe(Colors.lineStrong);
+    expect(fieldStyle.minHeight).toBe(CONTROL_HEIGHT);
   });
 
-  it("uses Paper roundness above 6 and matching outline radius for label edge cover", () => {
+  it("turns the border to the accent color while it has the focus", () => {
     const screen = renderWithAppProviders(
       <Autocomplete
         value=""
         label="Suchen"
         data={suggestions}
         onChange={jest.fn()}
-        style={{
-          backgroundColor: GlobalStyles.colors.backgroundColorLight,
-          borderRadius: 5,
-        }}
       />,
       { wrapNavigation: false }
     );
 
-    const input = screen.UNSAFE_getByType(PaperTextInput);
-    const roundness = input.props.theme?.roundness as number;
-    const outlineRadius = StyleSheet.flatten(input.props.outlineStyle)
-      ?.borderRadius as number;
+    const field = screen.getByTestId("autocomplete-field");
+    fireEvent(field, "focus");
+    expect(flattenStyle(field.props.style).borderColor).toBe(Colors.brand2);
 
-    expect(roundness).toBeGreaterThan(6);
-    expect(outlineRadius).toBe(roundness);
+    fireEvent(field, "blur");
+    expect(flattenStyle(field.props.style).borderColor).toBe(
+      Colors.lineStrong
+    );
+  });
+
+  it("is a borderless line of a card as a row, with the label as placeholder", () => {
+    const screen = renderWithAppProviders(
+      <Autocomplete
+        value=""
+        label="Description"
+        variant="row"
+        data={suggestions}
+        onChange={jest.fn()}
+      />,
+      { wrapNavigation: false }
+    );
+
+    const field = screen.getByTestId("autocomplete-field");
+    const fieldStyle = flattenStyle(field.props.style);
+
+    expect(screen.queryByTestId("autocomplete-label")).toBeNull();
+    expect(field.props.placeholder).toBe("Description");
+    expect(fieldStyle.borderWidth).toBe(0);
+    expect(fieldStyle.backgroundColor).toBe("transparent");
   });
 
   it("shows readable suggestion titles when the menu opens", () => {
@@ -104,7 +123,7 @@ describe("Autocomplete", () => {
     expect(titleStyle.opacity ?? 1).toBe(1);
   });
 
-  it("renders the label above the outline instead of on the border", () => {
+  it("renders the label above the field and names the field for VoiceOver", () => {
     const screen = renderWithAppProviders(
       <Autocomplete
         value=""
@@ -116,12 +135,30 @@ describe("Autocomplete", () => {
     );
 
     expect(screen.getByTestId("autocomplete-label")).toHaveTextContent("Suchen");
-
-    const input = screen.UNSAFE_getByType(PaperTextInput);
-    expect(input.props.label).toBeUndefined();
+    expect(
+      screen.getByTestId("autocomplete-field").props.accessibilityLabel
+    ).toBe("Suchen");
   });
 
-  it("pads the suggestion list horizontally instead of offsetting with margin", () => {
+  it("keeps a hidden label for VoiceOver only", () => {
+    const screen = renderWithAppProviders(
+      <Autocomplete
+        value=""
+        label="Suchen"
+        hideLabel
+        data={suggestions}
+        onChange={jest.fn()}
+      />,
+      { wrapNavigation: false }
+    );
+
+    expect(screen.queryByTestId("autocomplete-label")).toBeNull();
+    expect(
+      screen.getByTestId("autocomplete-field").props.accessibilityLabel
+    ).toBe("Suchen");
+  });
+
+  it("lines the suggestions up with the field and pads each of them", () => {
     const screen = renderWithAppProviders(
       <Autocomplete
         value=""
@@ -138,9 +175,104 @@ describe("Autocomplete", () => {
     const menuStyle = flattenStyle(
       screen.getByTestId("autocomplete-suggestions").props.style
     );
+    const pressable = screen.getByTestId("autocomplete-suggestion-0");
+    const itemStyle = flattenStyle(
+      typeof pressable.props.style === "function"
+        ? pressable.props.style({ pressed: false })
+        : pressable.props.style
+    );
 
     expect(menuStyle.marginLeft).toBeUndefined();
-    expect(Number(menuStyle.paddingHorizontal ?? 0)).toBeGreaterThan(0);
+    expect(menuStyle.width).toBe("100%");
+    expect(Number(itemStyle.paddingHorizontal ?? 0)).toBeGreaterThan(0);
+  });
+
+  it("offers at most three suggestions as a list", () => {
+    const screen = renderWithAppProviders(
+      <Autocomplete
+        value=""
+        label="Suchen"
+        data={["a1", "a2", "a3", "a4", "a5"]}
+        showOnEmpty
+        onChange={jest.fn()}
+      />,
+      { wrapNavigation: false }
+    );
+
+    fireEvent(screen.getByTestId("autocomplete-field"), "focus");
+
+    expect(screen.getByTestId("autocomplete-suggestion-2")).toBeTruthy();
+    expect(screen.queryByTestId("autocomplete-suggestion-3")).toBeNull();
+  });
+
+  describe("as a search field", () => {
+    const searchField = (props: Record<string, unknown> = {}) =>
+      renderWithAppProviders(
+        <Autocomplete
+          value=""
+          label="Search"
+          hideLabel
+          leadingIcon="search"
+          suggestionsAs="chips"
+          data={["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9"]}
+          showOnEmpty
+          onChange={jest.fn()}
+          {...props}
+        />,
+        { wrapNavigation: false }
+      );
+
+    it("offers its suggestions as one line of chips that scrolls sideways", () => {
+      const screen = searchField();
+
+      fireEvent(screen.getByTestId("autocomplete-field"), "focus");
+
+      const chips = screen.getByTestId("autocomplete-suggestions");
+      expect(chips.props.horizontal).toBe(true);
+      expect(chips.props.keyboardShouldPersistTaps).toBe("always");
+      expect(screen.getByTestId("autocomplete-suggestion-7")).toBeTruthy();
+      expect(screen.queryByTestId("autocomplete-suggestion-8")).toBeNull();
+    });
+
+    it("applies a chip when it is pressed", () => {
+      const onChange = jest.fn();
+      const screen = searchField({ onChange });
+
+      fireEvent(screen.getByTestId("autocomplete-field"), "focus");
+      fireEvent.press(screen.getByTestId("autocomplete-suggestion-1"));
+
+      expect(onChange).toHaveBeenCalledWith("a2");
+      expect(screen.queryByTestId("autocomplete-suggestions")).toBeNull();
+    });
+
+    it("shows the icon and makes room for it in the field", () => {
+      const screen = searchField();
+
+      expect(screen.getByTestId("icon-search")).toBeTruthy();
+      expect(
+        Number(
+          flattenStyle(screen.getByTestId("autocomplete-field").props.style)
+            .paddingLeft
+        )
+      ).toBeGreaterThan(14);
+    });
+
+    it("shows an X only while there is text, and clears with it", () => {
+      const onClear = jest.fn();
+      const screen = searchField({ onClear, clearLabel: "Clear" });
+
+      expect(screen.queryByTestId("autocomplete-clear")).toBeNull();
+
+      fireEvent.changeText(screen.getByTestId("autocomplete-field"), "a");
+      const clear = screen.getByTestId("autocomplete-clear");
+      expect(clear.props.accessibilityLabel).toBe("Clear");
+
+      fireEvent.press(clear);
+
+      expect(onClear).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("autocomplete-field").props.value).toBe("");
+      expect(screen.queryByTestId("autocomplete-clear")).toBeNull();
+    });
   });
 
   it("vertically centers suggestion text with balanced item padding", () => {

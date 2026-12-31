@@ -51,6 +51,8 @@ function TripPeriodChrome({
     <SegmentedControl
       testID="period-switch"
       variant="brand"
+      // "Aujourd'hui" needs more room than "Mois".
+      width="content"
       options={periodItems.map((item) => ({
         value: item.value,
         label: item.label,

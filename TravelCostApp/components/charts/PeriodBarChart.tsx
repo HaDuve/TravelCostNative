@@ -132,6 +132,7 @@ function PeriodBarChart({
                   height={(value / top) * height}
                   color={isOver ? overBudgetColor : Colors.brand2}
                   isDimmed={selectedKey != null && selectedKey !== bar.key}
+                  testID={testID ? `${testID}-column` : undefined}
                 />
               );
               return onPressBar ? (
@@ -169,7 +170,10 @@ function PeriodBarChart({
               pointerEvents="none"
               height={2}
               width="100%"
-              style={[styles.budgetLine, { bottom: (budget / top) * height - 1 }]}
+              style={[
+                styles.budgetLine,
+                { bottom: (budget / top) * height - 1 },
+              ]}
             >
               <Line
                 x1="0"
@@ -214,9 +218,10 @@ type ColumnProps = {
   height: number;
   color: string;
   isDimmed: boolean;
+  testID?: string;
 };
 
-function Column({ growth, height, color, isDimmed }: ColumnProps) {
+function Column({ growth, height, color, isDimmed, testID }: ColumnProps) {
   // a spend too small for the scale still shows as a line
   const target = height > 0 ? Math.max(2, height) : 0;
   const animatedStyle = useAnimatedStyle(() => ({
@@ -225,6 +230,7 @@ function Column({ growth, height, color, isDimmed }: ColumnProps) {
   if (target === 0) return null;
   return (
     <Animated.View
+      testID={testID}
       style={[
         styles.column,
         { backgroundColor: color },

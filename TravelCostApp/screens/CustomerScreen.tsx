@@ -167,7 +167,6 @@ const CustomerScreen = () => {
               label={i18n.t("retry")}
               icon="refresh-outline"
               showChevron={false}
-              compact
               onPress={() => void load()}
             />
           </EmptyState>

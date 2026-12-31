@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Dimensions, StyleSheet } from "react-native";
+import { Dimensions } from "react-native";
 import { fireEvent, render, within } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => {
@@ -12,17 +12,11 @@ jest.mock("@react-navigation/native", () => {
 });
 
 jest.mock("expo-haptics", () => ({
-  impactAsync: jest.fn(async () => {}),
+  impactAsync: jest.fn(async () => undefined),
+  notificationAsync: jest.fn(async () => undefined),
   ImpactFeedbackStyle: { Light: "Light" },
+  NotificationFeedbackType: { Success: "Success" },
 }));
-
-jest.mock("react-native-dropdown-picker", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockDropDownPicker(props: { containerStyle?: object }) {
-    return <View testID="mock-dropdown-picker" style={props.containerStyle} />;
-  };
-});
 
 jest.mock("../../util/vexo-tracking", () => ({
   trackEvent: jest.fn(),
@@ -36,24 +30,12 @@ jest.mock("../../components/UI/ToastComponent", () => ({
   showBanner: jest.fn(),
 }));
 
-jest.mock("../../components/charts/WebViewChart", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockWebViewChart(props: { width?: number; height?: number }) {
-    return (
-      <View
-        testID="mock-webview-chart"
-        style={{ width: props.width, height: props.height }}
-      />
-    );
-  };
-});
-
 import OverviewScreen from "../../screens/OverviewScreen";
 import LayoutContextProvider from "../../store/layout-context";
 import OrientationContextProvider from "../../store/orientation-context";
 import { makeExpense } from "../fixtures/expense";
 import { AppProviders, renderWithAppProviders } from "../fixtures/app-providers";
+import { i18n } from "../../i18n/i18n";
 
 const monthExpenses = [
   makeExpense({ id: "e1", calcAmount: 75, amount: 75, category: "Food" }),
@@ -78,6 +60,7 @@ function renderOverviewWithLayout(
     periodName?: string;
     navigate?: jest.Mock;
     settings?: object;
+    setIsShowingGraph?: jest.Mock;
   } = {}
 ) {
   jest.spyOn(Dimensions, "get").mockReturnValue({
@@ -97,7 +80,7 @@ function renderOverviewWithLayout(
       wrapNavigation: false,
       user: {
         isShowingGraph: options.isShowingGraph ?? false,
-        setIsShowingGraph: jest.fn(),
+        setIsShowingGraph: options.setIsShowingGraph ?? jest.fn(),
         periodName: options.periodName ?? "month",
       },
       settings: { settings: options.settings },
@@ -109,79 +92,133 @@ function renderOverviewWithLayout(
   );
 }
 
-describe("Overview tablet layout", () => {
+describe("Overview layout", () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it("keeps summary in the period chrome on phone widths", () => {
+  it.each([
+    ["a phone", 390, 844],
+    ["an iPad on its side", 1194, 834],
+  ])("leads with the period switch and the budget card on %s", (_name, width, height) => {
+    const screen = renderOverviewWithLayout(width, height);
+
+    expect(screen.getByTestId("period-switch")).toBeTruthy();
+    expect(screen.getByTestId("period-trip-title").props.children).toBe(
+      "Japan 2026"
+    );
+    expect(screen.getByTestId("expenses-summary-pressable")).toBeTruthy();
+    expect(screen.queryByTestId("overview-desktop-columns")).toBeNull();
+  });
+
+  it("shows where the money went as one bar of shares and a row per category", () => {
+    const twoCategories = [
+      ...monthExpenses,
+      makeExpense({ id: "e2", calcAmount: 25, amount: 25, category: "Hostel" }),
+    ];
+    const screen = renderOverviewWithLayout(390, 844, {
+      expenses: {
+        expenses: twoCategories,
+        getRecentExpenses: () => twoCategories,
+      },
+    });
+
+    expect(screen.getByTestId("breakdown-switch")).toBeTruthy();
+    expect(screen.getByTestId("breakdown-share-bar")).toBeTruthy();
+    // biggest share first, with its part of the whole
+    expect(
+      screen
+        .getAllByTestId("breakdown-row")
+        .map((row) => row.props.accessibilityLabel)
+    ).toEqual([
+      expect.stringMatching(/^Food, .*75.*, 75\s?%$/),
+      expect.stringMatching(/^Hostel, .*25.*, 25\s?%$/),
+    ]);
+    // the trend is the other view
+    expect(screen.queryByTestId("period-bar-chart")).toBeNull();
+  });
+
+  it("leaves the bar of shares out when everything went to one category", () => {
     const screen = renderOverviewWithLayout(390, 844);
 
-    expect(screen.getByTestId("mock-dropdown-picker")).toBeTruthy();
-    expect(screen.getByTestId("expenses-summary-pressable")).toBeTruthy();
-    expect(screen.queryByTestId("overview-body-grid")).toBeNull();
+    expect(screen.getAllByTestId("breakdown-row")).toHaveLength(1);
+    expect(screen.queryByTestId("breakdown-share-bar")).toBeNull();
   });
 
-  it("keeps summary in the period chrome on wide layouts", () => {
-    const screen = renderOverviewWithLayout(1194, 834);
+  it("splits the same spending by Traveller, country or currency", () => {
+    const screen = renderOverviewWithLayout(390, 844);
 
-    expect(screen.getByTestId("expenses-summary-pressable")).toBeTruthy();
-    expect(screen.queryByTestId("overview-body-grid")).toBeNull();
+    fireEvent.press(screen.getByTestId("breakdown-switch-1"));
+
+    expect(screen.getByTestId("expense-travellers")).toBeTruthy();
+    expect(screen.queryByTestId("expense-categories")).toBeNull();
+    expect(
+      screen.getByTestId("breakdown-switch-1").props.accessibilityState
+    ).toEqual({ selected: true });
   });
 
-  it("caps pie charts through ChartController on wide layouts", () => {
-    const screen = renderOverviewWithLayout(1194, 834);
-    const chart = screen.getByTestId("mock-webview-chart");
-    const chartStyle = StyleSheet.flatten(chart.props.style) as Record<
-      string,
-      unknown
-    >;
-
-    expect(chartStyle.width).toBeLessThanOrEqual(400);
-    expect(chartStyle.height).toBeLessThanOrEqual(400);
-  });
-
-  it("caps bar charts at 880px on wide layouts", () => {
+  it("shows the trend as a bar chart in a card, with its periods listed below", () => {
     const screen = renderOverviewWithLayout(1194, 834, {
       isShowingGraph: true,
       expenses: graphExpensesContext,
     });
+    const card = within(screen.getByTestId("expense-graph-chart-card"));
 
-    const chart = screen.getByTestId("mock-webview-chart");
-    const chartStyle = StyleSheet.flatten(chart.props.style) as Record<
-      string,
-      unknown
-    >;
-
-    expect(chartStyle.width).toBeLessThanOrEqual(880);
-  });
-
-  it("stacks the graph list below the chart inside ContentFrame on wide layouts", () => {
-    const screen = renderOverviewWithLayout(1194, 834, {
-      isShowingGraph: true,
-      expenses: graphExpensesContext,
-    });
-
+    expect(card.getByTestId("period-bar-chart")).toBeTruthy();
+    expect(screen.getAllByTestId("period-row").length).toBeGreaterThan(0);
+    // one column: the chart scrolls with the list
     expect(screen.queryByTestId("expense-graph-side-chart")).toBeNull();
+    expect(screen.queryByTestId("breakdown-switch")).toBeNull();
   });
 
-  it("uses a smaller graph toggle on wide layouts", () => {
-    const screen = renderOverviewWithLayout(1194, 834);
-    const fabStyle = StyleSheet.flatten(
-      screen.getByTestId("overview-graph-toggle").props.style
-    ) as Record<string, unknown>;
+  it.each([
+    ["trend", true, "overview-view-breakdown", false],
+    ["breakdown", false, "overview-view-graph", true],
+  ])(
+    "switches away from the %s with the control in the header",
+    (_name, isShowingGraph, otherTab, expected) => {
+      const setIsShowingGraph = jest.fn();
+      const screen = renderOverviewWithLayout(390, 844, {
+        isShowingGraph,
+        setIsShowingGraph,
+        expenses: graphExpensesContext,
+      });
+      const shownTab =
+        otherTab === "overview-view-graph"
+          ? "overview-view-breakdown"
+          : "overview-view-graph";
 
-    expect(fabStyle.marginLeft).toBeDefined();
+      expect(screen.getByTestId(shownTab).props.accessibilityState).toEqual({
+        selected: true,
+      });
+      // pressing the view that is shown changes nothing
+      fireEvent.press(screen.getByTestId(shownTab));
+      expect(setIsShowingGraph).not.toHaveBeenCalled();
+
+      fireEvent.press(screen.getByTestId(otherTab));
+
+      expect(setIsShowingGraph).toHaveBeenCalledTimes(1);
+      expect(setIsShowingGraph).toHaveBeenCalledWith(expected);
+    }
+  );
+
+  it("names both views for VoiceOver, since they are icons", () => {
+    const screen = renderOverviewWithLayout(390, 844);
+
+    expect(screen.getByLabelText(i18n.t("overviewTrend"))).toBeTruthy();
+    expect(screen.getByLabelText(i18n.t("overviewBreakdown"))).toBeTruthy();
   });
 
-  it("shows graph and breakdown side by side on desktop windows", () => {
+  it("shows trend and breakdown side by side on desktop windows, without the switch", () => {
     const screen = renderOverviewWithLayout(1512, 945, {
       expenses: graphExpensesContext,
     });
 
     expect(screen.getByTestId("overview-desktop-columns").children).toHaveLength(2);
-    expect(screen.getAllByTestId("mock-webview-chart")).toHaveLength(2);
-    expect(screen.queryByTestId("overview-graph-toggle")).toBeNull();
+    expect(screen.getByTestId("period-bar-chart")).toBeTruthy();
+    expect(screen.getByTestId("breakdown-switch")).toBeTruthy();
+    expect(screen.getByTestId("expenses-summary-pressable")).toBeTruthy();
+    expect(screen.queryByTestId("overview-view-switch")).toBeNull();
   });
 });
 
@@ -231,8 +268,14 @@ describe("Picking a period card on the Overview", () => {
     jest.restoreAllMocks();
   });
 
-  const card = (screen: ReturnType<typeof renderOverviewWithLayout>, name: string) =>
-    screen.getByRole("button", { name: new RegExp(`^${name}`) });
+  /** The row of a period in the list under the chart. */
+  const card = (screen: ReturnType<typeof renderOverviewWithLayout>, name: string) => {
+    const rows = screen
+      .getAllByTestId("period-row")
+      .filter((row) => within(row).queryByText(name));
+    expect(rows).toHaveLength(1);
+    return rows[0];
+  };
   const shownPeriod = (screen: ReturnType<typeof renderOverviewWithLayout>) =>
     screen.getByTestId("breakdown-period").props.children;
 
@@ -261,7 +304,7 @@ describe("Picking a period card on the Overview", () => {
 
     expect(navigate).toHaveBeenCalledWith("FilteredExpenses", {
       expenses: [expect.objectContaining({ id: "aug" })],
-      dayString: "Flights August 2026 - €954",
+      dayString: "Flights August 2026 · €954",
     });
   });
 
@@ -358,7 +401,39 @@ describe("Picking a period card on the Overview", () => {
 
     expect(navigate).toHaveBeenCalledWith("FilteredPieCharts", {
       expenses: [expect.objectContaining({ id: "aug" })],
-      dayString: "August - €954",
+      dayString: "August · €954",
+    });
+  });
+
+  it("opens the period from its bar in the chart as well", () => {
+    const navigate = jest.fn();
+    const screen = renderOverviewWithLayout(390, 844, {
+      expenses: context,
+      isShowingGraph: true,
+      navigate,
+    });
+
+    fireEvent.press(screen.getByLabelText(/^August 2026, .*954/));
+
+    expect(navigate).toHaveBeenCalledWith("FilteredPieCharts", {
+      expenses: [expect.objectContaining({ id: "aug" })],
+      dayString: "August · €954",
+    });
+  });
+
+  it("lists the Expenses of a period right away on a long press", () => {
+    const navigate = jest.fn();
+    const screen = renderOverviewWithLayout(390, 844, {
+      expenses: context,
+      isShowingGraph: true,
+      navigate,
+    });
+
+    fireEvent(card(screen, "August 2026"), "longPress");
+
+    expect(navigate).toHaveBeenCalledWith("FilteredExpenses", {
+      expenses: [expect.objectContaining({ id: "aug" })],
+      dayString: "August",
     });
   });
 });

@@ -65,7 +65,7 @@ import * as Haptics from "expo-haptics";
 import safeLogError from "../util/error";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
-import ContentFrame from "../components/layout/ContentFrame";
+import TabPage from "../components/layout/TabPage";
 import TabScreenHeader from "../components/layout/TabScreenHeader";
 import { useLayoutProfile } from "../store/layout-context";
 
@@ -459,6 +459,14 @@ const SplitSummaryScreen = ({ navigation }) => {
       title={i18n.t("budgetSettledTitle")}
       text={i18n.t("budgetSettledText")}
     />
+  ) : isSimplified ? (
+    // Balances are open, but simplified nobody has to pay anybody.
+    <EmptyState
+      testID="split-summary-cancel-out"
+      icon="swap-horizontal-outline"
+      title={i18n.t("balancesCancelOutTitle")}
+      text={i18n.t("balancesCancelOutText")}
+    />
   ) : (
     <EmptyState
       testID="split-summary-empty"
@@ -497,7 +505,7 @@ const SplitSummaryScreen = ({ navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
+    <TabPage layout={layout} testID="split-summary-page">
       <TabScreenHeader
         testID="split-summary-header"
         title={i18n.t("balancesTab")}
@@ -512,8 +520,7 @@ const SplitSummaryScreen = ({ navigation }) => {
           />
         }
       />
-      <ContentFrame
-        layout={layout}
+      <View
         testID="split-summary-content-frame"
         style={[styles.contentFrame, twoColumns && styles.columns]}
       >
@@ -559,9 +566,9 @@ const SplitSummaryScreen = ({ navigation }) => {
             )}
           </>
         )}
-      </ContentFrame>
+      </View>
       <SplitHistoryHost ref={historyHostRef} tripid={tripid} />
-    </View>
+    </TabPage>
   );
 };
 
@@ -573,14 +580,9 @@ SplitSummaryScreen.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.canvas,
-  },
+  /** Rows and cards bring the page gutter themselves. */
   contentFrame: {
     flex: 1,
-    // rows and cards bring the page gutter themselves
-    paddingHorizontal: 0,
   },
   columns: {
     flexDirection: "row",

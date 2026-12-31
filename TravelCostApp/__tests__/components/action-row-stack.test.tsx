@@ -80,7 +80,7 @@ describe("ActionRowStack", () => {
         ? pressable.props.style({ pressed: false })
         : pressable.props.style
     ) as Record<string, unknown>;
-    expect(rowStyle.opacity).toBe(0.5);
+    expect(rowStyle.opacity).toBe(0.45);
 
     fireEvent.press(pressable);
     expect(onPress).not.toHaveBeenCalled();

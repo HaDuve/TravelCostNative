@@ -9,7 +9,7 @@ import { MemoizedExpensesOutput } from "../components/ExpensesOutput/ExpensesOut
 import ErrorOverlay from "../components/UI/ErrorOverlay";
 import MiniSyncIndicator from "../components/UI/MiniSyncIndicator";
 import TripPeriodChrome from "../components/layout/TripPeriodChrome";
-import ContentFrame from "../components/layout/ContentFrame";
+import TabPage from "../components/layout/TabPage";
 import { MemoizedExpensesOverview } from "../components/ExpensesOutput/ExpensesOverview";
 import { AuthContext } from "../store/auth-context";
 import {
@@ -428,14 +428,18 @@ function RecentExpenses({ navigation }) {
     return <ErrorOverlay message={error} onConfirm={errorHandler} />;
   }
   return (
-    <View
-      testID="recent-expenses-screen"
-      style={[styles.container, showSideColumn && styles.twoColumns]}
+    <TabPage
+      layout={layout}
+      testID="recent-expenses-page"
+      style={showSideColumn && styles.twoColumns}
     >
-      <ContentFrame
-        layout={layout}
-        style={[styles.contentFrame, showSideColumn && styles.listColumn]}
-        testID="recent-expenses-content-frame"
+      <View
+        testID="recent-expenses-list-column"
+        style={[
+          styles.listColumn,
+          // alone on the page, the list stays as wide as content gets
+          !showSideColumn && { maxWidth: layout.contentMaxWidth },
+        ]}
       >
         <TripPeriodChrome
           tripLabel={tripCtx.tripName ?? ""}
@@ -481,7 +485,7 @@ function RecentExpenses({ navigation }) {
         ) : (
           ExpensesOutputJSX
         )}
-      </ContentFrame>
+      </View>
 
       {showSideColumn && (
         <View testID="recent-expenses-side-column" style={styles.sideColumn}>
@@ -496,7 +500,7 @@ function RecentExpenses({ navigation }) {
       {!layout.isDesktop && !isSelecting && (
         <AddExpenseButton navigation={navigation} />
       )}
-    </View>
+    </TabPage>
   );
 }
 
@@ -507,23 +511,12 @@ RecentExpenses.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.canvas,
-    justifyContent: "flex-start",
-  },
-  contentFrame: {
-    flex: 1,
-    paddingHorizontal: 0,
-  },
   twoColumns: {
     flexDirection: "row",
-    justifyContent: "center",
     gap: 24,
-    paddingHorizontal: 24,
   },
   listColumn: {
-    alignSelf: "stretch",
+    flex: 1,
   },
   sideColumn: {
     width: 400,

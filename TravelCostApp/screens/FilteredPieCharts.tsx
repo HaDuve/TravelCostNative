@@ -116,7 +116,7 @@ const FilteredPieCharts = ({ navigation, route }) => {
           onLeadingPress={() => navigation.goBack()}
         />
         <View style={{ paddingBottom: layout.space(2) }}>
-          <PillTabs
+          <PillTabs<number>
             testID="filtered-pie-charts-tabs"
             options={tabs}
             value={view}

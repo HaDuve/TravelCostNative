@@ -269,7 +269,12 @@ const ExpensesSummary = ({
       ]}
     >
       <View style={styles.headingRow}>
-        <Text style={styles.heading} numberOfLines={1}>
+        {/* two lines: "Diesen Monat ausgegeben" does not fit beside the status */}
+        <Text
+          testID="expenses-summary-heading"
+          style={styles.heading}
+          numberOfLines={2}
+        >
           {heading}
         </Text>
         {showProgress && (

@@ -2,7 +2,6 @@ import React, { forwardRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { TextInputProps } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import PropTypes from "prop-types";
 
 import {
   Colors,
@@ -137,23 +136,6 @@ const Input = forwardRef<TextInput, AuthInputProps>(function Input(
 });
 
 export default Input;
-
-Input.propTypes = {
-  label: PropTypes.string,
-  keyboardType: PropTypes.string,
-  secure: PropTypes.bool,
-  onUpdateValue: PropTypes.func.isRequired,
-  value: PropTypes.string.isRequired,
-  isInvalid: PropTypes.bool,
-  isInvalidInfoText: PropTypes.string,
-  textContentType: PropTypes.string,
-  autoComplete: PropTypes.string,
-  autoCapitalize: PropTypes.string,
-  importantForAutofill: PropTypes.string,
-  returnKeyType: PropTypes.string,
-  testID: PropTypes.string,
-  onSubmitEditing: PropTypes.func,
-} as any;
 
 const styles = StyleSheet.create({
   container: {

@@ -1,5 +1,9 @@
 import React, { Alert, Pressable, StyleSheet, View } from "react-native";
 import { Colors, Pressed, scaled } from "../../constants/theme";
+import {
+  ADD_BUTTON_BOTTOM,
+  ADD_BUTTON_SIZE,
+} from "../../styles/add-button-tokens";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import * as Haptics from "expo-haptics";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
@@ -276,8 +280,6 @@ AddExpenseButton.propTypes = {
   variant: PropTypes.oneOf(["fab", "sidebar"]),
 };
 
-const FAB_SIZE = scaled(60);
-
 const styles = StyleSheet.create({
   sidebarActions: {
     gap: 4,
@@ -290,13 +292,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 14,
+    bottom: ADD_BUTTON_BOTTOM,
     alignItems: "center",
   },
   addButton: {
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
+    width: ADD_BUTTON_SIZE,
+    height: ADD_BUTTON_SIZE,
+    borderRadius: ADD_BUTTON_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -34,15 +34,6 @@ jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "Light" },
 }));
 
-jest.mock("react-native-dropdown-picker", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockDropDownPicker(props: { containerStyle?: object }) {
-    return <View testID="mock-dropdown-picker" style={props.containerStyle} />;
-  };
-});
-
-
 jest.mock("react-native-toast-message", () => ({
   show: jest.fn(),
   hide: jest.fn(),
@@ -99,9 +90,8 @@ jest.mock("react-native-toast-message/lib/src/Toast", () => ({
 }));
 
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
-import { RefreshControl, StyleSheet } from "react-native";
+import { RefreshControl } from "react-native";
 import RecentExpenses from "../../screens/RecentExpenses";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { fetchAndSetExpenses } from "../../components/ExpensesOutput/RecentExpensesUtil";
 import { refreshWithToast } from "../../util/refreshWithToast";
 import { makeExpense } from "../fixtures/expense";
@@ -201,9 +191,10 @@ describe("RecentExpenses screen", () => {
     ).toBeTruthy();
   });
 
-  it("uses the same period header card chrome as Overview", () => {
+  it("switches the period with the control in its header", () => {
     const monthExpenses = [makeExpense({ id: "e1", calcAmount: 75, amount: 75 })];
     const navigation = { navigate: jest.fn() };
+    const setPeriodString = jest.fn();
 
     const screen = renderWithAppProviders(
       <RecentExpenses navigation={navigation as any} />,
@@ -211,22 +202,25 @@ describe("RecentExpenses screen", () => {
         expenses: expensesContextForList(monthExpenses),
         user: {
           periodName: "month",
+          setPeriodString,
         },
       }
     );
 
-    const dropdown = StyleSheet.flatten(
-      screen.getByTestId("mock-dropdown-picker").props.style
-    ) as Record<string, unknown>;
-    const overviewDropdown = StyleSheet.flatten(
-      shadowRegressionStyles.overviewDropdownContainer
-    ) as Record<string, unknown>;
+    const periods = ["day", "week", "month", "year", "total"];
+    const header = within(screen.getByTestId("period-header-row"));
+    expect(screen.getByTestId("period-switch").props.accessibilityRole).toBe(
+      "tablist"
+    );
+    periods.forEach((period) => {
+      expect(
+        header.getByTestId(`period-switch-${period}`).props.accessibilityState
+      ).toEqual({ selected: period === "month" });
+    });
 
-    expect(dropdown.flex).toBe(overviewDropdown.flex);
-    expect(dropdown.maxWidth).toBe(overviewDropdown.maxWidth);
-    expect(dropdown.borderWidth).toBe(overviewDropdown.borderWidth);
-    expect(dropdown.minHeight).toBe(overviewDropdown.minHeight);
-    expect(dropdown.justifyContent).toBe("center");
+    fireEvent.press(header.getByTestId("period-switch-week"));
+
+    expect(setPeriodString).toHaveBeenCalledWith("week");
   });
 
   it("does not nest vertical FlatList inside ScrollView when expenses are listed", async () => {
@@ -324,7 +318,7 @@ describe("RecentExpenses screen", () => {
     await flushExpensesLoadTimeout();
 
     expect(screen.getByTestId("empty-expenses-cta")).toBeTruthy();
-    fireEvent.press(screen.getByText("Add Expense"));
+    fireEvent.press(screen.getByText("Add expense"));
     expect(navigation.navigate).toHaveBeenCalledWith("CategoryPick");
   });
 

@@ -20,6 +20,7 @@ import ProfileToolbar from "../components/ManageProfile/ProfileToolbar";
 import MyBudgetsHubActions from "../components/ProfileOutput/MyBudgetsHubActions";
 import TripListRow from "../components/ProfileOutput/TripListRow";
 import FeedbackForm from "../components/FeedbackForm/FeedbackForm";
+import TabPage from "../components/layout/TabPage";
 import TabScreenHeader from "../components/layout/TabScreenHeader";
 import { Colors, Type } from "../constants/theme";
 import { TripContext } from "../store/trip-context";
@@ -113,6 +114,9 @@ async function storeToken() {
     setMMKVObject(MMKV_KEYS.EXPO_PUSH_TOKEN_STATUS, { failed: true });
   }
 }
+
+/** Stands in for a budget, so a row of the grid is always full. */
+const GRID_FILLER = null;
 
 const ProfileScreen = ({ navigation }) => {
   const userCtx = useContext(UserContext);
@@ -296,12 +300,20 @@ const ProfileScreen = ({ navigation }) => {
     </View>
   );
 
+  // Next to the sidebar there is room for two budgets side by side.
+  const budgetColumns = layout.isDesktop ? 2 : 1;
+
   const renderTripItem = useCallback(
     ({ item, index }) => {
-      if (!item) return null;
-      if (!(typeof item === "string" || item instanceof String)) return null;
+      const inGrid = budgetColumns > 1;
+      if (!(typeof item === "string" || item instanceof String)) {
+        // the filler keeps the last of an odd number of budgets in its half
+        return inGrid ? (
+          <View testID="profile-budget-cell" style={styles.gridCell} />
+        ) : null;
+      }
       const tripid = item as string;
-      return (
+      const row = (
         <TripListRow
           tripid={tripid}
           trips={tripHistory}
@@ -314,8 +326,16 @@ const ProfileScreen = ({ navigation }) => {
           switchingTripId={switchingTripId}
         />
       );
+      return inGrid ? (
+        <View testID="profile-budget-cell" style={styles.gridCell}>
+          {row}
+        </View>
+      ) : (
+        row
+      );
     },
     [
+      budgetColumns,
       tripHistory,
       canLeave,
       onLeavePress,
@@ -327,6 +347,10 @@ const ProfileScreen = ({ navigation }) => {
   );
 
   const uniqTrips = uniqBy(tripHistory ?? []);
+  const listedTrips =
+    budgetColumns > 1 && uniqTrips.length % 2 === 1
+      ? [...uniqTrips, GRID_FILLER]
+      : uniqTrips;
   const tripListEmpty = useMemo(() => <LoadingOverlay />, []);
 
   if (isFetchingLogout)
@@ -335,7 +359,7 @@ const ProfileScreen = ({ navigation }) => {
     );
 
   return (
-    <View style={styles.container}>
+    <TabPage layout={layout} testID="profile-page">
       <TabScreenHeader
         testID="profile-header"
         titleTestID="profile-title"
@@ -350,10 +374,17 @@ const ProfileScreen = ({ navigation }) => {
       />
       <FlatList
         testID="profile-scroll"
-        data={uniqTrips}
-        keyExtractor={(item) => {
+        // a list cannot change its number of columns while it is shown
+        key={`budgets-${budgetColumns}`}
+        numColumns={budgetColumns}
+        columnWrapperStyle={
+          budgetColumns > 1 ? { gap: layout.space(3) } : undefined
+        }
+        data={listedTrips}
+        keyExtractor={(item, index) => {
           if (typeof item === "string" || item instanceof String)
             return item as string;
+          if (!item) return `filler-${index}`;
           return item.tripid + item.tripName;
         }}
         renderItem={renderTripItem}
@@ -363,11 +394,6 @@ const ProfileScreen = ({ navigation }) => {
         contentContainerStyle={[
           styles.scrollContent,
           { paddingHorizontal: gutter, paddingTop: layout.space(1) },
-          layout.breakpoint !== "narrow" && {
-            width: "100%",
-            maxWidth: layout.contentMaxWidth,
-            alignSelf: "center",
-          },
         ]}
         ListFooterComponent={listFooter}
       />
@@ -376,16 +402,17 @@ const ProfileScreen = ({ navigation }) => {
         isVisible={isFeedbackModalVisible}
         onClose={() => setIsFeedbackModalVisible(false)}
       />
-    </View>
+    </TabPage>
   );
 };
 
 export default ProfileScreen;
 
 const styles = StyleSheet.create({
-  container: {
+  /** Half of a row of budgets, next to the sidebar. */
+  gridCell: {
     flex: 1,
-    backgroundColor: Colors.canvas,
+    minWidth: 0,
   },
   scrollContent: {
     flexGrow: 1,

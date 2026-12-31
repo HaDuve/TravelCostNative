@@ -20,6 +20,7 @@ import {
 import {
   formatCompactExpenseWithCurrency,
   formatExpenseWithCurrency,
+  TITLE_SEPARATOR,
 } from "../../../util/string";
 import { GlobalStyles } from "../../../constants/styles";
 import { Colors, Radius, scaled, Type } from "../../../constants/theme";
@@ -247,7 +248,7 @@ const ExpenseGraph = ({
       }
       navigation.navigate("FilteredPieCharts", {
         expenses: visibleExpenses(period.start),
-        dayString: `${period.shortLabel} - ${formatExpenseWithCurrency(
+        dayString: `${period.shortLabel}${TITLE_SEPARATOR}${formatExpenseWithCurrency(
           period.sum,
           tripCurrency,
         )}`,

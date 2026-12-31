@@ -17,7 +17,13 @@ import ActionRow from "./ActionRow";
 import MeterBar from "../charts/MeterBar";
 import { TAB_BAR_HEIGHT } from "../layout/AppTabBar";
 import { ActionRowTokens } from "../../styles/action-row-tokens";
+import {
+  ADD_BUTTON_BOTTOM,
+  ADD_BUTTON_SIZE,
+  ADD_BUTTON_TOAST_GAP,
+} from "../../styles/add-button-tokens";
 import { ModalTokens } from "../../styles/modal-tokens";
+import { useLayoutProfile } from "../../store/layout-context";
 import { getMMKVString, MMKV_KEYS, setMMKVString } from "../../store/mmkv";
 import { DEVELOPER_MODE } from "../../confAppConstants";
 import { openPaywall } from "../../util/paywall";
@@ -29,8 +35,11 @@ const MINHEIGHT = scaled(56);
 const MAXWIDTH = 420;
 const SCREEN_MARGIN = 16;
 const TOP_OFFSET = 10;
-// Clear of the tab bar and of the add button above it.
-const BOTTOM_OFFSET = TAB_BAR_HEIGHT + 84;
+// Clear of the tab bar and of the add button above it, at every device size.
+export const BOTTOM_OFFSET =
+  TAB_BAR_HEIGHT + ADD_BUTTON_BOTTOM + ADD_BUTTON_SIZE + ADD_BUTTON_TOAST_GAP;
+// Next to the sidebar there is no tab bar and no add button to clear.
+export const DESKTOP_BOTTOM_OFFSET = 24;
 
 type Tone = "success" | "error" | "loading";
 
@@ -255,10 +264,11 @@ export async function showBanner(
 }
 
 const ToastComponent = () => {
+  const { isDesktop } = useLayoutProfile();
   return (
     <Toast
       topOffset={TOP_OFFSET}
-      bottomOffset={BOTTOM_OFFSET}
+      bottomOffset={isDesktop ? DESKTOP_BOTTOM_OFFSET : BOTTOM_OFFSET}
       config={toastConfig}
       position={"bottom"}
     />

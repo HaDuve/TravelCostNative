@@ -1,5 +1,11 @@
 import React, { useCallback, useContext, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type RefreshControlProps,
+} from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -34,7 +40,7 @@ type BreakdownListProps = {
   showShareBar?: boolean;
   /** Scrolls with the rows, above them. */
   header?: React.ReactNode;
-  refreshControl?: React.ReactElement;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
   testID?: string;
 };
 
@@ -121,7 +127,7 @@ function BreakdownList({
         accessibilityLabel={items
           .map(
             (item) =>
-              `${item.label} ${shareLabel(total > 0 ? item.amount / total : 0)}`,
+              `${item.label} ${shareLabel(Math.max(0, item.amount) / total)}`,
           )
           .join(", ")}
       />

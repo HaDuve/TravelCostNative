@@ -10,7 +10,7 @@ import { UserContext } from "../store/user-context";
 import { StyleSheet, View, RefreshControl } from "react-native";
 import { Colors } from "../constants/theme";
 import TripPeriodChrome from "../components/layout/TripPeriodChrome";
-import ContentFrame from "../components/layout/ContentFrame";
+import TabPage from "../components/layout/TabPage";
 import { MemoizedExpensesOverview } from "../components/ExpensesOutput/ExpensesOverview";
 import ExpensesSummary from "../components/ExpensesOutput/ExpensesSummary";
 import SegmentedControl from "../components/UI/SegmentedControl";
@@ -30,7 +30,6 @@ import { TripContext } from "../store/trip-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { showBanner } from "../components/UI/ToastComponent";
 import { useLayoutProfile } from "../store/layout-context";
-import { DESKTOP_CONTENT_MAX_WIDTH } from "../util/layout";
 import { OnboardingFlags } from "../types/onboarding";
 import { refreshWithToast } from "../util/refreshWithToast";
 import { getOfflineQueue } from "../util/offline-queue";
@@ -247,12 +246,7 @@ const OverviewScreen = ({ navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
-      <ContentFrame
-        layout={layout}
-        style={[styles.contentFrame, layout.isDesktop && styles.desktopFrame]}
-        testID="overview-content-frame"
-      >
+    <TabPage layout={layout} testID="overview-page">
         <TripPeriodChrome
           tripLabel={tripCtx.tripName ?? ""}
           metaLabel={dateTimeString}
@@ -331,8 +325,7 @@ const OverviewScreen = ({ navigation }) => {
             />
           </View>
         )}
-      </ContentFrame>
-    </View>
+    </TabPage>
   );
 };
 
@@ -343,18 +336,6 @@ OverviewScreen.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.canvas,
-  },
-  contentFrame: {
-    flex: 1,
-    paddingHorizontal: 0,
-  },
-  desktopFrame: {
-    maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
-    paddingHorizontal: 24,
-  },
   body: {
     flex: 1,
   },

@@ -43,10 +43,9 @@ jest.mock("../../components/ExpensesOutput/ExpenseCountryFlag", () => {
 });
 
 import ExpensesList from "../../components/ExpensesOutput/ExpensesList";
-import { expenseListMetrics } from "../../styles/expense-list-row-layout-tokens";
-import { layoutFor } from "../../util/layout";
 import { deleteUserExpenses } from "../../util/user-delete-expense";
 import { MAX_EXPENSES_RENDER } from "../../confAppConstants";
+import { i18n } from "../../i18n/i18n";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
@@ -61,6 +60,10 @@ function expenseOn(id: string, description: string, date: Date) {
 function renderList(
   expenses: ReturnType<typeof makeExpense>[],
   periodName: string,
+  props: {
+    isSelecting?: boolean;
+    onSelectingChange?: (selecting: boolean) => void;
+  } = {},
 ) {
   return renderWithAppProviders(
     <ExpensesList
@@ -69,6 +72,7 @@ function renderList(
       isFiltered={false}
       refreshControl={undefined}
       refreshing={false}
+      {...props}
     />,
     {
       wrapNavigation: false,
@@ -330,10 +334,6 @@ describe("ExpensesList day headers", () => {
 });
 
 describe("ExpensesList scrolling and swipe-to-delete with day headers", () => {
-  // Height of the multi-select toolbar above the first row: one Expense row.
-  const toolbarHeight = expenseListMetrics(
-    layoutFor({ width: 390, height: 844 }),
-  ).rowOffset;
   let scrollToOffsetSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -359,58 +359,67 @@ describe("ExpensesList scrolling and swipe-to-delete with day headers", () => {
     scrollToOffsetSpy.mock.calls[scrollToOffsetSpy.mock.calls.length - 1]?.[0]
       ?.offset;
 
-  it("starts scrolled past the toolbar by one Expense row", () => {
+  it("starts at the top, with no bar for selected Expenses", () => {
     const screen = renderList(weekExpenses(), "week");
 
-    expect(list(screen).props.contentOffset).toEqual({
-      x: 0,
-      y: toolbarHeight,
-    });
-    expect(toolbarHeight).toBeGreaterThan(0);
+    expect(list(screen).props.contentOffset).toBeUndefined();
+    expect(screen.queryByTestId("expense-selection-bar")).toBeNull();
   });
 
-  it("starts at the top in cheap-render mode, which has no toolbar", () => {
+  it("offers no selection in cheap-render mode", () => {
     const expenses = Array.from({ length: MAX_EXPENSES_RENDER + 10 }, (_, i) =>
       expenseOn(`e${i}`, `expense ${i}`, at(11, 27, 14, 59 - i)),
     );
 
-    const screen = renderList(expenses, "week");
+    const screen = renderList(expenses, "week", { isSelecting: true });
 
-    expect(list(screen).props.contentOffset).toEqual({ x: 0, y: 0 });
-    expect(
-      screen.queryByTestId("icon-ellipsis-horizontal-circle-outline"),
-    ).toBeNull();
+    expect(screen.queryByTestId("expense-selection-bar")).toBeNull();
+    expect(screen.queryByTestId("expense-item-select-mark")).toBeNull();
   });
 
-  it("scroll to top lands on the first row, just below the toolbar", () => {
+  it("scroll to top lands on the first row", () => {
     const screen = renderList(weekExpenses(), "week");
     fireEvent.scroll(list(screen), {
       nativeEvent: { contentOffset: { y: 400 } },
     });
     scrollToOffsetSpy.mockClear();
 
-    fireEvent.press(screen.getByText(/Scroll To Top/));
+    fireEvent.press(screen.getByText(i18n.t("scrollToTop")));
 
-    expect(lastScrollOffset()).toBe(toolbarHeight);
+    expect(lastScrollOffset()).toBe(0);
   });
 
-  it("shows the toolbar when entering multi-select and hides it again when leaving", () => {
-    const screen = renderList(weekExpenses(), "week");
-    const toggle = () => {
-      fireEvent.press(
-        screen.getByTestId("icon-ellipsis-horizontal-circle-outline"),
-      );
-      act(() => {
-        jest.runOnlyPendingTimers();
-      });
-    };
+  it("shows the bar while the screen selects, and tells the screen when it is closed", () => {
+    const onSelectingChange = jest.fn();
+    const screen = renderList(weekExpenses(), "week", {
+      isSelecting: true,
+      onSelectingChange,
+    });
 
-    scrollToOffsetSpy.mockClear();
-    toggle();
-    expect(lastScrollOffset()).toBe(0);
+    expect(screen.getByTestId("expense-selection-bar")).toBeTruthy();
+    expect(screen.getByTestId("expense-selection-count")).toHaveTextContent(
+      i18n.t("selectedCount", { count: 0 }),
+    );
+    expect(screen.getAllByTestId("expense-item-select-mark")).toHaveLength(3);
 
-    toggle();
-    expect(lastScrollOffset()).toBe(toolbarHeight);
+    fireEvent.press(screen.getByLabelText(i18n.t("done")));
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+
+    expect(onSelectingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("starts the selection with a long press on a row, which is selected", () => {
+    const onSelectingChange = jest.fn();
+    const screen = renderList(weekExpenses(), "week", { onSelectingChange });
+
+    fireEvent(screen.getAllByTestId("expense-list-row-shell")[0], "longPress");
+
+    expect(onSelectingChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByTestId("expense-selection-count")).toHaveTextContent(
+      i18n.t("selectedCount", { count: 1 }),
+    );
   });
 
   it("swipe-to-delete on a row under the second header deletes that Expense", async () => {

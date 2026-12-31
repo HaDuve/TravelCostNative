@@ -2,8 +2,8 @@ const en = {
   // special expense strings
   specString1: "(hidden)",
   specString2: "(can be hidden via settings)",
-  specString3: "Special Expense ",
-  specString4: "Special Expense?",
+  specString3: "Special expense ",
+  specString4: "Special expense?",
   // duplstrings
   duplString1: "Duplicating",
   duplString2: "over",
@@ -70,12 +70,12 @@ const en = {
   today: "Today",
   yesterday: "Yesterday",
   tomorrow: "Tomorrow",
-  thisWeek: "This Week",
-  lastWeek: "Last Week",
-  thisMonth: "This Month",
-  lastMonth: "Last Month",
-  thisYear: "This Year",
-  lastYear: "Last Year",
+  thisWeek: "This week",
+  lastWeek: "Last week",
+  thisMonth: "This month",
+  lastMonth: "Last month",
+  thisYear: "This year",
+  lastYear: "Last year",
 
   // Expense list section headers
   expenseListJustNow: "Just now",
@@ -117,8 +117,8 @@ const en = {
   // Form Labels
   nameLabel: "Name",
   priceIn: "Price in ",
-  showMoreOptions: "Show more options",
-  showLessOptions: "Show less options",
+  showMoreOptions: "More options",
+  showLessOptions: "Fewer options",
   showMore: "Show more",
   showLess: "Show less",
   currencyLabel: "Currency",
@@ -127,8 +127,8 @@ const en = {
   dateLabel: "Date",
 
   // Modal Titles
-  editExp: "Edit Expense",
-  addExp: "Add Expense",
+  editExp: "Edit expense",
+  addExp: "Add expense",
   addExpHereHint: "On this day: %{date}",
   whoPaid: "Who paid?",
   howShared: "How are the costs shared?",
@@ -146,14 +146,14 @@ const en = {
 
   // Error Messages
   fetchError: "Could not fetch expenses from the database! ",
-  deleteError: "Could not delete expense - please try again later!",
+  deleteError: "Could not delete the expense. Please try again later.",
   profileError: "Could not save profile - please try again later!",
   fallbackTextExpenses:
     "No expenses in this time period yet. Add one with the button below.",
   noExpensesInPeriod: "No expenses in this time period yet.",
-  scrollToTop: "Scroll To Top",
+  scrollToTop: "Scroll to top",
   fallbackTimeFrame: "Please choose a Time Frame in the Dropdown Bar.",
-  invalidInput: "Invalid input values - please check your entered data!",
+  invalidInput: "Some values are not valid. Please check what you entered.",
 
   // Walkthrough Texts
   walk1:
@@ -191,7 +191,7 @@ const en = {
   feedbackSubtitle:
     "Help us improve Budget for Nomads by sharing your thoughts and suggestions.",
   feedbackPlaceholder: "Tell us what you think...",
-  feedbackSuccessTitle: "Thank You!",
+  feedbackSuccessTitle: "Thank you!",
   feedbackSuccessMessage: "Your feedback has been submitted successfully.",
   feedbackErrorMessage: "Unable to submit feedback. Please try again later.",
   submitting: "Submitting...",
@@ -228,8 +228,8 @@ const en = {
     "A dynamic daily budget needs an end date. Please add your dates.",
   tripNameLabel: "Budget name",
   baseCurrencyLabel: "Home Currency",
-  totalBudgetLabel: "Total Budget in",
-  dailyBudgetLabel: "Daily Budget in",
+  totalBudgetLabel: "Total budget in",
+  dailyBudgetLabel: "Daily budget in",
   enterNameAlert: "Please enter a name for your new budget.",
   enterBudgetAlert: "Please enter a Total Budget higher than Daily Budget",
   selectCurrencyAlert: "Please select your home currency for this budget",
@@ -267,7 +267,7 @@ const en = {
   noConnection: "No internet connection",
   toastAuthSyncFailed: "Could not sync expenses because of a sign-in problem. Your changes are kept on this device.",
   checkConnectionError: "Please check your internet connection and try again",
-  exceptionError: "Exceptional Error",
+  exceptionError: "Unexpected error",
   authError: "Authentication failed!",
   createErrorText:
     "Could not create user, please check your input and try again later.",
@@ -284,7 +284,7 @@ const en = {
   welcomeSigninText:
     "Welcome back, sign in to continue using Budget for Nomads",
   welcomeCreateAccountText: "Enter your credentials here.",
-  emailLabel: "Email Address",
+  emailLabel: "Email address",
   passwordLabel: "Password",
   signupComingSoonAlert: "Sign Up / Login with Google function coming soon... ",
   signupGoogleText: "Sign Up with Google",
@@ -312,7 +312,7 @@ const en = {
   rangedDatesText:
     "Do you want to multiply or split the costs over several days?",
   duplicateExpenses: "Duplicate",
-  splitUpExpenses: "Split Up",
+  splitUpExpenses: "Split up",
 
   paywallHeadDefault: "Every budget, no limits",
   paywallSubDefault: "Premium works on your iPhone, iPad and Mac.",
@@ -418,10 +418,10 @@ const en = {
   paywallHintUnlimitedExpenses: "Add unlimited budgets and expenses",
 
   //auth form
-  nameInvalidInfoText: "Please enter a name!",
-  emailInvalidInfoText: "Please enter a valid email address!",
+  nameInvalidInfoText: "Please enter a name.",
+  emailInvalidInfoText: "Please enter a valid email address.",
   passwordInvalidInfoText:
-    "Please enter a password with at least 6 characters!",
+    "Please enter a password with at least 6 characters.",
 
   // new stuff
   tourGuideLabelPrevious: "Previous",
@@ -437,7 +437,7 @@ const en = {
   askingChatGpt: "Asking GPT-4 for a good deal...",
   gptSearchingWeb: "🔍 Searching current local prices and seasonal data...",
   gptAnalyzingData: "🧠 Analyzing market trends and pricing insights...",
-  getLocalPriceTitle: "Local Price",
+  getLocalPriceTitle: "Local price",
   getLocalPriceHint: "Check prices with AI on the road",
   getLocalPriceExpenseHint:
     'Get local price for "%{product}" in %{country}',
@@ -452,7 +452,7 @@ const en = {
   year: "Year",
   total: "Total",
   budget: "Budget",
-  noTotalBudget: "No Total Budget!",
+  noTotalBudget: "No total budget",
   infinityLeftToSpend: "You have ∞ left to spend!",
   youHaveXLeftToSpend1: "You have ",
   youHaveXLeftToSpend2: " left to spend!",
@@ -461,9 +461,9 @@ const en = {
   exceededBudgetByX1: "You exceeded your budget by ",
   slowConnection: "Slow Connection",
   megaBytePerSecond: "Mbps",
-  offlineMode: "Offline Mode",
-  notPaidLabel: "Not Paid Yet",
-  paidLabel: "Paid Back",
+  offlineMode: "Offline mode",
+  notPaidLabel: "Not paid yet",
+  paidLabel: "Paid back",
   travellers: "Nomads",
   countries: "Countries",
   currencies: "Currencies",
@@ -475,7 +475,7 @@ const en = {
   finding: "Finding",
   showXResults1: "Show",
   showXResults2: "Results",
-  noResults: "No Results",
+  noResults: "No results",
   resultsSum: "Total of results",
   allExpenses: "All expenses",
   splitSummaryTitle: "Split Summary",
@@ -496,7 +496,7 @@ const en = {
   sureSettleSplits:
     "Are you sure you want to settle the budget? Has everyone been paid back?",
   becomePremium: "Become a Premium Nomad",
-  premiumNomadInactive: "You are not a premium Nomad yet!",
+  premiumNomadInactive: "You are not a Premium Nomad yet",
   premiumStatusTitle: "You're a Premium Nomad!",
   premiumStatusSubtitle:
     "Thanks for supporting Budget for Nomads — every perk below is yours.",
@@ -633,7 +633,7 @@ const en = {
   errorShareTripText: "Please restart the app or try again later.",
   inviteTraveller: "Invite other nomads",
   toastLoginError1: "Login error",
-  toastLoginError2: "Please login again!",
+  toastLoginError2: "Please log in again.",
   toastAccountError1: "Account not found",
   toastAccountError2: "Please create a new account first!",
   toastEmailError1: "No email found",
@@ -647,29 +647,29 @@ const en = {
   undo: "Undo",
   toastUndoDeleteExpired: "Undo is no longer available for this delete.",
   error2: "Please try again later.",
-  toastSaving1: "Saving Changes",
+  toastSaving1: "Saving changes",
   toastSaving2: "Please leave the app open...",
   toastPremiumFetchError: "Error fetching premium status",
   toastSavingError1: "Could not save data",
-  toastNameError1: "No Name found",
+  toastNameError1: "No name found",
   toastNameError2:
     "There might be a problem with the apple signin process. Please try again with a different method.",
   toastAccDeleted: "Account deleted",
-  toastErrorDeleteExp: "Could not delete Expense, please try again!",
-  toastErrorRestoreExp: "Could not restore Expense, please try again!",
-  toastErrorUpdateExp: "Could not update Expense, please try again!",
-  toastErrorStoreExp: "Could not store Expense, please try again!",
+  toastErrorDeleteExp: "Could not delete the expense. Please try again.",
+  toastErrorRestoreExp: "Could not restore the expense. Please try again.",
+  toastErrorUpdateExp: "Could not update the expense. Please try again.",
+  toastErrorStoreExp: "Could not save the expense. Please try again.",
   toastSyncChanges1: "Synchronizing offline changes",
   toastSyncChanges2: "Please leave the app open...",
   toastSyncFinished1: "Online again!",
   toastSyncFinished21: "Synchronized",
-  toastSyncFinished22: "offline Changes!",
+  toastSyncFinished22: "offline changes",
   toastSyncSuccessUpToDate: "Your budget is up to date!",
   toastSyncSuccessWithCount: "Successfully synced",
   toastSyncSuccessExpenses: "expenses",
   toastSyncFailed: "Failed to sync, please try again later",
-  toastSyncSuccessTitle: "Sync Successful",
-  toastSyncFailedTitle: "Sync Failed",
+  toastSyncSuccessTitle: "Sync successful",
+  toastSyncFailedTitle: "Sync failed",
   toastSettleSuccessTitle: "Budget settled!",
   toastSettleSuccessMessage: "Everyone is paid back for this budget.",
   toastSettleFailedTitle: "Settlement failed",
@@ -684,7 +684,7 @@ const en = {
   namingBannerText: "Name your budget to keep things organized.",
   namingBannerNameIt: "Name it",
   // gpt
-  gptInfoTitle: "GPT-4 Info",
+  gptInfoTitle: "GPT-4 info",
   gptInfoText:
     "When using the \"Get Local Price\" feature, our AI performs real-time web searches to find current local prices and seasonal data for your specific location and product. GPT-4.1 analyzes your costs using up-to-date market information, seasonal trends, and current pricing data from multiple sources. The system searches for both current market prices and seasonal factors that affect pricing in your area. Keep in mind, while GPT-4.1 is a powerful AI with access to current data, it's not a certified financial advisor. Use its analysis as a guide, not definitive advice. For accurate analysis, provide as much detail as possible about your expenses. Your feedback helps enhance the system's accuracy and usefulness.",
   owes: "owes",
@@ -715,7 +715,7 @@ const en = {
   deleteRangeMessage: "“%{description}” covers several days.",
   deleteRangeOneDay: "Delete this day only",
   deleteRangeAllDays: "Delete all days",
-  unsavedChanges: "Unsaved Changes",
+  unsavedChanges: "Unsaved changes",
   unsavedChangesMessage:
     "You have unsaved changes. Would you like to restore them?",
   discard: "Discard",
@@ -739,8 +739,8 @@ const en = {
   placeholderSharedExpense: "Shared expense?",
   placeholderSharedBetween: "Shared between ... ?",
   devOfflineQueue: "Offline Queue",
-  loadingChangelog: "Loading Changelog",
-  appChanges: "App Changes",
+  loadingChangelog: "Loading changelog",
+  appChanges: "App changes",
   whatsNew: "What's new?",
   yourExpoPushToken: "Your expo push token:",
   bodyLabel: "Body:",
@@ -758,14 +758,14 @@ const en = {
   noValue: "No",
   otherChanges: "Other Changes",
   searchLabel: "Search",
-  anErrorOccurred: "An error occurred!",
+  anErrorOccurred: "An error occurred",
   okay: "Okay",
   noInternetConnection: "No internet connection",
   notifications: "Notifications",
   enableNotificationsSettings: "Please enable notifications in settings!",
   neverAskAgain: "Never ask again",
-  enterTotalBudgetNumber: "Please enter a total Budget number!",
-  chatGPTError: "Chat GPT Error",
+  enterTotalBudgetNumber: "Please enter a number for the total budget.",
+  chatGPTError: "ChatGPT error",
   noSplitsToSimplify: "Nothing to simplify",
   couldNotSimplifySplits: "Could not simplify balances",
   mustUsePhysicalDevice: "Must use physical device for Push Notifications",
@@ -784,13 +784,13 @@ const en = {
   summaryMissing: "Could not load %{names}. The totals leave it out.",
   summaryDays: "Days",
   summaryPerNomad: "Costs per nomad",
-  totalCosts: "Total Costs",
-  averageCostPerDay: "Average Cost Per Day",
-  averageCostPerMonth: "Average Cost Per Month",
-  averageCostPerYear: "Average Cost Per Year",
-  averageCostPerCountry: "Average Cost Per Country",
-  averageCostPerTrip: "Average Cost Per Budget",
-  averageCostPerTraveller: "Average Cost Per Nomad",
+  totalCosts: "Total costs",
+  averageCostPerDay: "Average cost per day",
+  averageCostPerMonth: "Average cost per month",
+  averageCostPerYear: "Average cost per year",
+  averageCostPerCountry: "Average cost per country",
+  averageCostPerTrip: "Average cost per budget",
+  averageCostPerTraveller: "Average cost per nomad",
 
   // ExpenseForm and SplitSummaryScreen translations
   expenseMarkedPaidDueToSettlement:
@@ -801,7 +801,7 @@ const en = {
     "Simplified Summary of Optimal Transactions in the budget:  ",
   yourMoneyBackWithColon: "Your money back:  ",
   youStillOweWithColon: "You still owe: ",
-  somethingWentWrongSorry: "Something must have gone wrong, sorry!",
+  somethingWentWrongSorry: "Sorry, something went wrong.",
   sureSettleSplitsFullMessage:
     "Are you sure you want to settle the budget? Has everyone been paid back? This will mark ALL expenses as paid back, regardless of their date.",
   tripSettledAllExpensesPaid:
@@ -878,6 +878,14 @@ const en = {
   selectionMoveText: "Selected expenses: %{count}. Choose the budget they move to.",
   selectionDeleteTitle: "Delete selected expenses?",
   selectionDeleteText: "Selected expenses: %{count}. They are deleted for all nomads of this budget.",
+  finderResultCount: "%{count} results",
+  finderResultOne: "1 result",
+  finderNoResultsHint: "Try another word or a wider range of days.",
+  finderClearFilters: "Clear search",
+  finderNothingYetTitle: "Nothing to find yet",
+  finderNothingYetText: "Expenses of this budget show up here once you add them.",
+  balancesCancelOutTitle: "Nothing to pay",
+  balancesCancelOutText: "The open balances cancel each other out.",
 };
 const de = {
   // special expense strings
@@ -1000,8 +1008,8 @@ const de = {
   // Form Labels
   nameLabel: "Name",
   priceIn: "Preis in ",
-  showMoreOptions: "Zeige mehr Optionen",
-  showLessOptions: "Zeige weniger Optionen",
+  showMoreOptions: "Mehr Optionen",
+  showLessOptions: "Weniger Optionen",
   showMore: "Zeige mehr",
   showLess: "Zeige weniger",
   currencyLabel: "Währung",
@@ -1030,7 +1038,7 @@ const de = {
   // Error Messages
   fetchError: "Konnte die Ausgaben nicht von der Datenbank abrufen! ",
   deleteError:
-    "Die Ausgabe konnte nicht gelöscht werden. Versuche es später noch einmal!",
+    "Die Ausgabe konnte nicht gelöscht werden. Versuche es später noch einmal.",
   profileError:
     "Das Profil konnte nicht gespeichert werden. Versuche es später noch einmal!",
 
@@ -1039,7 +1047,7 @@ const de = {
   noExpensesInPeriod: "Noch keine Ausgaben in diesem Zeitraum.",
   scrollToTop: "Nach oben",
   fallbackTimeFrame: "Bitte wähle einen Zeitraum oben in der Dropdown-Leiste.",
-  invalidInput: "Ungültige Eingabe - Bitte überprüfe die eingegebenen Daten!",
+  invalidInput: "Einige Angaben sind ungültig. Bitte überprüfe deine Eingaben.",
 
   // Walkthrough Texts
   walk1:
@@ -1229,7 +1237,7 @@ const de = {
   paywallRowExpenses: "Ausgaben pro Budget",
   paywallRowCategories: "Eigene Kategorien",
   paywallRowRates: "Neue Wechselkurse",
-  paywallRatesFree: "Alle %{hours} Std.",
+  paywallRatesFree: "Alle %{hours} h",
   paywallRatesPremium: "Jederzeit",
   paywallYearly: "Jährlich",
   paywallMonthly: "Monatlich",
@@ -1311,10 +1319,10 @@ const de = {
   paywallHintUnlimitedExpenses: "Unbegrenzt Budgets und Ausgaben hinzufügen",
 
   // auth form
-  nameInvalidInfoText: "Bitte gib einen Namen ein!",
-  emailInvalidInfoText: "Bitte gib eine gültige E-Mail-Adresse ein!",
+  nameInvalidInfoText: "Bitte gib einen Namen ein.",
+  emailInvalidInfoText: "Bitte gib eine gültige E-Mail-Adresse ein.",
   passwordInvalidInfoText:
-    "Bitte gib ein Passwort mit mindestens 6 Zeichen ein!",
+    "Bitte gib ein Passwort mit mindestens 6 Zeichen ein.",
 
   // new stuff
   tourGuideLabelPrevious: "Zurück",
@@ -1536,7 +1544,7 @@ const de = {
     "Bitte starte die App neu oder versuche es später erneut.",
   inviteTraveller: "Andere Nomaden einladen",
   toastLoginError1: "Anmeldefehler",
-  toastLoginError2: "Bitte melde dich erneut an!",
+  toastLoginError2: "Bitte melde dich erneut an.",
   toastAccountError1: "Konto nicht gefunden",
   toastAccountError2: "Bitte erstelle zuerst ein neues Konto!",
   toastEmailError1: "Keine E-Mail gefunden",
@@ -1669,7 +1677,7 @@ const de = {
   noValue: "Nein",
   otherChanges: "Andere Änderungen",
   searchLabel: "Suchen",
-  anErrorOccurred: "Ein Fehler ist aufgetreten!",
+  anErrorOccurred: "Ein Fehler ist aufgetreten",
   okay: "Okay",
   noInternetConnection: "Keine Internetverbindung",
   notifications: "Benachrichtigungen",
@@ -1715,7 +1723,7 @@ const de = {
     "Vereinfachte Zusammenfassung optimaler Transaktionen im Budget:  ",
   yourMoneyBackWithColon: "Dein Geld zurück:  ",
   youStillOweWithColon: "Du schuldest noch: ",
-  somethingWentWrongSorry: "Etwas muss schief gelaufen sein, entschuldige!",
+  somethingWentWrongSorry: "Entschuldige, da ist etwas schiefgelaufen.",
   sureSettleSplitsFullMessage:
     "Bist du sicher, dass du das Budget abrechnen möchtest? Wurde allen zurückgezahlt? Dadurch werden ALLE Ausgaben als zurückgezahlt markiert, unabhängig vom Datum.",
   tripSettledAllExpensesPaid:
@@ -1792,6 +1800,14 @@ const de = {
   selectionMoveText: "Ausgewählte Ausgaben: %{count}. Wähle das Budget, in das sie verschoben werden.",
   selectionDeleteTitle: "Ausgewählte Ausgaben löschen?",
   selectionDeleteText: "Ausgewählte Ausgaben: %{count}. Sie werden für alle Nomaden dieses Budgets gelöscht.",
+  finderResultCount: "%{count} Ergebnisse",
+  finderResultOne: "1 Ergebnis",
+  finderNoResultsHint: "Versuche ein anderes Wort oder einen größeren Zeitraum.",
+  finderClearFilters: "Suche zurücksetzen",
+  finderNothingYetTitle: "Noch nichts zu finden",
+  finderNothingYetText: "Ausgaben dieses Budgets erscheinen hier, sobald du sie hinzufügst.",
+  balancesCancelOutTitle: "Nichts zu zahlen",
+  balancesCancelOutText: "Die offenen Salden heben sich gegenseitig auf.",
 };
 const fr = {
   // special expense strings
@@ -1913,8 +1929,8 @@ const fr = {
   // Form Labels
   nameLabel: "Nom",
   priceIn: "Prix en ",
-  showMoreOptions: "Afficher plus d'options",
-  showLessOptions: "Afficher moins d'options",
+  showMoreOptions: "Plus d'options",
+  showLessOptions: "Moins d'options",
   showMore: "Afficher plus",
   showLess: "Afficher moins des",
   currencyLabel: "Devise",
@@ -1943,7 +1959,7 @@ const fr = {
   // Error Messages
   fetchError: "Impossible de récupérer les dépenses de la base de données !",
   deleteError:
-    "Impossible de supprimer la dépense - veuillez réessayer ultérieurement !",
+    "Impossible de supprimer la dépense. Veuillez réessayer plus tard.",
   profileError:
     "Impossible d'enregistrer le profil - veuillez réessayer ultérieurement !",
   fallbackTextExpenses:
@@ -1952,7 +1968,7 @@ const fr = {
   scrollToTop: "Revenir en haut",
   fallbackTimeFrame: "Veuillez choisir une période dans la barre de sélection.",
   invalidInput:
-    "Valeurs d'entrée invalides - veuillez vérifier les données entrées !",
+    "Certaines valeurs ne sont pas valides. Veuillez vérifier votre saisie.",
 
   // Walkthrough Texts
   walk1:
@@ -2121,7 +2137,8 @@ const fr = {
   duplicateExpenses: "Dupliquer",
   splitUpExpenses: "Séparer",
 
-  paywallHeadDefault: "Tous vos budgets, sans limite",
+  // The space that does not break keeps "sans limite" on one line.
+  paywallHeadDefault: "Tous vos budgets, sans\u00A0limite",
   paywallSubDefault: "Premium fonctionne sur iPhone, iPad et Mac.",
   paywallHeadBudgets: "Vos %{count} budgets gratuits sont utilisés",
   paywallSubBudgets: "Avec Premium, vous en créez autant que vous voulez.",
@@ -2226,10 +2243,10 @@ const fr = {
   paywallHintUnlimitedExpenses: "Ajoutez des budgets et dépenses illimités",
 
   // auth form
-  nameInvalidInfoText: "Veuillez entrer un nom !",
-  emailInvalidInfoText: "Veuillez entrer une adresse e-mail valide !",
+  nameInvalidInfoText: "Veuillez entrer un nom.",
+  emailInvalidInfoText: "Veuillez entrer une adresse e-mail valide.",
   passwordInvalidInfoText:
-    "Veuillez entrer un mot de passe d'au moins 6 caractères !",
+    "Veuillez entrer un mot de passe d'au moins 6 caractères.",
 
   // new stuff
   tourGuideLabelPrevious: "Précédent",
@@ -2289,8 +2306,8 @@ const fr = {
   resultsSum: "Total des résultats",
   allExpenses: "Toutes les dépenses",
   splitSummaryTitle: "Résumé des dépenses",
-  yourMoneyBack: "Votre argent est de retour",
-  youStillOwe: "Vous devez toujours",
+  yourMoneyBack: "On vous doit",
+  youStillOwe: "Vous devez encore",
   error: "Erreur",
   errorSplits: "Impossible de récupérer les soldes !",
   alertNoSplits: "Rien à simplifier",
@@ -2452,7 +2469,7 @@ const fr = {
     "Veuillez redémarrer l'application ou réessayer ultérieurement.",
   inviteTraveller: "Inviter d'autres nomades",
   toastLoginError1: "Erreur de connexion",
-  toastLoginError2: "Veuillez vous connecter à nouveau !",
+  toastLoginError2: "Veuillez vous reconnecter.",
   toastAccountError1: "Compte introuvable",
   toastAccountError2: "Veuillez d'abord créer un nouveau compte !",
   toastEmailError1: "Aucun e-mail trouvé",
@@ -2586,7 +2603,7 @@ const fr = {
   noValue: "Non",
   otherChanges: "Autres modifications",
   searchLabel: "Rechercher",
-  anErrorOccurred: "Une erreur s'est produite!",
+  anErrorOccurred: "Une erreur s'est produite",
   okay: "D'accord",
   noInternetConnection: "Aucune connexion Internet",
   notifications: "Notifications",
@@ -2632,7 +2649,7 @@ const fr = {
     "Résumé simplifié des transactions optimales dans le budget :  ",
   yourMoneyBackWithColon: "Votre argent est de retour :  ",
   youStillOweWithColon: "Vous devez toujours : ",
-  somethingWentWrongSorry: "Quelque chose a dû mal se passer, désolé !",
+  somethingWentWrongSorry: "Désolé, une erreur s'est produite.",
   sureSettleSplitsFullMessage:
     "Êtes-vous sûr de vouloir régler le budget ? Tout le monde a-t-il été remboursé ? Cela marquera TOUTES les dépenses comme remboursées, quelle que soit leur date.",
   tripSettledAllExpensesPaid:
@@ -2709,6 +2726,14 @@ const fr = {
   selectionMoveText: "Dépenses sélectionnées : %{count}. Choisissez le budget de destination.",
   selectionDeleteTitle: "Supprimer les dépenses sélectionnées ?",
   selectionDeleteText: "Dépenses sélectionnées : %{count}. Elles sont supprimées pour tous les nomades de ce budget.",
+  finderResultCount: "%{count} résultats",
+  finderResultOne: "1 résultat",
+  finderNoResultsHint: "Essayez un autre mot ou une période plus large.",
+  finderClearFilters: "Effacer la recherche",
+  finderNothingYetTitle: "Rien à trouver pour l'instant",
+  finderNothingYetText: "Les dépenses de ce budget apparaîtront ici dès que vous en ajouterez.",
+  balancesCancelOutTitle: "Rien à payer",
+  balancesCancelOutText: "Les soldes ouverts s'annulent entre eux.",
 };
 const ru = {
   // special expense strings
@@ -2829,8 +2854,8 @@ const ru = {
   // Form Labels
   nameLabel: "Имя",
   priceIn: "Цена в ",
-  showMoreOptions: "Показать больше опций",
-  showLessOptions: "Показать меньше опций",
+  showMoreOptions: "Больше опций",
+  showLessOptions: "Меньше опций",
   showMore: "Показать больше",
   showLess: "Показать меньше",
   currencyLabel: "Валюта",
@@ -2845,9 +2870,9 @@ const ru = {
   whoPaid: "Кто заплатил?",
   howShared: "Как распределены расходы?",
   whoShared: "Кто участвует в распределении расходов?",
-  paidSelf: "Оплачено самостоятельно",
-  sharedEq: "Равномерное распределение",
-  sharedEx: "Индивидуальное распределение",
+  paidSelf: "Оплачено за себя",
+  sharedEq: "Поровну",
+  sharedEx: "Индивидуально",
 
   // Dropdown Labels
   todayLabel: "Сегодня",
@@ -2859,14 +2884,15 @@ const ru = {
   // Error Messages
   fetchError: "Не удалось получить данные о расходах из базы данных! ",
   deleteError:
-    "Не удалось удалить статью расходов - пожалуйста, попробуйте позже!",
+    "Не удалось удалить статью расходов. Пожалуйста, попробуйте позже.",
   profileError: "Не удалось сохранить профиль - пожалуйста, попробуйте позже!",
   fallbackTextExpenses:
     "Нет расходов за указанный период. Добавьте новые расходы с помощью кнопки ниже!",
   noExpensesInPeriod: "Нет расходов за указанный период.",
   scrollToTop: "Наверх",
   fallbackTimeFrame: "Пожалуйста, выберите период времени в панели выбора.",
-  invalidInput: "Неверные значения - пожалуйста, проверьте введенные данные!",
+  invalidInput:
+    "Некоторые значения неверны. Пожалуйста, проверьте введённые данные.",
 
   // Walkthrough Texts
   walk1:
@@ -3032,7 +3058,7 @@ const ru = {
   duplicateExpenses: "Дублировать",
   splitUpExpenses: "Разделить",
 
-  paywallHeadDefault: "Все бюджеты без ограничений",
+  paywallHeadDefault: "Все бюджеты без\u00A0ограничений",
   paywallSubDefault: "Премиум работает на iPhone, iPad и Mac.",
   paywallHeadBudgets: "Бесплатные бюджеты использованы: %{count}",
   paywallSubBudgets: "С Премиум создавайте сколько угодно.",
@@ -3135,11 +3161,11 @@ const ru = {
   paywallHintCustomCategories: "Создавайте собственные категории",
   paywallHintUnlimitedExpenses: "Добавляйте неограниченно бюджетов и расходов",
   // auth form
-  nameInvalidInfoText: "Пожалуйста, введите имя!",
+  nameInvalidInfoText: "Пожалуйста, введите имя.",
   emailInvalidInfoText:
-    "Пожалуйста, введите действительный адрес электронной почты!",
+    "Пожалуйста, введите действительный адрес электронной почты.",
   passwordInvalidInfoText:
-    "Пожалуйста, введите пароль длиной не менее 6 символов!",
+    "Пожалуйста, введите пароль длиной не менее 6 символов.",
   tourGuideLabelPrevious: "Предыдущий",
   tourGuideLabelNext: "Следующий",
   tourGuideLabelSkip: "Пропустить",
@@ -3196,8 +3222,8 @@ const ru = {
   resultsSum: "Сумма результатов",
   allExpenses: "Все расходы",
   splitSummaryTitle: "Разделить сумму",
-  yourMoneyBack: "Ваши деньги вернутся",
-  youStillOwe: "Вы все еще должны",
+  yourMoneyBack: "Вам должны",
+  youStillOwe: "Вы ещё должны",
   error: "Ошибка",
   errorSplits: "Не удалось получить балансы!",
   alertNoSplits: "Нечего упрощать",
@@ -3365,7 +3391,7 @@ const ru = {
     "Пожалуйста, перезапустите приложение или попробуйте позже.",
   inviteTraveller: "Пригласить других номадов",
   toastLoginError1: "Ошибка входа",
-  toastLoginError2: "Пожалуйста, войдите снова!",
+  toastLoginError2: "Пожалуйста, войдите снова.",
   toastAccountError1: "Аккаунт не найден",
   toastAccountError2: "Пожалуйста, создайте новый аккаунт!",
   toastEmailError1: "Email не найден",
@@ -3498,7 +3524,7 @@ const ru = {
   noValue: "Нет",
   otherChanges: "Другие изменения",
   searchLabel: "Поиск",
-  anErrorOccurred: "Произошла ошибка!",
+  anErrorOccurred: "Произошла ошибка",
   okay: "Хорошо",
   noInternetConnection: "Нет подключения к интернету",
   notifications: "Уведомления",
@@ -3542,7 +3568,7 @@ const ru = {
     "Упрощённая сводка оптимальных переводов в бюджете:  ",
   yourMoneyBackWithColon: "Ваши деньги вернутся:  ",
   youStillOweWithColon: "Вы все еще должны: ",
-  somethingWentWrongSorry: "Что-то пошло не так, извините!",
+  somethingWentWrongSorry: "Извините, что-то пошло не так.",
   sureSettleSplitsFullMessage:
     "Вы уверены, что хотите рассчитать бюджет? Всем ли вернули долги? Это отметит ВСЕ расходы как возвращённые, независимо от даты.",
   tripSettledAllExpensesPaid:
@@ -3619,5 +3645,13 @@ const ru = {
   selectionMoveText: "Выбрано расходов: %{count}. Выберите бюджет, в который их переместить.",
   selectionDeleteTitle: "Удалить выбранные расходы?",
   selectionDeleteText: "Выбрано расходов: %{count}. Они будут удалены для всех номадов этого бюджета.",
+  finderResultCount: "Результатов: %{count}",
+  finderResultOne: "Результатов: 1",
+  finderNoResultsHint: "Попробуйте другое слово или более широкий период.",
+  finderClearFilters: "Сбросить поиск",
+  finderNothingYetTitle: "Пока нечего искать",
+  finderNothingYetText: "Расходы этого бюджета появятся здесь, как только вы их добавите.",
+  balancesCancelOutTitle: "Платить нечего",
+  balancesCancelOutText: "Открытые балансы взаимно погашаются.",
 };
 export { en, de, fr, ru };

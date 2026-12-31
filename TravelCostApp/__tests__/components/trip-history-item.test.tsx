@@ -1,10 +1,9 @@
 import * as React from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { fireEvent, waitFor } from "@testing-library/react-native";
-import * as Progress from "react-native-progress";
 
 import TripHistoryItem from "../../components/ProfileOutput/TripHistoryItem";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Pressed } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { getMMKVObject, setMMKVObject } from "../../store/mmkv";
 import { renderWithAppProviders } from "../fixtures/app-providers";
@@ -63,9 +62,17 @@ function getPressedPressableStyle(
 function expectPressedTripListItemStyle(
   screen: ReturnType<typeof renderWithAppProviders>
 ) {
-  expect(getPressedPressableStyle(screen)).toEqual(
-    GlobalStyles.pressedTripListItem
-  );
+  expect(getPressedPressableStyle(screen)).toEqual(Pressed.scale);
+}
+
+/** Color and filled share of the meter under the amounts. */
+function meter(screen: ReturnType<typeof renderWithAppProviders>) {
+  const [fill] = screen.getByTestId("trip-card-meter").children;
+  const style =
+    fill && typeof fill !== "string"
+      ? (StyleSheet.flatten(fill.props.style) as Record<string, unknown>)
+      : {};
+  return { color: style.backgroundColor, width: style.width };
 }
 
 describe("TripHistoryItem", () => {
@@ -152,13 +159,8 @@ describe("TripHistoryItem", () => {
       );
 
       await waitFor(() => {
-        expect(screen.UNSAFE_getByType(Progress.Bar).props.color).toBe(
-          GlobalStyles.colors.primary500
-        );
+        expect(meter(screen)).toEqual({ color: Colors.brand2, width: "50%" });
       });
-      expect(
-        screen.UNSAFE_getByType(Progress.Bar).props.progress
-      ).toBeCloseTo(0.5);
     });
 
     it("is red once average daily spend exceeds the daily budget", async () => {
@@ -171,13 +173,10 @@ describe("TripHistoryItem", () => {
       );
 
       await waitFor(() => {
-        expect(screen.UNSAFE_getByType(Progress.Bar).props.color).toBe(
-          GlobalStyles.colors.errorGrayed
-        );
+        expect(meter(screen)).toEqual({ color: Colors.negative, width: "100%" });
       });
-      expect(screen.UNSAFE_getByType(Progress.Bar).props.progress).toBe(1);
       expect(StyleSheet.flatten(screen.getByText("∞").props.style).color).toBe(
-        GlobalStyles.colors.errorGrayed
+        Colors.negativeText
       );
     });
   });
@@ -271,7 +270,7 @@ describe("TripHistoryItem", () => {
     );
 
     expect(screen.getByText("€75")).toBeTruthy();
-    expect(screen.UNSAFE_queryAllByType(Progress.Bar)).toHaveLength(0);
+    expect(screen.queryByTestId("trip-card-meter")).toBeNull();
     expect(screen.queryByText("∞")).toBeNull();
   });
 });

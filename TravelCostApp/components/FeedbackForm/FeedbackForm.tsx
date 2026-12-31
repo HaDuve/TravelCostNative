@@ -101,7 +101,7 @@ const FeedbackForm: React.FC<FeedbackFormProps> = ({ isVisible, onClose }) => {
           style={[styles.textInput, isFocused && styles.textInputFocused]}
           accessibilityLabel={i18n.t("feedbackTitle")}
           placeholder={i18n.t("feedbackPlaceholder")}
-          placeholderTextColor={Colors.ink4}
+          placeholderTextColor={Colors.ink3}
           cursorColor={Colors.brand2}
           selectionColor={Colors.brand2}
           onFocus={() => setIsFocused(true)}

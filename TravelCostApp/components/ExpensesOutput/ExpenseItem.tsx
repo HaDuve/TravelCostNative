@@ -425,7 +425,8 @@ const styles = StyleSheet.create({
     color: Colors.ink3,
     textAlign: "right",
   },
+  // still readable: a hidden Special expense is left out of sums, not of the list
   muted: {
-    color: Colors.ink4,
+    color: Colors.ink3,
   },
 });

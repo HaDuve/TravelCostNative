@@ -1,3 +1,4 @@
+import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -38,7 +39,8 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     paddingHorizontal: 8,
     borderRadius: Radius.lg,
-    backgroundColor: Colors.negative,
+    // the darker red: the label is small white text
+    backgroundColor: Colors.negativeText,
   },
   label: {
     ...Type.captionStrong,

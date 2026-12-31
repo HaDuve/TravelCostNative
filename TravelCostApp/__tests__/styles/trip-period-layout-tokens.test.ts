@@ -1,57 +1,73 @@
 import { Dimensions } from "react-native";
 
 import { layoutFor } from "../../util/layout";
-import { dynamicScale } from "../../util/scalingUtil";
 import { tripPeriodLayoutTokens } from "../../styles/trip-period-layout-tokens";
 
-describe("trip-period-layout-tokens", () => {
-  const phoneViewport = { width: 390, height: 844 };
+function tokensAt(width: number, height: number) {
+  jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue({ width, height, scale: 3, fontScale: 1 });
+  const layout = layoutFor({ width, height });
+  return { layout, tokens: tripPeriodLayoutTokens(layout) };
+}
 
-  beforeEach(() => {
-    jest.spyOn(Dimensions, "get").mockReturnValue({
-      width: phoneViewport.width,
-      height: phoneViewport.height,
-      scale: 3,
-      fontScale: 1,
-    });
-  });
-
+describe("tripPeriodLayoutTokens", () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it("preserves narrow-phone period chrome sizes from the legacy dynamicScale baseline", () => {
-    const layout = layoutFor(phoneViewport);
-    const tokens = tripPeriodLayoutTokens(layout);
+  it("gives a phone a 28 point title inside the page gutter, with the switch below it", () => {
+    const { layout, tokens } = tokensAt(390, 844);
 
-    expect(tokens.headerCard.minHeight).toBe(dynamicScale(52, true));
-    expect(tokens.headerCard.paddingVertical).toBe(dynamicScale(4, true));
-    expect(tokens.dropdownContainer.marginTop).toBe(dynamicScale(2, true));
-    expect(tokens.periodHeaderRow.gap).toBe(dynamicScale(12, true));
-    expect(tokens.periodHeaderRow.marginTop).toBe(dynamicScale(18, true));
-    expect(tokens.periodHeaderRow.paddingHorizontal).toBe(dynamicScale(12));
-    expect(tokens.periodDateHeader.marginTop).toBe(dynamicScale(12, true));
-    expect(tokens.periodDateHeader.marginLeft).toBe(dynamicScale(18));
-    expect(tokens.periodDateHeader.marginBottom).toBe(dynamicScale(-4, true));
-    expect(tokens.periodHeaderLabelFontSize).toBe(dynamicScale(28, false, 0.5));
+    expect(tokens.isCompact).toBe(false);
+    expect(tokens.titleFontSize).toBe(28);
+    expect(tokens.gutter).toBe(layout.space(3));
+    expect(tokens.container).toEqual({
+      paddingHorizontal: layout.space(3),
+      paddingTop: layout.space(2),
+      paddingBottom: layout.space(2),
+    });
+    expect(tokens.titleRow.minHeight).toBe(44);
+    expect(tokens.titleRow.gap).toBe(layout.space(2));
+    expect(tokens.periodHeaderRow.marginTop).toBe(layout.space(2));
   });
 
-  it("uses layout spacing tokens on wide breakpoints", () => {
-    const wide = layoutFor({ width: 1024, height: 768 });
-    const tokens = tripPeriodLayoutTokens(wide);
+  it("saves height on a phone that lies on its side", () => {
+    const { layout, tokens } = tokensAt(844, 390);
 
-    expect(tokens.periodHeaderLabelFontSize).toBe(34);
-    expect(tokens.periodHeaderRow.gap).toBe(20);
-    expect(tokens.headerCard.minHeight).toBe(40);
+    expect(tokens.isCompact).toBe(true);
+    expect(tokens.titleFontSize).toBe(22);
+    expect(tokens.container.paddingTop).toBe(layout.space(1));
+    expect(tokens.container.paddingBottom).toBe(layout.space(1));
+    expect(tokens.periodHeaderRow.marginTop).toBe(0);
   });
 
-  it("uses non-overlapping layout spacing on medium tablet landscape", () => {
-    const mediumLandscape = layoutFor({ width: 736, height: 414 });
-    const tokens = tripPeriodLayoutTokens(mediumLandscape);
+  it.each([
+    [820, 1180],
+    [1194, 834],
+    [1512, 945],
+  ])("keeps the full header at %dx%d", (width, height) => {
+    expect(tokensAt(width, height).tokens.isCompact).toBe(false);
+  });
 
-    expect(tokens.periodDateHeader.marginBottom).toBe(mediumLandscape.space(1));
-    expect(Number(tokens.periodDateHeader.marginBottom)).toBeGreaterThanOrEqual(0);
-    expect(tokens.periodHeaderRow.gap).toBe(mediumLandscape.space(2));
-    expect(tokens.dividerBar.marginTop).toBe(mediumLandscape.space(3));
+  it("caps the period switch at the width of a control", () => {
+    const { layout, tokens } = tokensAt(1194, 834);
+
+    expect(tokens.periodHeaderRow.maxWidth).toBe(layout.controlMaxWidth);
+    expect(tokens.periodHeaderRow.width).toBe("100%");
+  });
+
+  it.each([
+    [390, 844],
+    [844, 390],
+    [736, 414],
+    [1194, 834],
+  ])("pulls no line over another one at %dx%d", (width, height) => {
+    const { tokens } = tokensAt(width, height);
+
+    expect(tokens.periodDateHeader.marginBottom).toBeGreaterThanOrEqual(0);
+    expect(tokens.periodHeaderRow.marginTop).toBeGreaterThanOrEqual(0);
+    expect(tokens.container.paddingTop).toBeGreaterThanOrEqual(0);
+    expect(tokens.container.paddingBottom).toBeGreaterThanOrEqual(0);
   });
 });

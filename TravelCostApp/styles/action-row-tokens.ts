@@ -29,7 +29,7 @@ export const ActionRowTokens = {
   hintFontSize: scaled(13),
   chevronSize: scaled(18),
   gradients: {
-    primary: GlobalStyles.gradientPrimaryButton,
+    /** The lime of Premium. */
     promotional: GlobalStyles.gradientColorsButton,
   },
   press: { opacity: 0.72, transform: [{ scale: 0.985 }] },

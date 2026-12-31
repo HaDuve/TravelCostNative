@@ -20,8 +20,7 @@ jest.mock("expo-haptics", () => ({
 }));
 
 import ProfileToolbar from "../../components/ManageProfile/ProfileToolbar";
-import { GlobalStyles } from "../../constants/styles";
-import { ProfileToolbarTokens } from "../../styles/profile-toolbar-tokens";
+import { TOUCH_TARGET } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { asyncStoreSafeClear } from "../../store/async-storage";
@@ -50,66 +49,86 @@ describe("Profile toolbar", () => {
     alertSpy?.mockRestore();
   });
 
-  it("does not add top safe-area padding because SafeAreaWrapper already insets the app", () => {
+  function renderToolbar(user: Record<string, unknown> = {}) {
     const navigation = { navigate: jest.fn() };
-    const screen = renderWithAppProviders(
-      <ProfileToolbar
-        navigation={navigation as any}
-        setIsFetchingLogout={jest.fn()}
-      />,
-      profileToolbarProviders,
-    );
-
-    const shell = StyleSheet.flatten(
-      screen.getByTestId("profile-floating-toolbar").props.style,
-    ) as Record<string, unknown>;
-    expect(shell.paddingTop).not.toBe(44);
-  });
-
-  it("keeps the icon row no taller than icon size plus small padding", () => {
-    const navigation = { navigate: jest.fn() };
+    const setHasNewChanges = jest.fn();
     const screen = renderWithAppProviders(
       <ProfileToolbar
         navigation={navigation as any}
         setIsFetchingLogout={jest.fn()}
       />,
       {
-        wrapNavigation: false,
-        auth: { uid: "u1", logout: jest.fn() },
-        trip: { tripid: "t1", setCurrentTrip: jest.fn(async () => {}) },
-        expenses: { setExpenses: jest.fn() },
-        user: {
-          userName: "Alice",
-          freshlyCreated: false,
-          hasNewChanges: false,
-          setHasNewChanges: jest.fn(),
-          setUserName: jest.fn(async () => {}),
-          setTripHistory: jest.fn(),
-        },
+        ...profileToolbarProviders,
+        user: { ...profileToolbarProviders.user, setHasNewChanges, ...user },
       }
     );
+    return { screen, navigation, setHasNewChanges };
+  }
 
-    const buttons = screen.getByTestId("profile-toolbar-buttons");
-    const buttonRow = StyleSheet.flatten(buttons.props.style) as Record<
-      string,
-      unknown
-    >;
-    expect(buttonRow.minHeight).toBe(ProfileToolbarTokens.contentHeight);
-    expect(buttonRow.minHeight).toBeLessThanOrEqual(
-      ProfileToolbarTokens.iconSize + 2 * ProfileToolbarTokens.iconHitPadding
-    );
+  it("keeps what's new, settings and sign out at hand, each with a spoken name", () => {
+    const { screen } = renderToolbar();
 
-    const shell = StyleSheet.flatten(
-      screen.getByTestId("profile-floating-toolbar").props.style
-    ) as Record<string, unknown>;
-    expect(shell.backgroundColor).toBeUndefined();
+    expect(
+      screen.getAllByRole("button").map((button) => button.props.accessibilityLabel)
+    ).toEqual([
+      i18n.t("appChanges"),
+      i18n.t("settingsTitle"),
+      i18n.t("logoutLabel"),
+    ]);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("profile-toolbar-buttons").props.style
+      )
+    ).toMatchObject({ flexDirection: "row", alignItems: "center" });
+  });
 
-    const chrome = StyleSheet.flatten(
-      screen.getByTestId("profile-toolbar-chrome").props.style
-    ) as Record<string, unknown>;
-    expect(chrome.backgroundColor).toBe(GlobalStyles.colors.backgroundColor);
-    expect(chrome.paddingBottom).toBe(ProfileToolbarTokens.paddingVertical);
-    expect(chrome.minHeight).toBe(ProfileToolbarTokens.chromeHeight);
+  it("gives every round button a full touch target", () => {
+    const { screen } = renderToolbar();
+
+    screen.getAllByRole("button").forEach((button) => {
+      const rawStyle = button.props.style;
+      const { width, height } = StyleSheet.flatten(
+        typeof rawStyle === "function" ? rawStyle({ pressed: false }) : rawStyle
+      ) as { width: number; height: number };
+      const slop = button.props.hitSlop ?? 0;
+
+      expect(width).toBe(height);
+      expect(width + 2 * slop).toBeGreaterThanOrEqual(TOUCH_TARGET);
+    });
+  });
+
+  it("opens What's new and takes the dot of unseen changes away", () => {
+    const { screen, navigation, setHasNewChanges } = renderToolbar({
+      hasNewChanges: true,
+    });
+    expect(screen.getByTestId("profile-toolbar-changelog-badge")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("profile-toolbar-changelog"));
+
+    expect(navigation.navigate).toHaveBeenCalledWith("Changelog");
+    expect(setHasNewChanges).toHaveBeenCalledWith(false);
+  });
+
+  it("shows no dot while there is nothing new", () => {
+    const { screen } = renderToolbar({ hasNewChanges: false });
+
+    expect(screen.queryByTestId("profile-toolbar-changelog-badge")).toBeNull();
+  });
+
+  it("opens the settings", () => {
+    const { screen, navigation } = renderToolbar();
+
+    fireEvent.press(screen.getByTestId("profile-toolbar-settings"));
+
+    expect(navigation.navigate).toHaveBeenCalledWith("Settings");
+  });
+
+  it("offers a freshly created account nothing but the way out", () => {
+    const { screen } = renderToolbar({ freshlyCreated: true });
+
+    expect(
+      screen.getAllByRole("button").map((button) => button.props.accessibilityLabel)
+    ).toEqual([i18n.t("logoutLabel")]);
   });
 
   it("signs the User out when they confirm logout", async () => {
@@ -149,7 +168,7 @@ describe("Profile toolbar", () => {
       }
     );
 
-    fireEvent.press(screen.getByTestId("icon-exit-outline"));
+    fireEvent.press(screen.getByTestId("profile-toolbar-logout"));
 
     await waitFor(() => {
       expect(logout).toHaveBeenCalledWith("t1");
@@ -188,7 +207,7 @@ describe("Profile toolbar", () => {
       }
     );
 
-    fireEvent.press(screen.getByTestId("icon-exit-outline"));
+    fireEvent.press(screen.getByTestId("profile-toolbar-logout"));
 
     expect(alertSpy).toHaveBeenCalledWith(
       i18n.t("signOutAlertMess"),

@@ -89,6 +89,9 @@ export function getCurrencyAffixes(currency?: string): {
   return { prefix: match[1], suffix: match[2] };
 }
 
+/** Stands between the name of a period and its sum in a screen title. */
+export const TITLE_SEPARATOR = " · ";
+
 export function processTitleStringFilteredPiecharts(
   periodName: string,
   tripCurrency: string,
@@ -111,17 +114,16 @@ export function processTitleStringFilteredPiecharts(
   if (nonTranslatedPeriodNames.includes(periodName)) {
     periodName = i18n.t(dictionaryToTranslate[periodName]);
   }
-  // to process the period name we must take out the last part of the string ending with "-"
-  // take into consideration that some strings dont have a "-" at the end
-  const lastDashIndex = periodName.lastIndexOf("-");
-  const noIndexFound = lastDashIndex === -1;
-  const periodNameProcessed = noIndexFound
-    ? periodName + " - "
-    : periodName.slice(0, lastDashIndex + 1) + " ";
-  const newPeriodName =
-    periodNameProcessed +
-    formatExpenseWithCurrency(itemData.item.sumCat, tripCurrency);
-  return newPeriodName;
+  // "Yesterday · €9" carries the sum of the whole period: keep its name only.
+  const sumStart = periodName.lastIndexOf(TITLE_SEPARATOR.trim());
+  const name = (
+    sumStart === -1 ? periodName : periodName.slice(0, sumStart)
+  ).trim();
+  return (
+    name +
+    TITLE_SEPARATOR +
+    formatExpenseWithCurrency(itemData.item.sumCat, tripCurrency)
+  );
 }
 
 export function truncateString(str: string, n: number) {

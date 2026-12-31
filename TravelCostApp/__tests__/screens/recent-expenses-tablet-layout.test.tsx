@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Dimensions, StyleSheet } from "react-native";
+import { within } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -126,37 +127,69 @@ describe("RecentExpenses tablet layout adapter", () => {
     jest.restoreAllMocks();
   });
 
-  it("does not apply tablet padding on phone portrait widths", () => {
-    const screen = renderRecentExpensesWithLayout(390, 844);
+  it.each([
+    ["a phone", 390, 844],
+    ["a phone on its side", 844, 390],
+    ["an iPad", 834, 1194],
+  ])("leaves the spacing around the content to its header on %s", (_name, width, height) => {
+    const screen = renderRecentExpensesWithLayout(width, height);
     const container = StyleSheet.flatten(
-      screen.getByTestId("recent-expenses-screen").props.style
+      screen.getByTestId("recent-expenses-page").props.style
     ) as Record<string, unknown>;
 
     expect(container.paddingTop).toBeUndefined();
+    expect(container.paddingHorizontal).toBeUndefined();
+    expect(screen.getByTestId("period-trip-title")).toBeTruthy();
   });
 
-  it("applies tablet padding when the layout profile is no longer narrow", () => {
-    const portrait = StyleSheet.flatten(
-      renderRecentExpensesWithLayout(390, 844).getByTestId("recent-expenses-screen")
-        .props.style
-    ) as Record<string, unknown>;
-    const landscape = StyleSheet.flatten(
-      renderRecentExpensesWithLayout(844, 390).getByTestId("recent-expenses-screen")
-        .props.style
-    ) as Record<string, unknown>;
+  it("moves the period switch beside the title on a phone on its side, where height is short", () => {
+    const upright = renderRecentExpensesWithLayout(390, 844);
+    expect(
+      within(upright.getByTestId("period-header-row")).getByTestId(
+        "period-switch"
+      )
+    ).toBeTruthy();
+    upright.unmount();
 
-    expect(portrait.paddingTop).toBeUndefined();
-    expect(landscape.paddingTop).toBeGreaterThan(0);
+    const onItsSide = renderRecentExpensesWithLayout(844, 390);
+    // no row of its own, but still there
+    expect(onItsSide.queryByTestId("period-header-row")).toBeNull();
+    expect(onItsSide.getByTestId("period-switch")).toBeTruthy();
   });
 
-  it("wraps ledger content in a 960px ContentFrame on wide layouts", () => {
+  it("centers the page at the width of content on wide layouts", () => {
     const screen = renderRecentExpensesWithLayout(1194, 834);
-    const frame = StyleSheet.flatten(
-      screen.getByTestId("recent-expenses-content-frame").props.style
+    const page = StyleSheet.flatten(
+      screen.getByTestId("recent-expenses-page").props.style
     ) as Record<string, unknown>;
 
-    expect(frame.maxWidth).toBe(960);
-    expect(frame.alignSelf).toBe("center");
+    expect(page.maxWidth).toBe(960);
+    expect(page.alignSelf).toBe("center");
+  });
+
+  it("keeps the list at the width of content when it has a desktop window to itself", () => {
+    const screen = renderRecentExpensesWithLayout(1512, 945, []);
+    const column = StyleSheet.flatten(
+      screen.getByTestId("recent-expenses-list-column").props.style
+    ) as Record<string, unknown>;
+
+    expect(column.maxWidth).toBe(960);
+    // it starts where the page starts, like the other tabs
+    expect(column.alignSelf).toBeUndefined();
+  });
+
+  it("lets the list fill the room beside the breakdown on desktop", () => {
+    const screen = renderRecentExpensesWithLayout(1512, 945);
+    const page = StyleSheet.flatten(
+      screen.getByTestId("recent-expenses-page").props.style
+    ) as Record<string, unknown>;
+    const column = StyleSheet.flatten(
+      screen.getByTestId("recent-expenses-list-column").props.style
+    ) as Record<string, unknown>;
+
+    expect(page).toMatchObject({ flexDirection: "row", maxWidth: 1440 });
+    expect(column.flex).toBe(1);
+    expect(column.maxWidth).toBeFalsy();
   });
 
   it("shows the category breakdown next to the list on desktop windows", () => {

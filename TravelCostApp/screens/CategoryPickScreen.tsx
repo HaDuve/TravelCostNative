@@ -18,18 +18,13 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
+import { ControlFrame } from "../components/layout/ContentFrame";
 import ActionRow from "../components/UI/ActionRow";
 import IconChip from "../components/UI/IconChip";
 import ModalFooter from "../components/UI/ModalFooter";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import RoundIconButton from "../components/UI/RoundIconButton";
-import {
-  Colors,
-  Elevation,
-  Pressed,
-  scaled,
-  Type,
-} from "../constants/theme";
+import { Colors, Elevation, Pressed, scaled, Type } from "../constants/theme";
 
 import { i18n } from "../i18n/i18n";
 import { TripContext } from "../store/trip-context";
@@ -46,9 +41,7 @@ import Animated, {
   withTiming,
   cancelAnimation,
 } from "react-native-reanimated";
-import Sortable, {
-  type SortableGridRenderItem,
-} from "react-native-sortables";
+import Sortable, { type SortableGridRenderItem } from "react-native-sortables";
 
 import PropTypes from "prop-types";
 import { MAX_OWN_CATEGORIES_NONPREMIUM } from "../confAppConstants";
@@ -134,10 +127,10 @@ function CategoryTileContent({
       withSequence(
         withTiming(-1.5, { duration: 90 }),
         withTiming(1.5, { duration: 180 }),
-        withTiming(0, { duration: 90 })
+        withTiming(0, { duration: 90 }),
       ),
       -1,
-      false
+      false,
     );
     return () => {
       cancelAnimation(wobble);
@@ -209,7 +202,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
   const layout = useMemo(() => layoutFor({ width, height }), [width, height]);
   const tokens = useMemo(
     () => categoryPickLayoutTokens(layout, fontScale, width),
-    [layout, fontScale, width]
+    [layout, fontScale, width],
   );
   const numColumns = categoryPickColumnCount(layout);
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
@@ -231,7 +224,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       cat: NEW_CATEGORY_CAT,
       catString: i18n.t("catNewString"),
     }),
-    []
+    [],
   );
 
   const cachedOnMount = useMemo(() => {
@@ -242,26 +235,22 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
   const [categoryList, setCategoryList] = useState(() => {
     const cached = categoryStore.getCached();
     const base =
-      cached && cached.length > 0
-        ? cached
-        : defaultTripCategoryList();
+      cached && cached.length > 0 ? cached : defaultTripCategoryList();
     return appendNewCategoryTile(base, newCategoryTile);
   });
   const [isLoading, setIsLoading] = useState(!cachedOnMount);
   const [hasCachedList, setHasCachedList] = useState(cachedOnMount);
   const [isReordering, setIsReordering] = useState(false);
-  const [orderBeforeReorder, setOrderBeforeReorder] = useState<Category[] | null>(
-    null
-  );
+  const [orderBeforeReorder, setOrderBeforeReorder] = useState<
+    Category[] | null
+  >(null);
   const [isSavingOrder, setIsSavingOrder] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   const selectedCategory = useMemo(() => {
     if (!expenseId) return undefined;
     const temp = getExpenseCat(expenseId) as
-      | { category?: string }
-      | undefined
-      | null;
+      { category?: string } | undefined | null;
     return temp?.category;
   }, [expenseId]);
 
@@ -274,7 +263,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       "reduceMotionChanged",
       (enabled) => {
         setReduceMotion(enabled);
-      }
+      },
     );
     return () => {
       mounted = false;
@@ -287,8 +276,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       if (isReordering) return;
       let cancelled = false;
       const loadCategories = async () => {
-        const hadCache =
-          (categoryStore.getCached()?.length ?? 0) > 0;
+        const hadCache = (categoryStore.getCached()?.length ?? 0) > 0;
         if (!hadCache) {
           setIsLoading(true);
         }
@@ -309,7 +297,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       return () => {
         cancelled = true;
       };
-    }, [categoryStore, isOnline, isReordering, newCategoryTile, tripid])
+    }, [categoryStore, isOnline, isReordering, newCategoryTile, tripid]),
   );
 
   const showSpinner = shouldShowCategoryPickSpinner({
@@ -319,7 +307,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
 
   async function openWhenOnline(
     screen: "ManageCategory" | "CategoryEditor",
-    params?: { pickAfterSave: boolean; expenseId?: string }
+    params?: { pickAfterSave: boolean; expenseId?: string },
   ) {
     if (!isOnline && !(await isConnectionFastEnoughAsBool())) {
       Alert.alert(i18n.t("alertOffline"), i18n.t("alertNeedOnlineCategory"));
@@ -370,7 +358,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
         pickedCat: result.pickedCat,
       });
     },
-    [expenseId, navigation]
+    [expenseId, navigation],
   );
 
   async function catPressHandler(item: Category) {
@@ -416,8 +404,9 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
 
   const persistCurrentOrder = useCallback(
     async (listToSave: Category[]) => {
-      const previous =
-        withoutNewCategoryTile(orderBeforeReorder ?? categoryList);
+      const previous = withoutNewCategoryTile(
+        orderBeforeReorder ?? categoryList,
+      );
       const next = withoutNewCategoryTile(listToSave);
       setIsSavingOrder(true);
       try {
@@ -426,7 +415,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           tripid,
           previous,
           next,
-          { isOnline }
+          { isOnline },
         );
 
         if (result.status === "saved") {
@@ -437,12 +426,13 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           return;
         }
 
-        setCategoryList(
-          appendNewCategoryTile(result.list, newCategoryTile)
-        );
+        setCategoryList(appendNewCategoryTile(result.list, newCategoryTile));
 
         if (result.status === "offline") {
-          Alert.alert(i18n.t("alertOffline"), i18n.t("alertNeedOnlineCategory"));
+          Alert.alert(
+            i18n.t("alertOffline"),
+            i18n.t("alertNeedOnlineCategory"),
+          );
           setIsReordering(false);
           setOrderBeforeReorder(null);
           return;
@@ -471,7 +461,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       orderBeforeReorder,
       tripid,
       userCtx,
-    ]
+    ],
   );
 
   async function finishReorder() {
@@ -491,12 +481,11 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       const movable = withoutNewCategoryTile(categoryList);
       const fromIndex = movable.findIndex((c) => c.cat === item.cat);
       if (fromIndex < 0) return;
-      const toIndex =
-        direction === "earlier" ? fromIndex - 1 : fromIndex + 1;
+      const toIndex = direction === "earlier" ? fromIndex - 1 : fromIndex + 1;
       if (toIndex < 0 || toIndex >= movable.length) return;
       setCategoryList(moveCategoryAt(categoryList, fromIndex, toIndex));
     },
-    [categoryList, isReordering]
+    [categoryList, isReordering],
   );
 
   // The color a category has everywhere else, from its place in the list.
@@ -606,10 +595,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
             },
             isFixed && styles.newTile,
             selected && styles.selectedTile,
-            isReordering &&
-              reduceMotion &&
-              !isFixed &&
-              styles.reorderHighlight,
+            isReordering && reduceMotion && !isFixed && styles.reorderHighlight,
           ]}
         >
           <CategoryTileContent
@@ -639,7 +625,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       reduceMotion,
       selectedCategory,
       tokens,
-    ]
+    ],
   );
 
   // Same grid as the list below, so nothing jumps when reordering starts.
@@ -730,7 +716,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
             onDragEnd={({ data }) => {
               const withoutNew = withoutNewCategoryTile(data);
               setCategoryList(
-                appendNewCategoryTile(withoutNew, newCategoryTile)
+                appendNewCategoryTile(withoutNew, newCategoryTile),
               );
             }}
             overflow="visible"
@@ -756,14 +742,16 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
 
       {!isReordering ? (
         <ModalFooter>
-          <ActionRow
-            testID="category-pick-skip"
-            tier="secondary"
-            label={i18n.t("skipCategory")}
-            icon="arrow-forward-outline"
-            style={styles.footerAction}
-            onPress={skipCategoryHandler}
-          />
+          <ControlFrame layout={layout}>
+            <ActionRow
+              testID="category-pick-skip"
+              tier="secondary"
+              label={i18n.t("skipCategory")}
+              icon="arrow-forward-outline"
+              style={styles.footerAction}
+              onPress={skipCategoryHandler}
+            />
+          </ControlFrame>
         </ModalFooter>
       ) : null}
     </View>

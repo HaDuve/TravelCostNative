@@ -17,6 +17,7 @@ import { i18n } from "../i18n/i18n";
 import { useNavigation } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import FinderResultsList from "../components/Finder/FinderResultsList";
+import TabPage from "../components/layout/TabPage";
 import TabScreenHeader from "../components/layout/TabScreenHeader";
 import Autocomplete from "../components/UI/Autocomplete";
 import { FormCard, FormRow } from "../components/UI/FormCard";
@@ -180,31 +181,37 @@ const FinderScreen = () => {
       }
       return isFiltered;
     });
-  }, [expenses, checkedDate, startDate, endDate, searchQuery, checkedQuery]);
+  }, [
+    expenses,
+    checkedDate,
+    startDateStr,
+    endDateStr,
+    searchQuery,
+    checkedQuery,
+  ]);
 
-  const queryString = checkedQuery ? searchQuery : "";
-  const dateString = checkedDate
-    ? DateTime.fromISO(startDate).toLocaleString() +
-      " - " +
-      DateTime.fromISO(endDate).toLocaleString()
-    : "";
-  const allEpensesQueryString =
-    queryString === "" && dateString === "" ? i18n.t("allExpenses") : "";
+  const shownStart = startDate ? toShortFormat(new Date(startDate)) : "";
+  const shownEnd = endDate ? toShortFormat(new Date(endDate)) : "";
+  const dateValue = !checkedDate
+    ? i18n.t("finderAnyDate")
+    : dateIsRanged
+      ? `${shownStart} – ${shownEnd}`
+      : shownStart;
+
+  // What the charts are titled with: the search word and the days.
+  const chartsTitle =
+    [checkedQuery ? searchQuery.trim() : "", checkedDate ? dateValue : ""]
+      .filter(Boolean)
+      .join(", ") || i18n.t("allExpenses");
 
   const findPressedHandler = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     trackEvent(VexoEvents.FINDER_PRESSED);
     navigation.navigate("FilteredPieCharts", {
       expenses: toExpenseNavigationDtos(filteredExpenses),
-      dayString: allEpensesQueryString + queryString + " " + dateString,
+      dayString: chartsTitle,
     });
-  }, [
-    navigation,
-    filteredExpenses,
-    allEpensesQueryString,
-    queryString,
-    dateString,
-  ]);
+  }, [navigation, filteredExpenses, chartsTitle]);
 
   const numberOfResults = filteredExpenses?.length;
   const foundResults = filteredExpenses?.length > 0 ? true : false;
@@ -277,20 +284,25 @@ const FinderScreen = () => {
         ...suggestionData.slice(0, 2),
       ];
 
-  const clearDate = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const resetDate = () => {
     setCheckedDate(false);
     setStartDate(getFormattedDate(DateTime.now()));
     setEndDate(getFormattedDate(DateTime.now()));
   };
-
-  const shownStart = startDate ? toShortFormat(new Date(startDate)) : "";
-  const shownEnd = endDate ? toShortFormat(new Date(endDate)) : "";
-  const dateValue = !checkedDate
-    ? i18n.t("finderAnyDate")
-    : dateIsRanged
-      ? `${shownStart} – ${shownEnd}`
-      : shownStart;
+  const clearDate = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    resetDate();
+  };
+  const clearSearch = () => {
+    setSearchQuery("");
+    setCheckedQuery(false);
+  };
+  const clearFilters = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    clearSearch();
+    resetDate();
+  };
+  const isFiltering = checkedQuery || checkedDate;
 
   const filters = (
     <View
@@ -310,10 +322,7 @@ const FinderScreen = () => {
         placeholder={i18n.t("finderSearchPlaceholder")}
         leadingIcon="search"
         suggestionsAs="chips"
-        onClear={() => {
-          setSearchQuery("");
-          setCheckedQuery(false);
-        }}
+        onClear={clearSearch}
         clearLabel={i18n.t("reset")}
         hideLabel
       />
@@ -370,18 +379,19 @@ const FinderScreen = () => {
           </View>
         </FormRow>
       </FormCard>
-      <View style={styles.summary}>
-        <Text testID="finder-results-sum" style={styles.summaryText}>
-          {foundResults
-            ? `${numberOfResults} ${i18n.t(
-                "showXResults2",
-              )} · ${formatExpenseWithCurrency(
-                sumOfResults,
-                tripCtx.tripCurrency,
-              )}`
-            : i18n.t("noResults")}
-        </Text>
-        {foundResults && (
+      {/* Without results, the list below says so, with a way out. */}
+      {foundResults && (
+        <View style={styles.summary}>
+          <Text testID="finder-results-sum" style={styles.summaryText}>
+            {`${
+              numberOfResults === 1
+                ? i18n.t("finderResultOne")
+                : i18n.t("finderResultCount", { count: numberOfResults })
+            } · ${formatExpenseWithCurrency(
+              sumOfResults,
+              tripCtx.tripCurrency,
+            )}`}
+          </Text>
           <Pressable
             testID="finder-show-results"
             accessibilityRole="button"
@@ -401,38 +411,41 @@ const FinderScreen = () => {
               color={Colors.brand2}
             />
           </Pressable>
-        )}
-      </View>
+        </View>
+      )}
     </View>
   );
 
   return (
-    <View style={styles.container}>
+    <TabPage layout={layout} testID="finder-page">
       <TabScreenHeader
         testID="finder-header"
         title={i18n.t("finderTab")}
         metaLabel={tripCtx.tripName}
       />
-      <View style={[styles.body, sideBySide && styles.bodySideBySide]}>
+      <View
+        testID="finder-body"
+        style={[styles.body, sideBySide && styles.bodySideBySide]}
+      >
         {filters}
-        <FinderResultsList expenses={filteredExpenses} />
+        <FinderResultsList
+          expenses={filteredExpenses}
+          isFiltering={isFiltering}
+          onClearFilters={clearFilters}
+        />
       </View>
       <DatePickerModal
         showDatePickerRange={showDatePickerRange}
         onCancelRange={onCancelRange}
         onConfirmRange={onConfirmRange}
       />
-    </View>
+    </TabPage>
   );
 };
 
 export default FinderScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.canvas,
-  },
   body: {
     flex: 1,
   },

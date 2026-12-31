@@ -8,7 +8,7 @@ import { useLayoutProfile } from "../../store/layout-context";
 import { useNavigation } from "@react-navigation/native";
 import { DateTime } from "luxon";
 import PropTypes from "prop-types";
-import { isIsoDate } from "../../util/date";
+import { isIsoDate, toShortFormat } from "../../util/date";
 import type { ActionRowAction } from "./ActionRowStack";
 
 type NavigateFn = (
@@ -29,7 +29,7 @@ export function buildAddExpenseHereAction(
     tier: "primary",
     label: i18n.t("addExp"),
     hint: i18n.t("addExpHereHint", {
-      date: DateTime.fromISO(dayISO).toLocaleString(),
+      date: toShortFormat(DateTime.fromISO(dayISO)),
     }),
     icon: "add-circle-outline",
     onPress: () => {

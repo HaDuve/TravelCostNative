@@ -2,7 +2,13 @@ import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import { Colors, Pressed, scaled, TOUCH_TARGET, Type } from "../../constants/theme";
+import {
+  Colors,
+  Pressed,
+  scaled,
+  TOUCH_TARGET,
+  Type,
+} from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 
 type MoreOptionsToggleProps = {

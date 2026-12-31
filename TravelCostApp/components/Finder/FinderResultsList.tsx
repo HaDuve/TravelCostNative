@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import PropTypes from "prop-types";
 
 import ExpenseListEntryRow from "../ExpensesOutput/ExpenseListEntryRow";
+import ActionRow from "../UI/ActionRow";
 import EmptyState from "../UI/EmptyState";
 import { useDatedExpenseListEntries } from "../../hooks/useExpenseListEntries";
 import { i18n } from "../../i18n/i18n";
@@ -15,11 +16,17 @@ import {
 
 type FinderResultsListProps = {
   expenses: ExpenseData[];
+  /** A search word or a date narrows the list down. */
+  isFiltering?: boolean;
+  /** Takes search word and date away again. */
+  onClearFilters?: () => void;
 };
 
 /** What the filters of the Finder find, while they are being set. */
 export default function FinderResultsList({
   expenses,
+  isFiltering = false,
+  onClearFilters,
 }: FinderResultsListProps) {
   const navigation = useNavigation();
 
@@ -54,11 +61,33 @@ export default function FinderResultsList({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.content}
       ListEmptyComponent={
-        <EmptyState
-          testID="finder-no-results"
-          icon="search-outline"
-          title={i18n.t("noResults")}
-        />
+        isFiltering ? (
+          <EmptyState
+            testID="finder-no-results"
+            icon="search-outline"
+            title={i18n.t("noResults")}
+            text={i18n.t("finderNoResultsHint")}
+          >
+            {onClearFilters && (
+              <ActionRow
+                testID="finder-clear-filters"
+                tier="secondary"
+                label={i18n.t("finderClearFilters")}
+                icon="close-circle-outline"
+                showChevron={false}
+                onPress={onClearFilters}
+              />
+            )}
+          </EmptyState>
+        ) : (
+          // Nothing is filtered out: the Trip has no Expenses to look through.
+          <EmptyState
+            testID="finder-nothing-yet"
+            icon="receipt-outline"
+            title={i18n.t("finderNothingYetTitle")}
+            text={i18n.t("finderNothingYetText")}
+          />
+        )
       }
     />
   );
@@ -66,12 +95,13 @@ export default function FinderResultsList({
 
 FinderResultsList.propTypes = {
   expenses: PropTypes.array.isRequired,
+  isFiltering: PropTypes.bool,
+  onClearFilters: PropTypes.func,
 };
 
 const styles = StyleSheet.create({
   list: {
     flex: 1,
-    maxWidth: 960,
   },
   content: {
     paddingBottom: 32,

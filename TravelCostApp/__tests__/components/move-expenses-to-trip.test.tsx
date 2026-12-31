@@ -42,8 +42,8 @@ import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
 const MOVE = "icon-arrow-undo-outline";
-const SELECT = "icon-ellipsis-horizontal-circle-outline";
 const SELECT_ALL = "icon-checkmark-done-outline";
+const ALL_SELECTED = "icon-checkmark-done-circle";
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -61,6 +61,7 @@ it("moves the selected Expenses and writes the history of both Trips", async () 
       isFiltered={false}
       refreshControl={undefined}
       refreshing={false}
+      isSelecting
     />,
     {
       wrapNavigation: false,
@@ -71,9 +72,8 @@ it("moves the selected Expenses and writes the history of both Trips", async () 
   );
   await waitFor(() => expect(fetchTripName).toHaveBeenCalledTimes(2));
 
-  fireEvent.press(screen.getByTestId(SELECT));
   fireEvent.press(await screen.findByTestId(SELECT_ALL));
-  await screen.findByTestId("icon-close-outline");
+  await screen.findByTestId(ALL_SELECTED);
   fireEvent.press(screen.getByTestId(MOVE));
   const buttons = alert.mock.calls[0][2];
   await act(async () => {

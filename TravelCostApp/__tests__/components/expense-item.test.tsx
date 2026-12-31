@@ -1,5 +1,6 @@
 import * as React from "react";
 import { StyleSheet } from "react-native";
+import { within } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
@@ -130,16 +131,23 @@ describe("ExpenseItem", () => {
       expect(screen.queryByText(/20:00/)).toBeNull();
     });
 
-    it("keeps the description at the top when a time line sits under it", () => {
+    it("stacks the description above its time line, centered on the category icon", () => {
       const screen = renderOn(new Date(2026, 10, 27, 9, 5), {
         underDayHeader: true,
       });
 
-      expect(screen.getByTestId("expense-item-date")).toBeTruthy();
-      const column = StyleSheet.flatten(
-        screen.getByTestId("expense-item-description-column").props.style,
+      const column = screen.getByTestId("expense-item-description-column");
+      const [first, second] = React.Children.toArray(column.props.children) as
+        React.ReactElement<{ testID?: string }>[];
+
+      expect(first.props.testID).toBe("expense-item-description");
+      expect(
+        within(column).getByTestId("expense-item-date").props.children,
+      ).toBe("09:05");
+      expect(second).toBeTruthy();
+      expect(StyleSheet.flatten(column.props.style).justifyContent).toBe(
+        "center",
       );
-      expect(column.justifyContent).toBe("flex-start");
     });
 
     it("shows the date range, not the creation time, for a Ranged expense day without a header", () => {

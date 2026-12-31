@@ -56,7 +56,7 @@ describe("modal footer ActionRowStack pattern", () => {
           ? screen.getByTestId("feedback-submit").props.style({ pressed: false })
           : screen.getByTestId("feedback-submit").props.style
       ) as Record<string, unknown>;
-      expect(submitDisabledStyle.opacity).toBe(0.5);
+      expect(submitDisabledStyle.opacity).toBe(0.45);
 
       fireEvent.changeText(
         screen.getByPlaceholderText(i18n.t("feedbackPlaceholder")),

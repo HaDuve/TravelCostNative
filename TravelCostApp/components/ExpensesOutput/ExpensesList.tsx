@@ -32,10 +32,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { i18n } from "../../i18n/i18n";
 import { moveExpensesToTrip } from "../../util/move-expenses";
-import {
-  ExpenseData,
-  deleteAllExpensesByRangedId,
-} from "../../util/expense";
+import { deleteAllExpensesByRangedId } from "../../util/expense";
 import {
   collectUserDeleteTargets,
   deleteUserExpenses,
@@ -440,7 +437,7 @@ function ExpensesList({
 
     navigation.navigate("FilteredPieCharts", {
       expenses: toExpenseNavigationDtos(finderExpenses),
-      dayString: `${finderExpenses?.length} selected Expenses from ${periodName}`,
+      dayString: i18n.t("selectedCount", { count: finderExpenses.length }),
       noList: true,
     });
   }, [expenses?.length, periodName, selected?.length]);

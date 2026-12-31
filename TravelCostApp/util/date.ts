@@ -77,42 +77,6 @@ export function toDayMonthString(date: DateOrDateTime) {
   // return `${day} ${monthName}`;
 }
 
-export function toDayMonthString2(
-  date1: DateOrDateTime,
-  date2: DateOrDateTime
-) {
-  if (date1 instanceof DateTime) date1 = date1.toJSDate();
-  if (date2 instanceof DateTime) date2 = date2.toJSDate();
-  const monthNames = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-
-  let day1 = date1.getDate().toString();
-  if (day1?.length < 2) day1 = `${day1.toString()} `;
-
-  const monthIndex1 = date1.getMonth();
-  const monthName1 = monthNames[monthIndex1];
-
-  let day2 = date2.getDate().toString();
-  if (day2?.length < 2) day2 = `${day2.toString()} `;
-
-  const monthIndex2 = date2.getMonth();
-  const monthName2 = monthNames[monthIndex2];
-
-  return `${day1} ${monthName1}. - ${day2} ${monthName2}.`;
-}
-
 export function toMonthString(date: DateOrDateTime) {
   if (date instanceof DateTime) return _toMonthString(date);
   else {

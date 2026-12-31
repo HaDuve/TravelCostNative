@@ -8,7 +8,6 @@ import * as i18nIsoCountries from "i18n-iso-countries";
 import { i18n } from "../../i18n/i18n";
 import * as Localization from "expo-localization";
 import * as Haptics from "expo-haptics";
-import PropTypes from "prop-types";
 import { pickerFieldProps, pickerModalProps } from "../UI/picker-modal";
 import { getCurrencySymbol } from "../../util/currencySymbol";
 import { trackEvent } from "../../util/vexo-tracking";
@@ -29,6 +28,24 @@ i18nIsoCountries.registerLocale(require("i18n-iso-countries/langs/de.json"));
 i18nIsoCountries.registerLocale(require("i18n-iso-countries/langs/fr.json"));
 i18nIsoCountries.registerLocale(require("i18n-iso-countries/langs/ru.json"));
 
+type CurrencyPickerProps = {
+  /** What the list has chosen: a currency code or the value of a list item. */
+  countryValue: string | null | undefined;
+  setCountryValue: React.Dispatch<React.SetStateAction<string | null>>;
+  onChangeValue?: (value: string | null) => void;
+  placeholder?: string;
+  valid?: boolean;
+  /** "row" is the value of a FormRow, "field" stands alone like a text field. */
+  variant?: "field" | "row";
+  /** The row shows a currency code only, so its label gets most of the row. */
+  shortValue?: boolean;
+  /**
+   * The currency code that the form will save. Not shown: the list has its
+   * own value, and the tests of the form read this one.
+   */
+  inputCurrencyCode?: string;
+};
+
 const CurrencyPicker = ({
   countryValue,
   setCountryValue,
@@ -36,7 +53,8 @@ const CurrencyPicker = ({
   placeholder,
   valid = true,
   variant = "field",
-}) => {
+  shortValue = false,
+}: CurrencyPickerProps) => {
   const expCtx = useContext(ExpensesContext);
   const userCtx = useContext(UserContext);
 
@@ -131,20 +149,10 @@ const CurrencyPicker = ({
         setValue={setCountryValue}
         setItems={setItems}
         placeholder={placeholder ? placeholder : i18n.t("currencyLabel")}
-        {...pickerFieldProps({ valid, variant })}
+        {...pickerFieldProps({ valid, variant, shortValue })}
       />
     </View>
   );
 };
 
 export default CurrencyPicker;
-
-CurrencyPicker.propTypes = {
-  countryValue: PropTypes.string.isRequired,
-  setCountryValue: PropTypes.func.isRequired,
-  onChangeValue: PropTypes.func.isRequired,
-  placeholder: PropTypes.string,
-  valid: PropTypes.bool,
-  /** "row" is the value of a FormRow, "field" stands alone like a text field. */
-  variant: PropTypes.oneOf(["field", "row"]),
-};

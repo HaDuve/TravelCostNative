@@ -43,6 +43,7 @@ import {
   setLastFetchTimestamps,
 } from "./last-fetch-timestamp";
 import { isLedgerCheckDue, retryLedgerCheckSoon } from "./ledger-check";
+import { noteServerDate } from "./server-clock";
 import {
   TRIP_METADATA_FIELD_KEYS,
   tripMetadataFromLeaves,
@@ -300,6 +301,13 @@ function newestTimestamp(expenses: ExpenseData[]): number {
   );
 }
 
+async function downloadExpenses(url: string) {
+  const requestedAt = Date.now();
+  const response = await axios.get(url, { timeout: AXIOS_TIMOUT_LONG });
+  noteServerDate(response?.headers?.date, requestedAt);
+  return response;
+}
+
 // Clean callback interface for sync loading
 export interface SyncLoadingCallback {
   onStart?: () => void;
@@ -355,9 +363,7 @@ async function fetchExpensesWithUIDsOnce(
         (authToken) => {
           const serverFilteredUrl = `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${startAt}&auth=${authToken}`;
           const allDataUrl = `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`;
-          return axios.get(startAt > 0 ? serverFilteredUrl : allDataUrl, {
-            timeout: AXIOS_TIMOUT_LONG,
-          });
+          return downloadExpenses(startAt > 0 ? serverFilteredUrl : allDataUrl);
         }
       );
       const userExpenses = processExpenseResponse(response.data);
@@ -456,7 +462,7 @@ export async function fetchExpenses(
       const url = startAt > 0
         ? `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${startAt}&auth=${authToken}`
         : `${BACKEND_URL}/trips/${tripid}/${uid}/expenses.json?auth=${authToken}`;
-      return axios.get(url, { timeout: AXIOS_TIMOUT_LONG });
+      return downloadExpenses(url);
     });
     const expenses: ExpenseData[] = processExpenseResponse(response.data);
 

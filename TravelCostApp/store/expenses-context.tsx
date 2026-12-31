@@ -13,6 +13,7 @@ import {
 import PropTypes from "prop-types";
 import { ExpenseData } from "../util/expense";
 import uniqBy from "lodash.uniqby";
+import { toServerTime } from "../util/server-clock";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "./mmkv";
 export enum RangeString {
   day = "day",
@@ -206,11 +207,11 @@ export function expensesReducer(state: ExpenseData[], action) {
         const existingExpense = existingExpensesMap.get(newExpense.id);
 
         if (existingExpense) {
-          // If expense exists, check if new one is more recent based on serverTimestamp
+          // Newest wins, in database time. An Expense without serverTimestamp
+          // was added or edited here, timed by this device's clock.
           const existingTimestamp =
             existingExpense.serverTimestamp ||
-            existingExpense.editedTimestamp ||
-            0;
+            toServerTime(existingExpense.editedTimestamp || 0);
           const newTimestamp =
             newExpense.serverTimestamp || newExpense.editedTimestamp || 0;
 
@@ -251,7 +252,13 @@ export function expensesReducer(state: ExpenseData[], action) {
         (expense) => expense.id === action.payload.id
       );
       const updatableExpense = state[updatableExpenseIndex];
-      const updatedItem = { ...updatableExpense, ...action.payload.data };
+      const updatedItem = {
+        ...updatableExpense,
+        ...action.payload.data,
+        // The database hasn't timed this edit yet. The time of the version
+        // before it would let MERGE replace the edit with an older copy.
+        serverTimestamp: undefined,
+      };
       const updatedExpenses = [...state];
       updatedExpenses[updatableExpenseIndex] = updatedItem;
       return updatedExpenses;

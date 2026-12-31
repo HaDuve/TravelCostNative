@@ -39,14 +39,18 @@ const POLL_MS = 5_000;
 const MINUTE = 60_000;
 
 function startDevice() {
-  let http: any, mmkv: any, fetchAndSetExpenses: any, mergeExpenseLists: any;
+  let http: any, mmkv: any, fetchAndSetExpenses: any;
+  let mergeExpenseLists: any, expensesReducer: any;
   jest.isolateModules(() => {
     http = require("../../util/http");
     mmkv = require("../../store/mmkv");
     ({
       fetchAndSetExpenses,
     } = require("../../components/ExpensesOutput/RecentExpensesUtil"));
-    ({ mergeExpenseLists } = require("../../store/expenses-context"));
+    ({
+      mergeExpenseLists,
+      expensesReducer,
+    } = require("../../store/expenses-context"));
   });
   let ledger: ExpenseData[] = [];
   const expensesCtx = {
@@ -76,6 +80,17 @@ function startDevice() {
       await http.touchAllTravelers(TRIP, true);
       return id;
     },
+    /** Shows the edit at once, as the app does; `send` writes it. */
+    edit(uid: string, id: string, description: string) {
+      const data = { ...expense(uid, description), editedTimestamp: Date.now() };
+      ledger = expensesReducer(ledger, { type: "UPDATE", payload: { id, data } });
+      return {
+        send: async () => {
+          await http.updateExpense(TRIP, uid, id, data);
+          await http.touchAllTravelers(TRIP, true);
+        },
+      };
+    },
   };
 }
 
@@ -93,6 +108,31 @@ async function pollFor(ms: number, ...devices: Device[]) {
     jest.advanceTimersByTime(POLL_MS);
     for (const device of devices) await device.poll();
   }
+}
+
+/** Runs `action` on a device whose clock is wrong by `aheadBy`. */
+async function withDeviceClock<T>(aheadBy: number, action: () => Promise<T>) {
+  const { clock } = mockDb.current!;
+  const realNow = Date.now();
+  clock.deviceAheadBy = aheadBy;
+  jest.setSystemTime(realNow + aheadBy);
+  try {
+    return await action();
+  } finally {
+    clock.deviceAheadBy = 0;
+    jest.setSystemTime(realNow);
+  }
+}
+
+/** Every download of Expenses takes `ms` to arrive. */
+function slowDownloads(ms: number) {
+  const db = mockDb.current!;
+  const realGet = db.axiosImpl.get;
+  db.axiosImpl.get = async (url: string) => {
+    const response = await realGet(url);
+    if (url.includes("/expenses")) jest.setSystemTime(Date.now() + ms);
+    return response;
+  };
 }
 
 /** Makes one Traveller's Expenses unreachable until the returned call. */
@@ -169,6 +209,44 @@ describe("sync between devices", () => {
     await friendsPhone.add(FRIEND, "Normal clock");
     await pollFor(POLL_MS, phone);
     expect(phone.shows("Normal clock")).toBe(true);
+  });
+
+  it("a device with a fast clock still gets edits made after its own", async () => {
+    const id = await friendsPhone.add(ME, "Taxi");
+    await pollFor(POLL_MS, phone, friendsPhone);
+    await withDeviceClock(120 * MINUTE, () =>
+      phone.edit(ME, id, "Taxi to the airport").send()
+    );
+    jest.advanceTimersByTime(10 * MINUTE);
+    await friendsPhone.edit(ME, id, "Shared taxi").send();
+    await withDeviceClock(120 * MINUTE, () => phone.poll());
+    expect(phone.shows("Shared taxi")).toBe(true);
+  });
+
+  it("a device with a slow clock keeps its own newer edit until it is sent", async () => {
+    const id = await friendsPhone.add(ME, "Taxi");
+    await pollFor(POLL_MS, phone, friendsPhone);
+    await friendsPhone.edit(ME, id, "Shared taxi").send();
+    jest.advanceTimersByTime(10 * MINUTE);
+    await withDeviceClock(-120 * MINUTE, async () => {
+      const edit = phone.edit(ME, id, "Taxi to the airport");
+      await phone.poll();
+      expect(phone.shows("Taxi to the airport")).toBe(true);
+      await edit.send();
+    });
+    await pollFor(POLL_MS, phone, mac);
+    expect(phone.shows("Taxi to the airport")).toBe(true);
+    expect(mac.shows("Taxi to the airport")).toBe(true);
+  });
+
+  it("a slow download does not undo an edit made right after saving", async () => {
+    const id = await phone.add(ME, "Taxi");
+    await pollFor(POLL_MS, phone);
+    await phone.http.touchAllTravelers(TRIP, true);
+    phone.edit(ME, id, "Taxi to the airport");
+    slowDownloads(15_000);
+    await phone.poll();
+    expect(phone.shows("Taxi to the airport")).toBe(true);
   });
 
   it("a failed download of one Traveller is caught up within a minute", async () => {

@@ -27,10 +27,8 @@ export function createFakeRtdb(root: any) {
   const rules = {
     // Whether the rules have `.indexOn: "serverTimestamp"`.
     hasIndex: true,
-    // Whether the rules for `expenses/<tripId>` are deployed.
-    hasExpensesNode: true,
-    // Whether Expenses can still be saved inside `trips/<tripId>` (until #406).
-    tripTakesExpenses: true,
+    // Off for the firebase CLI, which no rule binds.
+    areChecked: true,
   };
   const serverNow = () => Date.now() - clock.deviceAheadBy;
   const meter: Meter = { bytes: 0, calls: 0, byKind: {} };
@@ -53,20 +51,17 @@ export function createFakeRtdb(root: any) {
       response: { status: 401, data: { error: "Permission denied" } },
     });
   };
-  /** As the rules: no fragments of an Expense in `expenses/`, and since #406 none in a trip. */
+  /** As the rules: no Expenses in a trip, no fragments of one in `expenses/`. */
   const checkExpenseWrite = (path: string[], written: any) => {
-    if (path[0] === "trips" && path[3] === "expenses") {
-      if (!rules.tripTakesExpenses && written !== null) refuse();
-    }
-    if (path[0] !== "expenses") return;
-    if (!rules.hasExpensesNode) refuse();
-    if (path.length < 4 || written === null) return;
+    if (!rules.areChecked || written === null) return;
+    if (path[0] === "trips" && path[3] === "expenses") refuse();
+    if (path[0] !== "expenses" || path.length < 4) return;
     const [record, field] = [path.slice(0, 4), path[4]];
     const after = field ? { ...get(record), [field]: written } : written;
     if (after.amount == null || after.date == null) refuse();
   };
   const kindOf = (path: string[], q: URLSearchParams) => {
-    const p = path.map((s, i) => (i === 1 && path[0] === "trips" ? "$trip" : i === 2 && path[0] === "trips" && path[3] === "expenses" ? "$uid" : i === 1 && path[0] === "users" ? "$uid" : path[0] === "expenses" && i > 0 ? ["$trip", "$uid", "$id"][i - 1] : s)).join("/");
+    const p = path.map((s, i) => (i === 1 && path[0] === "trips" ? "$trip" : i === 1 && path[0] === "users" ? "$uid" : path[0] === "expenses" && i > 0 ? ["$trip", "$uid", "$id"][i - 1] : s)).join("/");
     return p + (q.get("shallow") ? "?shallow" : "") + (q.get("orderBy") ? "?delta" : "");
   };
   const record = (kind: string, data: unknown) => {
@@ -78,7 +73,6 @@ export function createFakeRtdb(root: any) {
   const axiosImpl = {
     get: async (url: string) => {
       const { path, q } = parse(url);
-      if (path[0] === "expenses" && !rules.hasExpensesNode) refuse();
       let data = get(path);
       if (q.get("shallow") && data && typeof data === "object") data = Object.fromEntries(Object.keys(data).map((k) => [k, true]));
       const orderBy = q.get("orderBy");
@@ -144,4 +138,15 @@ export function makeTrip(opts: { uids: string[]; expensesPerUid: number; withSer
     trip[uid] = { expenses: exps };
   }
   return trip;
+}
+
+/** One trip, and its Expenses in their own node, as the app stores them. */
+export function makeDatabase(tripid: string, opts: Parameters<typeof makeTrip>[0]) {
+  const trip = makeTrip(opts);
+  const ledgers: any = {};
+  for (const uid of opts.uids) {
+    ledgers[uid] = trip[uid].expenses;
+    delete trip[uid];
+  }
+  return { trips: { [tripid]: trip }, expenses: { [tripid]: ledgers } };
 }

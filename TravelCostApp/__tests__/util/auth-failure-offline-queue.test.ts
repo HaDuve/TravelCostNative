@@ -136,10 +136,9 @@ describe("Auth failures never silently drop Expenses (#424)", () => {
     await sendOfflineQueue(false, jest.fn());
 
     expect(mockRtdbWrites).toHaveLength(1);
-    expect(Object.keys(mockRtdbWrites[0].body as object)).toEqual([
-      "trips/trip-1/uid-1/expenses/local-exp-1",
-      "expenses/trip-1/uid-1/local-exp-1",
-    ]);
+    expect(new URL(mockRtdbWrites[0].url).pathname).toBe(
+      "/expenses/trip-1/uid-1/local-exp-1.json"
+    );
     expect(mockRtdbWrites[0].url).toContain("auth=fresh-token");
     expect(queue()).toEqual([]);
   });

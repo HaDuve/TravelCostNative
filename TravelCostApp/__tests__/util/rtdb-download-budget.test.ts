@@ -1,6 +1,6 @@
 // Meters Realtime Database download bytes for one device over simulated
 // minutes, against an in-memory REST fake (shallow, orderBy/startAt).
-import { createFakeRtdb, makeTrip } from "../fixtures/fake-rtdb";
+import { createFakeRtdb, makeDatabase } from "../fixtures/fake-rtdb";
 import {
   canAttemptOnlineSetup,
   initialOnlineSetupBackoff,
@@ -42,12 +42,12 @@ const ONLINE_SETUP_TICK_MS = 8_500; // App.tsx: DEBUG_POLLING_INTERVAL * 1.7
 function setup() {
   mockStore.clear();
   mockDb.current = createFakeRtdb({
-    trips: { [TRIP]: makeTrip({ uids: [ME, OTHER], expensesPerUid: 2000 }) },
+    ...makeDatabase(TRIP, { uids: [ME, OTHER], expensesPerUid: 2000 }),
     users: { [ME]: { currentTrip: TRIP } },
   });
   const db = mockDb.current;
   const ledgerBytes =
-    JSON.stringify(db.root.trips[TRIP][ME].expenses).length * 2;
+    JSON.stringify(db.root.expenses[TRIP][ME]).length * 2;
   return { db, ledgerBytes };
 }
 

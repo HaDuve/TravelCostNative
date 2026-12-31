@@ -7,11 +7,11 @@
  *
  * Access is scoped by trip membership (`trips/<tripId>/members/<uid>`):
  * - Trip members read and write the whole trip (metadata, categories,
- *   Travellers, Expenses, push tokens).
+ *   Travellers, push tokens).
  * - A signed-in non-member can read only the trip name, and can add only
  *   themselves to `members` (joining by invite link).
- * - Expenses are also stored at `expenses/<tripId>/<uid>/<expenseId>` (#405),
- *   with the same access as inside the trip.
+ * - Expenses live at `expenses/<tripId>/<uid>/<expenseId>`, with the same access
+ *   as the trip. Inside the trip none can be saved (#406), only removed.
  * - Users read and write their own node; other users see only `userName`.
  * - Split history lives at `splitHistory/<tripId>/<entryId>`: trip members
  *   read it and may only append (create-only, author = caller, valid shape).
@@ -161,37 +161,22 @@ const TRIP_PATHS = [
     value: { uid: MEMBER_UID, userName: "Alex" },
   },
   {
-    name: "own expenses",
-    path: `/trips/${TRIP_ID}/${MEMBER_UID}/expenses`,
-    value: { "exp-3": { id: "exp-3", amount: 10, serverTimestamp: 1 } },
-  },
-  {
-    name: "single expense",
-    path: `/trips/${TRIP_ID}/${MEMBER_UID}/expenses/exp-1`,
-    value: { id: "exp-1", amount: 43, serverTimestamp: 1700000000002 },
-  },
-  {
-    name: "co-member expenses",
-    path: `/trips/${TRIP_ID}/${CO_MEMBER_UID}/expenses`,
-    value: { "exp-4": { id: "exp-4", amount: 1, serverTimestamp: 2 } },
-  },
-  {
     name: "trip tokens",
     path: `/trips/${TRIP_ID}/tokens`,
     value: { "token-2": { token: { data: "ExponentPushToken[xyz]" } } },
   },
   {
-    name: "the trip's Expenses in their own node",
+    name: "the trip's Expenses",
     path: `/expenses/${TRIP_ID}`,
     value: { [MEMBER_UID]: { "exp-3": expense() } },
   },
   {
-    name: "own Expenses in their own node",
+    name: "own Expenses",
     path: `/expenses/${TRIP_ID}/${MEMBER_UID}`,
     value: { "exp-3": expense() },
   },
   {
-    name: "a co-member's Expense in its own node",
+    name: "a co-member's Expense",
     path: `/expenses/${TRIP_ID}/${CO_MEMBER_UID}/exp-2`,
     value: expense({ amount: 8 }),
   },
@@ -296,7 +281,7 @@ describe("trip members", () => {
   test("member runs the ordered Expenses query (serverTimestamp)", async () => {
     const snap = await assertSucceeds(
       memberDb()
-        .ref(`/trips/${TRIP_ID}/${CO_MEMBER_UID}/expenses`)
+        .ref(`/expenses/${TRIP_ID}/${CO_MEMBER_UID}`)
         .orderByChild("serverTimestamp")
         .startAt(1700000000001)
         .once("value")
@@ -385,14 +370,12 @@ describe("joining by invite", () => {
     expect(Object.keys(roster.val()).sort()).toEqual([MEMBER_UID, CO_MEMBER_UID, OUTSIDER_UID].sort());
 
     const ledger = await assertSucceeds(
-      db.ref(`/trips/${TRIP_ID}/${MEMBER_UID}/expenses`).once("value")
+      db.ref(`/expenses/${TRIP_ID}/${MEMBER_UID}`).once("value")
     );
     expect(ledger.val()).toHaveProperty("exp-1");
 
     await assertSucceeds(
-      db
-        .ref(`/trips/${TRIP_ID}/${OUTSIDER_UID}/expenses`)
-        .push({ amount: 5, serverTimestamp: 3 })
+      db.ref(`/expenses/${TRIP_ID}/${OUTSIDER_UID}`).push(expense())
     );
   });
 
@@ -763,13 +746,10 @@ describe("split history", () => {
   });
 });
 
-/**
- * The app's Expense requests, sent over REST as util/http.tsx does: every
- * change goes to the trip node and to the Expenses' own node in one write.
- */
-describe("Expenses in both places", () => {
+/** The app's Expense requests, sent over REST as util/http.tsx does. */
+describe("Expenses over REST", () => {
   const IN_TRIP = `trips/${TRIP_ID}/${CO_MEMBER_UID}/expenses`;
-  const OWN_NODE = `expenses/${TRIP_ID}/${CO_MEMBER_UID}`;
+  const LEDGER = `expenses/${TRIP_ID}/${CO_MEMBER_UID}`;
   const SERVER_NOW = { ".sv": "timestamp" };
 
   const base64 = (value) =>
@@ -797,71 +777,122 @@ describe("Expenses in both places", () => {
     return { status: response.status, data: await response.json() };
   }
 
-  const addToBoth = (uid, id, fields) =>
-    restAs(uid, "PATCH", "", {
-      body: {
-        [`${IN_TRIP}/${id}`]: { ...fields, serverTimestamp: SERVER_NOW },
-        [`${OWN_NODE}/${id}`]: { ...fields, serverTimestamp: SERVER_NOW },
-      },
+  const add = (uid, id, fields) =>
+    restAs(uid, "PUT", `${LEDGER}/${id}`, {
+      body: { ...fields, serverTimestamp: SERVER_NOW },
     });
-  const deleteInBoth = (uid, id) =>
-    restAs(uid, "PATCH", "", {
-      body: Object.fromEntries(
-        [IN_TRIP, OWN_NODE].flatMap((place) => [
-          [`${place}/${id}/isDeleted`, true],
-          [`${place}/${id}/serverTimestamp`, SERVER_NOW],
-        ])
-      ),
+  const softDelete = (uid, id) =>
+    restAs(uid, "PATCH", `${LEDGER}/${id}`, {
+      body: { isDeleted: true, serverTimestamp: SERVER_NOW },
     });
 
-  test("one write reaches both places with the same database time, and answers with it", async () => {
+  test("adding an Expense answers with it and the database's time", async () => {
     const { serverTimestamp, ...fields } = expense();
-    const { status, data } = await addToBoth(MEMBER_UID, "exp-9", fields);
+    const { status, data } = await add(MEMBER_UID, "exp-9", fields);
     expect(status).toBe(200);
-    const saved = data.trips[TRIP_ID][CO_MEMBER_UID].expenses["exp-9"];
-    expect(saved).toEqual({ ...fields, serverTimestamp: expect.any(Number) });
-    expect(await readAdmin(`${IN_TRIP}/exp-9`)).toEqual(saved);
-    expect(await readAdmin(`${OWN_NODE}/exp-9`)).toEqual(saved);
+    expect(data).toEqual({ ...fields, serverTimestamp: expect.any(Number) });
+    expect(await readAdmin(`${LEDGER}/exp-9`)).toEqual(data);
   });
 
-  test("a soft delete changes both copies and answers with the database's time", async () => {
-    const { status, data } = await deleteInBoth(MEMBER_UID, "exp-2");
+  test("a soft delete keeps the rest of the Expense and answers with the database's time", async () => {
+    const { status, data } = await softDelete(MEMBER_UID, "exp-2");
     expect(status).toBe(200);
-    const deleted = data.trips[TRIP_ID][CO_MEMBER_UID].expenses["exp-2"];
-    expect(deleted).toEqual({
-      isDeleted: true,
-      serverTimestamp: expect.any(Number),
-    });
-    expect(await readAdmin(`${IN_TRIP}/exp-2`)).toMatchObject({ amount: 7, ...deleted });
-    expect(await readAdmin(`${OWN_NODE}/exp-2`)).toEqual(expense(deleted));
+    expect(data).toEqual({ isDeleted: true, serverTimestamp: expect.any(Number) });
+    expect(await readAdmin(`${LEDGER}/exp-2`)).toEqual(expense(data));
   });
 
-  test("an Expense not copied yet is not soft-deleted into a fragment: the whole write is refused", async () => {
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.database().ref(`${OWN_NODE}/exp-2`).remove();
+  test("a soft delete of an Expense that is gone is refused and leaves no fragment", async () => {
+    expect((await softDelete(MEMBER_UID, "gone")).status).toBe(401);
+    expect(await restAs(MEMBER_UID, "GET", `${LEDGER}/gone`)).toEqual({
+      status: 200,
+      data: null,
     });
-    expect((await deleteInBoth(MEMBER_UID, "exp-2")).status).toBe(401);
-    expect(await readAdmin(`${OWN_NODE}/exp-2`)).toBeNull();
-    expect((await readAdmin(`${IN_TRIP}/exp-2`)).isDeleted).toBeUndefined();
   });
 
-  test("a non-Traveller's write is refused in both places", async () => {
-    expect((await addToBoth(OUTSIDER_UID, "exp-9", expense())).status).toBe(401);
-    expect((await deleteInBoth(OUTSIDER_UID, "exp-2")).status).toBe(401);
-    expect(await readAdmin(`${OWN_NODE}/exp-2`)).toEqual(expense());
+  test("a non-Traveller's write is refused", async () => {
+    expect((await add(OUTSIDER_UID, "exp-9", expense())).status).toBe(401);
+    expect((await softDelete(OUTSIDER_UID, "exp-2")).status).toBe(401);
+    expect(await readAdmin(`${LEDGER}/exp-2`)).toEqual(expense());
   });
 
   test("the index lets a Traveller ask for newer Expenses only, and nobody else", async () => {
     const query = `&orderBy="serverTimestamp"&startAt=`;
     expect(
-      await restAs(MEMBER_UID, "GET", OWN_NODE, { query: `${query}1700000000001` })
+      await restAs(MEMBER_UID, "GET", LEDGER, { query: `${query}1700000000001` })
     ).toEqual({ status: 200, data: { "exp-2": expense() } });
     expect(
-      await restAs(MEMBER_UID, "GET", OWN_NODE, { query: `${query}1700000000002` })
+      await restAs(MEMBER_UID, "GET", LEDGER, { query: `${query}1700000000002` })
     ).toEqual({ status: 200, data: {} });
     expect(
-      (await restAs(OUTSIDER_UID, "GET", OWN_NODE, { query: `${query}1` })).status
+      (await restAs(OUTSIDER_UID, "GET", LEDGER, { query: `${query}1` })).status
     ).toBe(401);
+  });
+
+  test("a field without an index is refused with the error the app looks for", async () => {
+    const { status, data } = await restAs(MEMBER_UID, "GET", LEDGER, {
+      query: `&orderBy="amount"&startAt=1`,
+    });
+    expect(status).toBe(400);
+    expect(data.error).toMatch(/index not defined/i);
+  });
+
+  describe("inside the trip (#406)", () => {
+    const LEFT = { ...SEED.trips[TRIP_ID][CO_MEMBER_UID].expenses["exp-2"] };
+    /** How app versions from before #406 save. */
+    const oldWrites = {
+      "an add": ["PUT", `${IN_TRIP}/exp-9`, expense()],
+      "an edit": ["PUT", `${IN_TRIP}/exp-2`, expense({ amount: 8 })],
+      "a soft delete": ["PATCH", `${IN_TRIP}/exp-2`, { isDeleted: true }],
+      "an add to both places": [
+        "PATCH",
+        "",
+        { [`${IN_TRIP}/exp-9`]: expense(), [`${LEDGER}/exp-9`]: expense() },
+      ],
+      "a whole trip with its Expenses": [
+        "PATCH",
+        `trips/${TRIP_ID}`,
+        { tripName: "Lisboa", [CO_MEMBER_UID]: { expenses: { "exp-2": expense() } } },
+      ],
+      "a new trip with Expenses": [
+        "PUT",
+        "trips/brand-new",
+        {
+          members: { [MEMBER_UID]: true },
+          [MEMBER_UID]: { expenses: { "exp-1": expense() } },
+        },
+      ],
+    };
+
+    test.each(Object.entries(oldWrites))(
+      "%s is refused, also for a member",
+      async (_name, [method, to, body]) => {
+        expect((await restAs(MEMBER_UID, method, to, { body })).status).toBe(401);
+        expect(await readAdmin(IN_TRIP)).toEqual({ "exp-2": LEFT });
+        expect(await readAdmin(`${LEDGER}/exp-9`)).toBeNull();
+        expect(await readAdmin(`trips/${TRIP_ID}/tripName`)).toBe("Lisbon");
+      }
+    );
+
+    test("the app from #490 can still ask for newer ones there, before and after the removal", async () => {
+      const newer = () =>
+        restAs(MEMBER_UID, "GET", IN_TRIP, {
+          query: `&orderBy="serverTimestamp"&startAt=1700000000001`,
+        });
+      expect(await newer()).toEqual({ status: 200, data: { "exp-2": LEFT } });
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx.database().ref(IN_TRIP).remove();
+      });
+      const { status, data } = await newer();
+      expect([status, data ?? {}]).toEqual([200, {}]);
+    });
+
+    test("while old ones are left, the trip itself can be changed", async () => {
+      const { status } = await restAs(MEMBER_UID, "PATCH", `trips/${TRIP_ID}`, {
+        body: { tripName: "Lisboa", totalBudget: "500" },
+      });
+      expect(status).toBe(200);
+      expect(await readAdmin(IN_TRIP)).toEqual({ "exp-2": LEFT });
+    });
   });
 
   const deleteTripWithAll = (uid) =>
@@ -903,57 +934,5 @@ describe("Expenses in both places", () => {
     await assertFails(
       memberDb().ref(`/expenses/no-trip/${MEMBER_UID}/exp-1`).set(expense())
     );
-  });
-});
-
-/**
- * The app reads and writes Expenses over REST, where a missing index is a 400
- * (the SDK used above only warns and filters on the device).
- */
-describe("Expense delta sync over REST", () => {
-  const LEDGER = `trips/${TRIP_ID}/${CO_MEMBER_UID}/expenses`;
-  const SERVER_NOW = { ".sv": "timestamp" };
-
-  async function rest(method, pathName, { query = "", body } = {}) {
-    const response = await fetch(
-      `http://${EMULATOR_HOST}:${EMULATOR_PORT}/${pathName}.json?ns=${PROJECT_ID}${query}`,
-      {
-        method,
-        headers: { Authorization: "Bearer owner" },
-        body: body && JSON.stringify(body),
-      }
-    );
-    return { status: response.status, data: await response.json() };
-  }
-
-  test("the index lets a device ask only for Expenses newer than the last one", async () => {
-    const newerThan = (time) =>
-      rest("GET", LEDGER, {
-        query: `&orderBy="serverTimestamp"&startAt=${time + 1}`,
-      });
-    const older = await newerThan(1700000000000);
-    expect(older.status).toBe(200);
-    expect(Object.keys(older.data)).toEqual(["exp-2"]);
-    expect(await newerThan(1700000000001)).toEqual({ status: 200, data: {} });
-  });
-
-  test("a field without an index is refused with the error the app looks for", async () => {
-    const { status, data } = await rest("GET", LEDGER, {
-      query: `&orderBy="amount"&startAt=1`,
-    });
-    expect(status).toBe(400);
-    expect(data.error).toMatch(/index not defined/i);
-  });
-
-  test.each(["PUT", "PATCH"])("%s answers with the database's time", async (method) => {
-    const { data } = await rest(method, `${LEDGER}/exp-2`, {
-      body: { isDeleted: false, serverTimestamp: SERVER_NOW },
-    });
-    expect(data).toEqual({
-      isDeleted: false,
-      serverTimestamp: expect.any(Number),
-    });
-    const stored = await rest("GET", `${LEDGER}/exp-2`);
-    expect(stored.data.serverTimestamp).toBe(data.serverTimestamp);
   });
 });

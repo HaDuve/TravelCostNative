@@ -1,6 +1,6 @@
 // Several devices against one in-memory Realtime Database. Each device gets its
 // own module registry, so its storage and in-memory state are its own.
-import { createFakeRtdb, makeTrip } from "../fixtures/fake-rtdb";
+import { createFakeRtdb, makeDatabase } from "../fixtures/fake-rtdb";
 import type { ExpenseData } from "../../util/expense";
 
 const mockDb: { current: ReturnType<typeof createFakeRtdb> | null } = {
@@ -219,7 +219,7 @@ function slowDownloads(ms: number) {
 }
 
 const isDownloadOf = (uid: string, url: string) =>
-  url.includes(`/${uid}/expenses`) || url.includes(`/expenses/${TRIP}/${uid}.json`);
+  url.includes(`/expenses/${TRIP}/${uid}.json`);
 
 /** Runs `action` once, 5 s after the database read `uid`'s Expenses and 5 s before they arrive. */
 function duringNextDownloadOf(uid: string, action: () => Promise<unknown>) {
@@ -227,7 +227,7 @@ function duringNextDownloadOf(uid: string, action: () => Promise<unknown>) {
   const realGet = db.axiosImpl.get;
   db.axiosImpl.get = async (url: string) => {
     const response = await realGet(url);
-    if (url.includes(`/${uid}/expenses`)) {
+    if (isDownloadOf(uid, url)) {
       db.axiosImpl.get = realGet;
       jest.setSystemTime(Date.now() + 5_000);
       await action();
@@ -256,9 +256,9 @@ describe("sync between devices", () => {
   beforeEach(async () => {
     jest.useFakeTimers({ now: new Date("2026-12-30T04:00:00Z") });
     jest.spyOn(console, "error").mockImplementation(() => undefined);
-    mockDb.current = createFakeRtdb({
-      trips: { [TRIP]: makeTrip({ uids: [ME, FRIEND], expensesPerUid: 3 }) },
-    });
+    mockDb.current = createFakeRtdb(
+    makeDatabase(TRIP, { uids: [ME, FRIEND], expensesPerUid: 3 })
+  );
     [phone, mac, friendsPhone] = [startDevice(), startDevice(), startDevice()];
     await phone.start();
     await mac.start();
@@ -302,7 +302,7 @@ describe("sync between devices", () => {
   it("a writer with a fast clock does not hide later Expenses", async () => {
     const realNow = Date.now();
     // An app version that still writes its own clock's time.
-    mockDb.current!.root.trips[TRIP][FRIEND].expenses["-fast"] = {
+    mockDb.current!.root.expenses[TRIP][FRIEND]["-fast"] = {
       ...expense(FRIEND, "Fast clock"),
       serverTimestamp: realNow + 60 * MINUTE,
     };
@@ -371,7 +371,7 @@ describe("sync between devices", () => {
     const id = await friendsPhone.add(ME, "Taxi");
     await pollFor(POLL_MS, phone);
     const storedTime = (expenseId: string) =>
-      mockDb.current!.root.trips[TRIP][ME].expenses[expenseId].serverTimestamp;
+      mockDb.current!.root.expenses[TRIP][ME][expenseId].serverTimestamp;
     const writes: [string, () => Promise<unknown>][] = [
       [id, () => phone.edit(ME, id, "Taxi to the airport").send()],
       [id, () => phone.remove(ME, id)],
@@ -454,7 +454,7 @@ describe("sync between devices", () => {
   });
 
   it("a fast clock elsewhere does not hide an Expense written during a download", async () => {
-    mockDb.current!.root.trips[TRIP][FRIEND].expenses["-fast"] = {
+    mockDb.current!.root.expenses[TRIP][FRIEND]["-fast"] = {
       ...expense(FRIEND, "Fast clock"),
       serverTimestamp: Date.now() + 60 * MINUTE,
     };
@@ -469,8 +469,8 @@ describe("sync between devices", () => {
       ...expense(FRIEND, description),
       editedTimestamp: String(Date.now()),
     });
-    const ledgers = mockDb.current!.root.trips[TRIP];
-    ledgers[FRIEND].expenses = { "-old": legacy("Old") };
+    const ledgers = mockDb.current!.root.expenses[TRIP];
+    ledgers[FRIEND] = { "-old": legacy("Old") };
     await phone.start();
     expect(phone.shows("Old")).toBe(true);
     await friendsPhone.add(FRIEND, "Dinner");
@@ -478,14 +478,14 @@ describe("sync between devices", () => {
     expect(phone.shows("Dinner")).toBe(true);
     // Edited by an app version from before serverTimestamp.
     jest.advanceTimersByTime(MINUTE);
-    ledgers[FRIEND].expenses["-old"] = legacy("Old, edited");
+    ledgers[FRIEND]["-old"] = legacy("Old, edited");
     await phone.start();
     expect([phone.shows("Old, edited"), phone.shows("Dinner")]).toEqual([true, true]);
   });
 
   it("without the index in the rules, new Expenses still arrive, and the log says why", async () => {
     mockDb.current!.rules.hasIndex = false;
-    const calls = mockDb.current!.meter.byKind["trips/$trip/$uid/expenses"];
+    const calls = mockDb.current!.meter.byKind["expenses/$trip/$uid"];
     const fullBefore = calls.calls;
     await friendsPhone.add(FRIEND, "Dinner");
     await pollFor(POLL_MS, phone);
@@ -520,14 +520,14 @@ describe("sync between devices", () => {
     mac.mmkv.setMMKVString(`lastFetch_${TRIP}`, String(Date.now()));
     await friendsPhone.http.touchAllTravelers(TRIP, true);
     const calls = mockDb.current!.meter.byKind;
-    const fullBefore = calls["trips/$trip/$uid/expenses"].calls;
+    const fullBefore = calls["expenses/$trip/$uid"].calls;
     await pollFor(POLL_MS, mac);
-    expect(calls["trips/$trip/$uid/expenses"].calls).toBe(fullBefore + 2);
+    expect(calls["expenses/$trip/$uid"].calls).toBe(fullBefore + 2);
   });
 
   it("idle polling downloads no Expenses between checks", async () => {
     const calls = mockDb.current!.meter.byKind;
-    const delta = () => calls["trips/$trip/$uid/expenses?delta"]?.calls ?? 0;
+    const delta = () => calls["expenses/$trip/$uid?delta"]?.calls ?? 0;
     const before = delta();
     await pollFor(30 * MINUTE, phone);
     // two Travellers, one check every 5 minutes
@@ -535,39 +535,16 @@ describe("sync between devices", () => {
   });
 });
 
-/** What an app version from before #405 does: it only knows the trip node. */
-function oldApp(uid: string) {
-  const ledger = () => mockDb.current!.root.trips[TRIP][uid].expenses;
-  return {
-    ledger,
-    put(id: string, description: string) {
-      ledger()[id] = {
-        ...JSON.parse(JSON.stringify(expense(uid, description))),
-        editedTimestamp: String(Date.now()),
-        serverTimestamp: Date.now(),
-      };
-    },
-    remove(id: string) {
-      Object.assign(ledger()[id], {
-        isDeleted: true,
-        serverTimestamp: Date.now(),
-      });
-    },
-  };
-}
-
-describe("Expenses in the Trip and in their own node", () => {
+describe("where Expenses are stored", () => {
   let phone: Device, friendsPhone: Device;
-  const me = oldApp(ME);
-  const ownNode = (uid: string) =>
-    mockDb.current!.root.expenses?.[TRIP]?.[uid] ?? {};
+  const ledger = () => mockDb.current!.root.expenses[TRIP][ME];
 
   beforeEach(async () => {
     jest.useFakeTimers({ now: new Date("2026-12-31T04:00:00Z") });
     jest.spyOn(console, "error").mockImplementation(() => undefined);
-    mockDb.current = createFakeRtdb({
-      trips: { [TRIP]: makeTrip({ uids: [ME, FRIEND], expensesPerUid: 3 }) },
-    });
+    mockDb.current = createFakeRtdb(
+      makeDatabase(TRIP, { uids: [ME, FRIEND], expensesPerUid: 3 })
+    );
     [phone, friendsPhone] = [startDevice(), startDevice()];
     await phone.start();
     await friendsPhone.start();
@@ -578,194 +555,51 @@ describe("Expenses in the Trip and in their own node", () => {
     jest.useRealTimers();
   });
 
-  it("every change is written to both places, with the same database time", async () => {
+  it("every change is written next to the trips, with the database's time", async () => {
     const id = await phone.add(ME, "Taxi");
-    const writes: [string, () => Promise<unknown>][] = [
-      ["add", async () => undefined],
-      ["edit", () => phone.edit(ME, id, "Taxi to the airport").send()],
-      ["delete", () => phone.remove(ME, id)],
-      ["undo", () => phone.undoRemove(ME, id)],
+    const writes: [string, () => Promise<unknown>, object][] = [
+      ["add", async () => undefined, { description: "Taxi" }],
+      ["edit", () => phone.edit(ME, id, "Shared taxi").send(), { description: "Shared taxi" }],
+      ["delete", () => phone.remove(ME, id), { isDeleted: true, amount: 1 }],
+      ["undo", () => phone.undoRemove(ME, id), { isDeleted: false, amount: 1 }],
     ];
-    for (const [change, write] of writes) {
+    for (const [change, write, stored] of writes) {
       jest.advanceTimersByTime(MINUTE);
+      const writtenAt = change === "add" ? ledger()[id].serverTimestamp : Date.now();
       await write();
-      expect([change, ownNode(ME)[id]]).toEqual([change, me.ledger()[id]]);
+      expect([change, ledger()[id]]).toEqual([
+        change,
+        expect.objectContaining({ ...stored, serverTimestamp: writtenAt }),
+      ]);
     }
-    expect(me.ledger()[id]).toMatchObject({
-      description: "Taxi to the airport",
-      isDeleted: false,
-    });
+    const { [ME]: mine, [FRIEND]: friends } = mockDb.current!.root.trips[TRIP];
+    expect([mine, friends]).toEqual([undefined, undefined]);
   });
 
-  it("changes made offline reach both places when the queue is sent", async () => {
+  it("changes made offline, also with an older app version, arrive when the queue is sent", async () => {
     const id = await phone.add(ME, "Taxi");
     const edited = { ...expense(ME, "Shared taxi"), editedTimestamp: Date.now() };
-    const steps = [
-      [phone.addOffline("-offline", "Snack")],
-      [{ type: "update", id, data: edited }],
-      [{ type: "delete", id }],
-      [{ type: "restore", id }],
-    ];
-    for (const items of steps) {
-      jest.advanceTimersByTime(MINUTE);
-      await phone.sendQueue(items);
-      const changed = items[0].id;
-      expect(ownNode(ME)[changed]).toEqual(me.ledger()[changed]);
-      expect(ownNode(ME)[changed].serverTimestamp).toBe(Date.now());
-    }
-    expect(ownNode(ME)[id]).toMatchObject({
-      description: "Shared taxi",
-      isDeleted: false,
-    });
-  });
-
-  it("an Expense from an old app version arrives, and so do its edit and delete", async () => {
-    const seesOnEveryWay = async (description: string) => {
-      await friendsPhone.http.touchAllTravelers(TRIP, true);
-      await pollFor(POLL_MS, friendsPhone);
-      const afterPoll = friendsPhone.shows(description);
-      const restarted = startDevice();
-      await restarted.start();
-      return [afterPoll, restarted.shows(description)];
-    };
-    me.put("-old", "Bus");
-    expect(await seesOnEveryWay("Bus")).toEqual([true, true]);
-
-    const id = await phone.add(ME, "Taxi");
-    jest.advanceTimersByTime(MINUTE);
-    me.put(id, "Taxi, edited");
-    expect(await seesOnEveryWay("Taxi, edited")).toEqual([true, true]);
-    expect(friendsPhone.shows("Taxi")).toBe(false);
-
-    jest.advanceTimersByTime(MINUTE);
-    me.remove(id);
-    expect(await seesOnEveryWay("Taxi, edited")).toEqual([false, false]);
-  });
-
-  it("an Expense in both places is listed once, and a deleted one stays deleted", async () => {
-    await phone.add(ME, "Taxi");
-    await phone.remove(ME, await phone.add(ME, "Mistake"));
-    const all = await friendsPhone.http.getAllExpenses(TRIP, ME, false);
-    const ids = all.map((e: ExpenseData) => e.id);
-    expect(ids).toHaveLength(new Set(ids).size);
-    // 3 seeded Expenses per Traveller, and the two added here
-    expect(ids).toHaveLength(8);
-    await friendsPhone.start();
-    expect(friendsPhone.shows("Taxi")).toBe(true);
-    expect(friendsPhone.shows("Mistake")).toBe(false);
-  });
-
-  it("an Expense found only in its own node is shown", async () => {
-    mockDb.current!.root.expenses = {
-      [TRIP]: {
-        [ME]: { "-new": { ...expense(ME, "Newer app"), serverTimestamp: Date.now() } },
-      },
-    };
-    await friendsPhone.http.touchAllTravelers(TRIP, true);
+    await phone.sendQueue([
+      phone.addOffline("-offline", "Snack"),
+      { type: "update", id, data: edited },
+      { type: "delete", id },
+      { type: "restore", id },
+    ]);
     await pollFor(POLL_MS, friendsPhone);
-    expect(friendsPhone.shows("Newer app")).toBe(true);
-    await friendsPhone.start();
-    expect(friendsPhone.shows("Newer app")).toBe(true);
-  });
-
-  it("undoing the delete of an Expense missing in the Trip brings all of it back", async () => {
-    const id = await phone.add(ME, "Taxi");
-    // Erased by an app version from before soft deletes.
-    delete me.ledger()[id];
-    await pollFor(POLL_MS, phone);
-    await phone.remove(ME, id);
-    jest.advanceTimersByTime(MINUTE);
-    await phone.undoRemove(ME, id);
-    const all = await friendsPhone.http.getAllExpenses(TRIP, ME, false);
-    expect(all.find((e: ExpenseData) => e.id === id)).toMatchObject({
-      description: "Taxi",
-      amount: 1,
-      isDeleted: false,
-    });
-  });
-
-  it("deleting an Expense that is not copied yet leaves no fragment of it", async () => {
-    const id = "-old";
-    me.put(id, "Bus");
-    await phone.http.touchAllTravelers(TRIP, true);
-    await pollFor(POLL_MS, phone, friendsPhone);
-    expect(friendsPhone.shows("Bus")).toBe(true);
-    await phone.remove(ME, id);
-    expect(me.ledger()[id].isDeleted).toBe(true);
-    expect(phone.serverTimestampOf(id)).toBe(Date.now());
-    expect(ownNode(ME)[id]).toBeUndefined();
-    await pollFor(POLL_MS, friendsPhone);
-    expect(friendsPhone.shows("Bus")).toBe(false);
-  });
-
-  it("before the rules are deployed everything works in the Trip alone", async () => {
-    mockDb.current!.rules.hasExpensesNode = false;
-    const id = await phone.add(ME, "Taxi");
-    await pollFor(POLL_MS, phone, friendsPhone);
-    expect(friendsPhone.shows("Taxi")).toBe(true);
-
-    jest.advanceTimersByTime(MINUTE);
-    await phone.edit(ME, id, "Shared taxi").send();
-    expect(phone.serverTimestampOf(id)).toBe(Date.now());
-    await friendsPhone.start();
-    expect(friendsPhone.shows("Shared taxi")).toBe(true);
-
-    await phone.remove(ME, id);
-    await pollFor(POLL_MS, friendsPhone);
-    expect(friendsPhone.shows("Shared taxi")).toBe(false);
-    expect(mockDb.current!.root.expenses).toBeUndefined();
-    expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining("[EXPENSES-NODE-REFUSED]")
-    );
-  });
-
-  it("once the Trip refuses Expenses, every change is saved in their own node", async () => {
-    const id = await phone.add(ME, "Taxi");
-    await pollFor(POLL_MS, phone, friendsPhone);
-    const inTrip = JSON.stringify(me.ledger());
-    mockDb.current!.rules.tripTakesExpenses = false;
-
-    await phone.add(ME, "Snack");
-    await phone.sendQueue([phone.addOffline("-offline", "Coffee")]);
-    await phone.edit(ME, id, "Shared taxi").send();
-    expect(phone.serverTimestampOf("-offline")).toBe(Date.now());
-    expect(phone.serverTimestampOf(id)).toBe(Date.now());
-    await pollFor(POLL_MS, friendsPhone);
-    for (const description of ["Snack", "Coffee", "Shared taxi"]) {
-      expect([description, friendsPhone.shows(description)]).toEqual([description, true]);
-    }
-    expect(friendsPhone.shows("Taxi")).toBe(false);
-
-    jest.advanceTimersByTime(MINUTE);
-    await phone.remove(ME, id);
-    await pollFor(POLL_MS, friendsPhone);
-    expect(friendsPhone.shows("Shared taxi")).toBe(false);
-
-    jest.advanceTimersByTime(MINUTE);
-    await phone.undoRemove(ME, id);
-    // As after the old copies are removed, on a device that loads everything.
-    expect(JSON.stringify(me.ledger())).toBe(inTrip);
-    delete mockDb.current!.root.trips[TRIP][ME];
-    await friendsPhone.start();
-    expect(friendsPhone.shows("Shared taxi")).toBe(true);
     expect(friendsPhone.shows("Snack")).toBe(true);
+    expect(friendsPhone.shows("Shared taxi")).toBe(true);
   });
 
-  it.each([
-    ["the Trip", `/${FRIEND}/expenses`],
-    ["their own node", `/expenses/${TRIP}/${FRIEND}`],
-  ])("Expenses that could not be loaded from %s are caught up", async (_place, path) => {
-    await friendsPhone.add(FRIEND, "Dinner");
-    const db = mockDb.current!;
-    const realGet = db.axiosImpl.get;
-    db.axiosImpl.get = async (url: string) => {
-      if (url.includes(path)) throw new Error("timeout");
-      return realGet(url);
-    };
-    await expect(phone.start()).rejects.toThrow("timeout");
-    await pollFor(POLL_MS, phone);
-    db.axiosImpl.get = realGet;
-    await pollFor(MINUTE, phone);
-    expect(phone.shows("Dinner")).toBe(true);
-  });
+  it.each(["delete", "restore"])(
+    "a queued %s of an Expense that is gone does not hold back later changes",
+    async (type) => {
+      await phone.sendQueue([
+        { type, id: "-gone" },
+        phone.addOffline("-later", "Snack"),
+      ]);
+      expect(ledger()["-gone"]).toBeUndefined();
+      expect(ledger()["-later"]).toMatchObject({ description: "Snack" });
+      expect(phone.mmkv.getMMKVObject(phone.mmkv.MMKV_KEYS.OFFLINE_QUEUE)).toEqual([]);
+    }
+  );
 });

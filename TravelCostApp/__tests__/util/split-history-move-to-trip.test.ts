@@ -31,6 +31,8 @@ jest.mock("../../store/mmkv", () => ({
   }),
 }));
 
+import { setMMKVObject } from "../../store/mmkv";
+import { getActiveTripId } from "../../util/active-trip-id";
 import { isConnectionFastEnough } from "../../util/connectionSpeed";
 import {
   appendSplitHistoryEntry,
@@ -87,6 +89,8 @@ beforeEach(() => {
   Object.keys(mockStore).forEach((k) => delete mockStore[k]);
   (isConnectionFastEnough as jest.Mock).mockResolvedValue({ isFastEnough: true });
   (fetchTrip as jest.Mock).mockResolvedValue({ tripCurrency: "EUR" });
+  (getActiveTripId as jest.Mock).mockResolvedValue("trip-from");
+  (touchAllTravelers as jest.Mock).mockResolvedValue(undefined);
   append.mockResolvedValue(undefined);
   store.mockImplementation(async (_t, _u, id) => id);
   from = makeTrip(["Alice", "Bob"]);
@@ -246,6 +250,23 @@ describe("moving Expenses to another Trip", () => {
     expect(entriesOf("trip-to")).toHaveLength(0);
   });
 
+  it("does not wait long for the new Trip: a stalled request falls back to the saved copy", async () => {
+    jest.useFakeTimers();
+    try {
+      (fetchTrip as jest.Mock).mockReturnValue(new Promise(() => undefined));
+      mockStore["trip_trip-to"] = { tripCurrency: "THB" };
+      const [dinner] = add({ amount: 100 });
+
+      const moving = move([dinner]);
+      await jest.advanceTimersByTimeAsync(5_000);
+
+      expect(await moving).toEqual({ failed: 0 });
+      expect(entriesOf("trip-to")[0].tripCurrency).toBe("THB");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("a failed history write never undoes or repeats the move", async () => {
     append.mockRejectedValue(new Error("Network Error"));
     const [dinner] = add({ amount: 100 });
@@ -257,13 +278,38 @@ describe("moving Expenses to another Trip", () => {
     expect(mockStore.offlineQueue).toBeUndefined();
   });
 
+  it("stays with the old Trip when the User switches Trips while it runs", async () => {
+    const [dinner] = add({ amount: 100 });
+    (getActiveTripId as jest.Mock).mockResolvedValue("trip-other");
+
+    await move([dinner]);
+
+    expect(deleteExpense).toHaveBeenCalledWith("trip-from", "u1", dinner.id);
+    expect(entriesOf("trip-from")).toHaveLength(1);
+    expect(entriesOf("trip-other")).toHaveLength(0);
+  });
+
+  it("reports no failure when only telling the other devices fails", async () => {
+    (touchAllTravelers as jest.Mock).mockRejectedValue(new Error("offline"));
+    const [dinner] = add({ amount: 100 });
+
+    expect(await move([dinner])).toEqual({ failed: 0 });
+
+    expect(expenseCtxFor(from).expenses).toEqual([]);
+  });
+
   it("carries on with the other Expenses when one cannot be moved", async () => {
-    (touchAllTravelers as jest.Mock).mockRejectedValueOnce(new Error("offline"));
+    store.mockRejectedValueOnce(new Error("Network Error"));
+    (setMMKVObject as jest.Mock).mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
     const dinner = add({ amount: 100, description: "Dinner" });
     const taxi = add({ amount: 20, description: "Taxi" });
 
     expect(await move([...dinner, ...taxi])).toEqual({ failed: 1 });
 
-    expect(store.mock.calls.map((call) => call[3].description)).toEqual(["Dinner", "Taxi"]);
+    expect(expenseCtxFor(from).expenses.map((e) => e.description)).toEqual(["Dinner"]);
+    expect(entriesOf("trip-from").map((e) => e.description)).toEqual(["Taxi"]);
+    expect(entriesOf("trip-to").map((e) => e.description)).toEqual(["Taxi"]);
   });
 });

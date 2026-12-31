@@ -1,5 +1,6 @@
 import type { ExpenseData } from "./expense";
 import type { TripData } from "../types/trip";
+import { AXIOS_TIMEOUT_DEFAULT } from "../confAppConstants";
 import { getMMKVObject, MMKV_KEY_PATTERNS } from "../store/mmkv";
 import safeLogError from "./error";
 import { hydrateTrip } from "./hydrate-trip";
@@ -31,6 +32,22 @@ export type MoveExpensesParams = {
   };
 };
 
+/** The trip as it is on the server, or null when that fails or takes too long. */
+async function fetchTripBriefly(tripid: string): Promise<TripData | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), AXIOS_TIMEOUT_DEFAULT);
+  });
+  try {
+    return await Promise.race([fetchTrip(tripid), giveUp]);
+  } catch (error) {
+    safeLogError(error, "move-expenses.ts fetchTripBriefly");
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Currency and **Settlement** of the trip the Expenses go to. Offline this is
  * the copy saved when the trip was last shown. Null when neither is there.
@@ -39,14 +56,7 @@ async function loadTargetTrip(
   tripid: string,
   isOnline: boolean
 ): Promise<TripData | null> {
-  let trip: TripData | null = null;
-  if (isOnline) {
-    try {
-      trip = await fetchTrip(tripid);
-    } catch (error) {
-      safeLogError(error, "move-expenses.ts loadTargetTrip");
-    }
-  }
+  let trip = isOnline ? await fetchTripBriefly(tripid) : null;
   trip = hydrateTrip(trip ?? getMMKVObject(MMKV_KEY_PATTERNS.TRIP(tripid)));
   return trip?.tripCurrency ? trip : null;
 }
@@ -134,15 +144,23 @@ export async function moveExpensesToTrip({
               ? { historyEntry: deletedEntry }
               : {}),
           },
-          isOnline
+          isOnline,
+          // Not the Active trip, which can change while this runs.
+          fromTripid
         );
-        await touchAllTravelers(fromTripid, true);
-        await touchAllTravelers(toTripid, true);
       } catch (error) {
         safeLogError(error, "move-expenses.ts moveExpensesToTrip");
         failed++;
       }
     }
+  }
+
+  try {
+    await touchAllTravelers(fromTripid, true);
+    await touchAllTravelers(toTripid, true);
+  } catch (error) {
+    // The Expenses are moved or queued; other devices only hear of it later.
+    safeLogError(error, "move-expenses.ts touchAllTravelers");
   }
   return { failed };
 }

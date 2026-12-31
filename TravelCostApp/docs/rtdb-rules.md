@@ -49,10 +49,10 @@ The trip has every Expense. `expenses` can miss some, or have an older version: 
 To fill `expenses`, after the rules are deployed:
 
 ```bash
-node scripts/backfill-expenses.js --trip-id <tripId> --dry-run
+node scripts/backfill-expenses.js --trip-id=<tripId> --dry-run
 ```
 ```bash
-node scripts/backfill-expenses.js --trip-id <tripId>
+node scripts/backfill-expenses.js --trip-id=<tripId>
 ```
 ```bash
 node scripts/backfill-expenses.js --dry-run
@@ -61,7 +61,7 @@ node scripts/backfill-expenses.js --dry-run
 node scripts/backfill-expenses.js
 ```
 
-It needs `firebase login`, logs the counts per trip, asks before it writes, and only writes below `expenses`. A run for all trips also removes the copies of trips that an older app version deleted. Run it again any time: it copies what older app versions have changed since, so the last run belongs right before #406.
+Trip ids start with a dash, so `--trip-id` needs the `=`. The script needs `firebase login`, logs the counts per trip, asks before it writes, and only writes below `expenses`. A run for all trips also removes the copies of trips that an older app version deleted. Run it again any time: it copies what older app versions have changed since, so the last run belongs right before #406.
 
 Until #406:
 

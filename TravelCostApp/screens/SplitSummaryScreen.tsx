@@ -161,7 +161,7 @@ const SplitSummaryScreen = ({ navigation }) => {
     () => areSplitListsEqual(splits, simpleSplits),
     [splits, simpleSplits]
   );
-  const noSimpleSplits = !simpleSplits || simpleSplits?.length < 1 || sameList;
+  const noSimpleSplits = splits.length < 1 || sameList;
 
   // Pre-compute filtered expenses for each split to avoid O(N*M) filtering on every render
   const splitExpensesMap = useMemo(() => {

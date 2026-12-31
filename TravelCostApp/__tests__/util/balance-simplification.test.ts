@@ -20,6 +20,21 @@ describe("Balance simplification (simplifySplits)", () => {
       ])
     );
   });
+
+  it("preserves both payments when floating-point arithmetic would leave a residual", () => {
+    const simplified = simplifySplits([
+      { userName: "Alice", whoPaid: "Bob", amount: 75.52 },
+      { userName: "Alice", whoPaid: "Carol", amount: 18.66 },
+    ]);
+
+    expect(simplified).toHaveLength(2);
+    expect(simplified).toEqual(
+      expect.arrayContaining([
+        { userName: "Alice", whoPaid: "Bob", amount: "75.52" },
+        { userName: "Alice", whoPaid: "Carol", amount: "18.66" },
+      ])
+    );
+  });
 });
 
 describe("Balance simplification: input order (#435/#436 follow-up)", () => {

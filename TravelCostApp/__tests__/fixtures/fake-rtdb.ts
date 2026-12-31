@@ -24,6 +24,8 @@ function resolveServerValues(value: any, now: number): any {
 export function createFakeRtdb(root: any) {
   // How far the clock of the calling device is ahead of the database.
   const clock = { deviceAheadBy: 0 };
+  // Whether the rules have `.indexOn: "serverTimestamp"`.
+  const rules = { hasIndex: true };
   const serverNow = () => Date.now() - clock.deviceAheadBy;
   const meter: Meter = { bytes: 0, calls: 0, byKind: {} };
   const parse = (url: string) => {
@@ -38,6 +40,7 @@ export function createFakeRtdb(root: any) {
     for (const k of path.slice(0, -1)) n = n[k] ??= {};
     if (v === null) delete n[path[path.length - 1]];
     else n[path[path.length - 1]] = v;
+    return v;
   };
   const kindOf = (path: string[], q: URLSearchParams) => {
     const p = path.map((s, i) => (i === 1 && path[0] === "trips" ? "$trip" : i === 2 && path[0] === "trips" && path[3] === "expenses" ? "$uid" : i === 1 && path[0] === "users" ? "$uid" : s)).join("/");
@@ -55,6 +58,14 @@ export function createFakeRtdb(root: any) {
       let data = get(path);
       if (q.get("shallow") && data && typeof data === "object") data = Object.fromEntries(Object.keys(data).map((k) => [k, true]));
       const orderBy = q.get("orderBy");
+      if (orderBy && !rules.hasIndex) {
+        throw Object.assign(new Error("Request failed with status code 400"), {
+          response: {
+            status: 400,
+            data: { error: `Index not defined, add ".indexOn": ${orderBy}, for path "/${path.join("/")}", to the rules` },
+          },
+        });
+      }
       if (orderBy && data && typeof data === "object") {
         const child = JSON.parse(orderBy);
         const startAt = q.has("startAt") ? JSON.parse(q.get("startAt")!) : undefined;
@@ -63,12 +74,18 @@ export function createFakeRtdb(root: any) {
       record(kindOf(path, q), data);
       return { data: data ?? null, headers: { date: new Date(serverNow()).toUTCString() } };
     },
-    patch: async (url: string, body: any) => { const { path } = parse(url); set(path, { ...(get(path) ?? {}), ...body }); return { data: body }; },
-    put: async (url: string, body: any) => { const { path } = parse(url); set(path, body); return { data: body }; },
+    // Both answer with what was written, server values filled in.
+    patch: async (url: string, body: any) => {
+      const { path } = parse(url);
+      const written = resolveServerValues(body, serverNow());
+      set(path, { ...(get(path) ?? {}), ...written });
+      return { data: written };
+    },
+    put: async (url: string, body: any) => { const { path } = parse(url); return { data: set(path, body) }; },
     post: async (url: string, body: any) => { const { path } = parse(url); const id = "-N" + Math.random().toString(36).slice(2); set([...path, id], body); return { data: { name: id } }; },
     delete: async (url: string) => { const { path } = parse(url); set(path, null); return { data: null }; },
   };
-  return { root, meter, axiosImpl, clock };
+  return { root, meter, axiosImpl, clock, rules };
 }
 
 export function makeTrip(opts: { uids: string[]; expensesPerUid: number; withServerTs?: boolean; withEditedTs?: boolean }) {

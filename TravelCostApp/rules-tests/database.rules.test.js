@@ -720,3 +720,55 @@ describe("split history", () => {
     expect(await readAdmin(`/trips/${TRIP_ID}/splitHistory`)).toBeNull();
   });
 });
+
+/**
+ * The app reads and writes Expenses over REST, where a missing index is a 400
+ * (the SDK used above only warns and filters on the device).
+ */
+describe("Expense delta sync over REST", () => {
+  const LEDGER = `trips/${TRIP_ID}/${CO_MEMBER_UID}/expenses`;
+  const SERVER_NOW = { ".sv": "timestamp" };
+
+  async function rest(method, pathName, { query = "", body } = {}) {
+    const response = await fetch(
+      `http://${EMULATOR_HOST}:${EMULATOR_PORT}/${pathName}.json?ns=${PROJECT_ID}${query}`,
+      {
+        method,
+        headers: { Authorization: "Bearer owner" },
+        body: body && JSON.stringify(body),
+      }
+    );
+    return { status: response.status, data: await response.json() };
+  }
+
+  test("the index lets a device ask only for Expenses newer than the last one", async () => {
+    const newerThan = (time) =>
+      rest("GET", LEDGER, {
+        query: `&orderBy="serverTimestamp"&startAt=${time + 1}`,
+      });
+    const older = await newerThan(1700000000000);
+    expect(older.status).toBe(200);
+    expect(Object.keys(older.data)).toEqual(["exp-2"]);
+    expect(await newerThan(1700000000001)).toEqual({ status: 200, data: {} });
+  });
+
+  test("a field without an index is refused with the error the app looks for", async () => {
+    const { status, data } = await rest("GET", LEDGER, {
+      query: `&orderBy="amount"&startAt=1`,
+    });
+    expect(status).toBe(400);
+    expect(data.error).toMatch(/index not defined/i);
+  });
+
+  test.each(["PUT", "PATCH"])("%s answers with the database's time", async (method) => {
+    const { data } = await rest(method, `${LEDGER}/exp-2`, {
+      body: { isDeleted: false, serverTimestamp: SERVER_NOW },
+    });
+    expect(data).toEqual({
+      isDeleted: false,
+      serverTimestamp: expect.any(Number),
+    });
+    const stored = await rest("GET", `${LEDGER}/exp-2`);
+    expect(stored.data.serverTimestamp).toBe(data.serverTimestamp);
+  });
+});

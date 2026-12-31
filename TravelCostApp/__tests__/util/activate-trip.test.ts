@@ -3,6 +3,10 @@ import type { Traveller } from "../../util/traveler";
 import type { TripData } from "../../types/trip";
 import { activateTrip } from "../../util/activate-trip";
 import { getAllExpensesData } from "../../util/expense";
+import {
+  getLastFetchTimestamp,
+  setLastFetchTimestamps,
+} from "../../util/last-fetch-timestamp";
 
 function tripX(): TripData {
   return {
@@ -142,6 +146,7 @@ describe("activateTrip", () => {
       travellers: [{ uid: "u9", userName: "Oldie" }],
     };
     const previousExpenses = [expense("e-old", "stale")];
+    setLastFetchTimestamps("trip-a", { u1: 1_700_000_000_000 });
 
     await expect(
       activateTrip("trip-x", {
@@ -178,6 +183,8 @@ describe("activateTrip", () => {
     expect(serverCurrentTrip).toBe("trip-a");
     expect(contextTrip?.tripid).toBe("trip-a");
     expect(expensesState).toEqual(previousExpenses);
+    // The restored list can miss what arrived since: download all of it again.
+    expect(getLastFetchTimestamp("trip-a", "u1")).toBe(0);
   });
 
   it("replaces expenses with the full trip ledger, not a delta-sized subset", async () => {

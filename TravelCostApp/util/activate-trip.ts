@@ -6,6 +6,10 @@ import { hydrateTrip } from "./hydrate-trip";
 import { normalizeTravellers } from "./normalize-travellers";
 import { isAuthFailureError } from "./auth-failure";
 import safeLogError from "./error";
+import {
+  clearLastFetchTimestamp,
+  startDeltasAfterFullDownload,
+} from "./last-fetch-timestamp";
 
 export type ActivateTripDeps = {
   uid: string;
@@ -110,6 +114,7 @@ export async function activateTrip(
     deps.setExpensesCache(expenses);
     await deps.setFreshlyCreatedTo(false);
     committed = true;
+    startDeltasAfterFullDownload(tripid, expenses);
   } catch (error) {
     if (!committed) {
       await rollbackActivateTrip(tripid, previousActiveTripId, deps);
@@ -184,6 +189,8 @@ async function rollbackActivateTrip(
     }
 
     if (deps.previousExpensesSnapshot) {
+      // The snapshot can miss what a delta has added to the ledger since.
+      clearLastFetchTimestamp(previousActiveTripId);
       deps.setExpenses(deps.previousExpensesSnapshot);
       deps.setExpensesCache(deps.previousExpensesSnapshot);
     }

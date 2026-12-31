@@ -13,6 +13,11 @@ import {
 import PropTypes from "prop-types";
 import { ExpenseData } from "../util/expense";
 import uniqBy from "lodash.uniqby";
+import {
+  latestSaveOf,
+  setSavedExpenseListener,
+  type SavedExpense,
+} from "../util/saved-expenses";
 import { toServerTime } from "../util/server-clock";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "./mmkv";
 export enum RangeString {
@@ -215,7 +220,13 @@ export function expensesReducer(state: ExpenseData[], action) {
           const newTimestamp =
             newExpense.serverTimestamp || newExpense.editedTimestamp || 0;
 
-          if (newTimestamp > existingTimestamp) {
+          // The same version, but a delete or undo sent from here can sit on top
+          // of an edit this device has not seen: the database's copy has it.
+          const isSameVersion =
+            !!newExpense.serverTimestamp &&
+            newExpense.serverTimestamp === existingExpense.serverTimestamp;
+
+          if (newTimestamp > existingTimestamp || isSameVersion) {
             // Update existing expense with newer data
             const index = mergedExpenses.findIndex(
               (exp) => exp.id === newExpense.id
@@ -224,7 +235,7 @@ export function expensesReducer(state: ExpenseData[], action) {
               mergedExpenses[index] = newExpense;
             }
           }
-          // If existing is newer or equal, keep existing (do nothing)
+          // If existing is newer, keep existing (do nothing)
         } else {
           const offlineDuplicateIndex = findOfflineCreatedDuplicateIndex(
             mergedExpenses,
@@ -279,7 +290,8 @@ export function expensesReducer(state: ExpenseData[], action) {
         ...updatedExpenses[deleteIndex],
         isDeleted: true,
         editedTimestamp: deletedAt,
-        serverTimestamp: deletedAt,
+        // Not timed by the database yet, see UPDATE.
+        serverTimestamp: undefined,
       };
       return updatedExpenses;
     }
@@ -296,9 +308,25 @@ export function expensesReducer(state: ExpenseData[], action) {
         ...updatedExpenses[restoreIndex],
         isDeleted: false,
         editedTimestamp: restoredAt,
-        serverTimestamp: restoredAt,
+        serverTimestamp: undefined,
       };
       return updatedExpenses;
+    }
+    case "SAVED": {
+      const saved: SavedExpense = action.payload;
+      // Only the version that was sent, not one changed again since.
+      const isSentVersion = (expense: ExpenseData) =>
+        expense.id === saved.id &&
+        !expense.serverTimestamp &&
+        !!expense.isDeleted === saved.isDeleted &&
+        (saved.editedTimestamp === undefined ||
+          saved.editedTimestamp === expense.editedTimestamp);
+      if (!state.some(isSentVersion)) return state;
+      return state.map((expense) =>
+        isSentVersion(expense)
+          ? { ...expense, serverTimestamp: saved.serverTimestamp }
+          : expense
+      );
     }
     case "UPDATE_ID": {
       const { oldId, newId } = action.payload;
@@ -323,6 +351,17 @@ function ExpensesContextProvider({ children }) {
   const [isSyncing, setIsSyncing] = React.useState(false);
   const expensesCount = expensesState.length;
 
+  /** Takes over the database's time if this version of the Expense is saved. */
+  const applyLatestSave = useCallback((id: string) => {
+    const saved = latestSaveOf(id);
+    if (saved) dispatch({ type: "SAVED", payload: saved });
+  }, []);
+
+  useEffect(() => {
+    setSavedExpenseListener(applyLatestSave);
+    return () => setSavedExpenseListener(null);
+  }, [applyLatestSave]);
+
   useEffect(() => {
     async function asyncLoadExpenses() {
       await loadExpensesFromStorage(true);
@@ -344,7 +383,8 @@ function ExpensesContextProvider({ children }) {
     if (!id) id = new Date().getTime().toString();
     if (!expenseData.id) expenseData.id = id;
     dispatch({ type: "ADD", payload: expenseData });
-  }, []);
+    applyLatestSave(expenseData.id);
+  }, [applyLatestSave]);
 
   const setExpenses = useCallback((expenses: ExpenseData[]) => {
     dispatch({ type: "SET", payload: expenses });
@@ -360,11 +400,13 @@ function ExpensesContextProvider({ children }) {
 
   const restoreExpense = useCallback((id: string) => {
     dispatch({ type: "RESTORE", payload: id });
-  }, []);
+    applyLatestSave(id);
+  }, [applyLatestSave]);
 
-  const restoreExpenses = useCallback((ids: string[]) => {
-    ids.forEach((id) => dispatch({ type: "RESTORE", payload: id }));
-  }, []);
+  const restoreExpenses = useCallback(
+    (ids: string[]) => ids.forEach(restoreExpense),
+    [restoreExpense]
+  );
 
   const updateExpense = useCallback((id: string, expenseData: ExpenseData) => {
     dispatch({ type: "UPDATE", payload: { id: id, data: expenseData } });

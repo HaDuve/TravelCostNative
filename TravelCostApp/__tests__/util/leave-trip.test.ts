@@ -27,8 +27,10 @@ import {
   UNDO_LEAVE_WINDOW_MS,
   clearPendingUndoLeave,
   leaveTrip,
+  resolveLeaverOpenBalances,
   undoLeaveTrip,
 } from "../../util/leave-trip";
+import { makeExpense } from "../fixtures/expense";
 import {
   deleteTrip,
   putTravelerInTrip,
@@ -579,5 +581,27 @@ describe("undoLeaveTrip", () => {
         text2: i18n.t("toastUndoLeaveExpired"),
       })
     );
+  });
+});
+
+describe("open Balances of a trip that is not the Active trip", () => {
+  it("counts every Expense, not only the ones new to this device", async () => {
+    const ledger = [makeExpense({ whoPaid: "Alice" })];
+    const balances = await resolveLeaverOpenBalances(
+      "trip-b",
+      "u1",
+      multiTravellerRoster(),
+      {
+        activeTripId: "trip-a",
+        activeExpenses: [],
+        activeTripCurrency: "EUR",
+        activeIsPaidTimestamp: undefined,
+        // As in http.tsx: a delta unless told otherwise.
+        getAllExpenses: async (_tripid, _uid, useDelta = true) =>
+          useDelta ? [] : ledger,
+        fetchTrip: async () => ({ tripCurrency: "EUR" }),
+      }
+    );
+    expect(balances).toHaveLength(1);
   });
 });

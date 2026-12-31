@@ -51,7 +51,11 @@ const lisbon = {
   dailyBudget: "45",
 };
 
-function renderForm(params: { tripId?: string; mode?: string }, trip = {}) {
+function renderForm(
+  params: { tripId?: string; mode?: string },
+  trip = {},
+  expenses = {}
+) {
   const navigation = {
     goBack: jest.fn(),
     navigate: jest.fn(),
@@ -64,7 +68,7 @@ function renderForm(params: { tripId?: string; mode?: string }, trip = {}) {
       network: { isConnected: true, strongConnection: true },
       trip: { tripid: "t1", getcurrentTrip: () => ({ tripid: "t1" }), ...trip },
       user: { tripHistory: ["t1", "t2"], setTripHistory: jest.fn() },
-      expenses: { expenses: [] },
+      expenses: { expenses: [], ...expenses },
     }
   );
   return { screen, navigation };
@@ -105,6 +109,30 @@ describe("TripForm saving", () => {
       expect.objectContaining({ tripName: "Porto", totalBudget: "900" })
     );
     expect(activateTrip).not.toHaveBeenCalled();
+  });
+
+  it("leaves the ledger alone when the Active trip is edited", async () => {
+    // Expenses can arrive while the edit is sent: writing the list from
+    // before it back would drop them.
+    jest.mocked(activateTrip).mockImplementationOnce(async (tripid, deps) => {
+      const expenses = await deps.getAllExpenses(tripid, deps.uid);
+      deps.setExpenses(expenses);
+      deps.setExpensesCache(expenses);
+      return { tripid, tripData: lisbon };
+    });
+    const setExpenses = jest.fn();
+    const { screen, navigation } = renderForm(
+      { tripId: "t1" },
+      {},
+      { setExpenses }
+    );
+
+    fireEvent.changeText(await screen.findByTestId("trip-form-name"), "Porto");
+    fireEvent.press(screen.getByTestId("trip-form-save"));
+
+    await waitFor(() => expect(navigation.pop).toHaveBeenCalled());
+    expect(activateTrip).toHaveBeenCalled();
+    expect(setExpenses).not.toHaveBeenCalled();
   });
 
   it("offers a retry instead of an empty form when loading fails", async () => {

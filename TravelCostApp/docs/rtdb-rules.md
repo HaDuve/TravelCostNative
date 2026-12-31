@@ -27,6 +27,12 @@ A trip member is a uid with `trips/<tripId>/members/<uid> = true`. The trip id w
 - joins a trip (`JoinTrip` calls `ensureTripMembership` before any trip read),
 - loads a trip (`fetchTrip` calls `ensureTripMembership`, once per app session). This self-heals Travellers whose membership predates the `members` index.
 
+## Index for syncing Expenses
+
+`trips/<tripId>/<uid>/expenses` has `.indexOn: ["serverTimestamp"]`. The app asks for Expenses newer than the newest one it has (`orderBy="serverTimestamp"&startAt=<newest + 1>`), and the database refuses that query without the index ("Index not defined", HTTP 400).
+
+If the index is ever missing, the app logs `[SYNC-INDEX-MISSING]` and downloads that Traveller's Expenses in full on every check. Sync keeps working, but downloads grow: run `pnpm deploy:rules`.
+
 ## Commands
 
 `firebase-tools` is not an app dependency. The scripts run a pinned version with `pnpm dlx firebase-tools@15.5.1`. Use the same for the manual commands below (`firebase …` stands for `pnpm dlx firebase-tools@15.5.1 …`, after `pnpm dlx firebase-tools@15.5.1 login`). The rules tests also need Java 21+.

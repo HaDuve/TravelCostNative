@@ -71,7 +71,6 @@ describe("Split Summary: add Expense flows", () => {
     const snapshot = makeExpenseFormSnapshot({
       amountValue: "100",
       userName: "Alice",
-      lastCurrency: "EUR",
       listEQUAL: ["Alice", "Bob"],
       splitList: calcSplitList("EQUAL", 100, "Alice", ["Alice", "Bob"]),
     });

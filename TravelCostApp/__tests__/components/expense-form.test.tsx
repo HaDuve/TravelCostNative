@@ -695,6 +695,45 @@ describe("ExpenseForm", () => {
     jest.useRealTimers();
   });
 
+  it("quick-adds in the shown currency on an account without a latest-used one", async () => {
+    // An empty currency has no exchange rate, so the save was refused.
+    jest.useFakeTimers();
+    const onSubmit: jest.Mock = jest.fn(async () => {});
+    const screen = renderNewExpenseWithDeferredLastLocale(onSubmit, {
+      hydrateOnMount: false,
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getAllByText(i18n.t("add")).pop()!);
+      jest.advanceTimersByTime(600);
+    });
+
+    expect(onSubmit).toHaveBeenCalled();
+    expect(onSubmit.mock.calls[0][0].currency).toBe("EUR");
+    jest.useRealTimers();
+  });
+
+  it("quick-adds in the currency picked before the options were closed again", async () => {
+    jest.useFakeTimers();
+    const onSubmit: jest.Mock = jest.fn(async () => {});
+    const screen = renderNewExpenseWithDeferredLastLocale(onSubmit);
+
+    fireEvent.press(screen.getByText(i18n.t("showMoreOptions")));
+    await expectExpenseFormCurrencyInput(screen, "USD");
+    fireEvent.press(screen.getByTestId("expense-form-currency-pick-gbp"));
+    await expectExpenseFormCurrencyInput(screen, "GBP");
+    fireEvent.press(screen.getByText(i18n.t("showLessOptions")));
+
+    await act(async () => {
+      fireEvent.press(screen.getAllByText(i18n.t("add")).pop()!);
+      jest.advanceTimersByTime(600);
+    });
+
+    expect(onSubmit).toHaveBeenCalled();
+    expect(onSubmit.mock.calls[0][0].currency).toBe("GBP");
+    jest.useRealTimers();
+  });
+
   it("applies latest-used country after restoring a draft with an empty country", async () => {
     const draftExpense = makeExpense({
       amount: 25,

@@ -48,6 +48,18 @@ describe("deleteTrip", () => {
     expect(del).not.toHaveBeenCalled();
   });
 
+  it("still deletes the history when only the rules for the Expenses' own node are missing", async () => {
+    patch.mockRejectedValueOnce(refused());
+
+    expect(await deleteTrip("trip-1")).toEqual({ status: 200 });
+
+    expect(patch).toHaveBeenLastCalledWith(expect.anything(), {
+      "trips/trip-1": null,
+      "splitHistory/trip-1": null,
+    });
+    expect(del).not.toHaveBeenCalled();
+  });
+
   it("still deletes the Trip when the rules do not allow deleting its history yet", async () => {
     patch.mockRejectedValue(refused());
 

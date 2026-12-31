@@ -15,16 +15,31 @@ type Ledger = Record<string, ExpenseDataOnline>;
 const savedAt = (expense: ExpenseDataOnline) =>
   expense.serverTimestamp || Number(expense.editedTimestamp) || 0;
 
-/** One ledger from both places. Of an Expense in both, the newest version wins. */
+/**
+ * The newest version of an Expense that is in both places. Deleting or undoing
+ * one that is missing in the Trip leaves a fragment there: a fragment changes
+ * the other version instead of replacing it.
+ */
+function newestVersion(
+  inTrip: ExpenseDataOnline,
+  inOwnNode: ExpenseDataOnline
+): ExpenseDataOnline {
+  const [older, newer] =
+    savedAt(inOwnNode) > savedAt(inTrip)
+      ? [inTrip, inOwnNode]
+      : [inOwnNode, inTrip];
+  const isWhole = newer.amount != null && newer.date != null;
+  return isWhole ? newer : { ...older, ...newer };
+}
+
+/** One ledger from both places, each Expense once in its newest version. */
 export function mergePlaces(
   inTrip: Ledger | null,
   inOwnNode: Ledger | null
 ): Ledger {
   const merged: Ledger = { ...inTrip };
   for (const [id, expense] of Object.entries(inOwnNode ?? {})) {
-    if (!merged[id] || savedAt(expense) > savedAt(merged[id])) {
-      merged[id] = expense;
-    }
+    merged[id] = merged[id] ? newestVersion(merged[id], expense) : expense;
   }
   return merged;
 }

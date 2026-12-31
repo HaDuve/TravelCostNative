@@ -882,6 +882,23 @@ describe("Expenses in both places", () => {
     }
   });
 
+  test.each(["expenses", "splitHistory"])(
+    "what an older app version leaves in %s is not opened by creating the trip again",
+    async (leftover) => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const other = leftover === "expenses" ? "splitHistory" : "expenses";
+        await ctx.database().ref("/").update({
+          [`trips/${TRIP_ID}`]: null,
+          [`${other}/${TRIP_ID}`]: null,
+        });
+      });
+      const trip = { tripName: "Mine", members: { [OUTSIDER_UID]: true } };
+      await assertFails(outsiderDb().ref(`/trips/${TRIP_ID}`).set(trip));
+      await assertFails(outsiderDb().ref(`/${leftover}/${TRIP_ID}`).once("value"));
+      await assertSucceeds(outsiderDb().ref("/trips/brand-new").set(trip));
+    }
+  );
+
   test("nobody stores Expenses for a trip that does not exist", async () => {
     await assertFails(
       memberDb().ref(`/expenses/no-trip/${MEMBER_UID}/exp-1`).set(expense())

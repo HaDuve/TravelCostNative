@@ -6,9 +6,9 @@
  *
  * Records are copied as they are, with `serverTimestamp`, `editedTimestamp`,
  * soft-delete and Paid back state. Only writes below `expenses`, never below
- * `trips`. A copy that is newer than the one in the trip is kept. Safe to
- * re-run: a second run only copies what app versions from before #405 have
- * changed since.
+ * `trips`. A copy that is newer than the one in the trip is kept. Copies of
+ * trips that were deleted by an app version from before #405 are removed. Safe
+ * to re-run: a second run only copies what those versions have changed since.
  *
  * Runs through the firebase CLI (`firebase login` first):
  *   node scripts/backfill-expenses.js --dry-run
@@ -36,6 +36,12 @@ const isRecord = (value) => !!value && typeof value === "object";
 const savedAt = (expense) =>
   expense.serverTimestamp || Number(expense.editedTimestamp) || 0;
 
+/** As in util/expense-places.ts: a fragment changes the copy, it doesn't replace it. */
+const newCopyOf = (expense, copy) =>
+  expense.amount != null && expense.date != null
+    ? expense
+    : { ...copy, ...expense };
+
 /** What to copy for one trip, and how its two places compare. */
 function planTrip(tripId, trip, ownNode) {
   const copies = {};
@@ -47,13 +53,14 @@ function planTrip(tripId, trip, ownNode) {
       if (!isRecord(expense)) continue;
       counts.inTrip += 1;
       const copy = ownNode?.[uid]?.[id];
-      if (isDeepStrictEqual(copy, expense)) {
+      const newCopy = newCopyOf(expense, copy);
+      if (isDeepStrictEqual(copy, newCopy)) {
         counts.same += 1;
       } else if (copy && savedAt(copy) > savedAt(expense)) {
         counts.newerInOwn += 1;
       } else {
         counts.toCopy += 1;
-        copies[`expenses/${tripId}/${uid}/${id}`] = expense;
+        copies[`expenses/${tripId}/${uid}/${id}`] = newCopy;
       }
     }
   }
@@ -87,9 +94,19 @@ async function readBothPlaces(db, tripId) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Each one is looked up again: one bad download must not delete anything. */
+async function findDeletedTrips(db, trips, ownNodes) {
+  const deleted = [];
+  for (const id of Object.keys(ownNodes)) {
+    if (trips[id] || !ownNodes[id]) continue;
+    if ((await db.get(`trips/${id}`)) === null) deleted.push(id);
+  }
+  return deleted;
+}
+
 /**
  * @param db `get(path)` and `update(multiPathUpdate)` on the whole database
- * @returns {Promise<{copied: number, left: number}>} `left` still differ
+ * @returns {Promise<{copied: number, left: number}>} `left`: changes still to make
  */
 async function runBackfill(db, options = {}) {
   const {
@@ -105,32 +122,32 @@ async function runBackfill(db, options = {}) {
 
   for (let pass = 1; ; pass++) {
     const [trips, ownNodes] = await readBothPlaces(db, tripId);
-    const copies = [];
+    const changes = [];
     for (const [id, trip] of Object.entries(trips)) {
       if (!isRecord(trip)) continue;
-      const plan = planTrip(id, trip, ownNodes[id]);
-      copies.push(...Object.entries(plan.copies));
-      const { inTrip, onlyInOwn } = plan.counts;
-      if (inTrip || onlyInOwn) log(describeTrip(id, plan.counts));
+      const { copies, counts } = planTrip(id, trip, ownNodes[id]);
+      changes.push(...Object.entries(copies));
+      if (counts.inTrip || counts.onlyInOwn) log(describeTrip(id, counts));
     }
-    // Deleted by an app version from before #405, which leaves the copy.
-    const deletedTrips = Object.keys(ownNodes).filter((id) => !trips[id]);
-    if (deletedTrips.length) {
-      log(`Trips that only exist in the own node: ${deletedTrips.join(", ")}`);
+    const toCopy = changes.length;
+    for (const id of await findDeletedTrips(db, trips, ownNodes)) {
+      changes.push([`expenses/${id}`, null]);
+      log(`${id}: deleted, its copies are to be removed`);
     }
-    log(`Pass ${pass}: ${copies.length} Expenses to copy`);
+    const deletedTrips = changes.length - toCopy;
+    log(`Pass ${pass}: ${toCopy} Expenses to copy, ${deletedTrips} deleted trips`);
 
-    const isDone = dryRun || copies.length === 0 || pass > MAX_PASSES;
-    if (isDone || (pass === 1 && !(await confirm(copies.length)))) {
-      return { copied, left: copies.length };
+    const isDone = dryRun || changes.length === 0 || pass > MAX_PASSES;
+    if (isDone || (pass === 1 && !(await confirm(toCopy, deletedTrips)))) {
+      return { copied, left: changes.length };
     }
 
-    for (let start = 0; start < copies.length; start += batchSize) {
+    for (let start = 0; start < changes.length; start += batchSize) {
       if (start > 0) await wait(delayMs);
-      const batch = copies.slice(start, start + batchSize);
+      const batch = changes.slice(start, start + batchSize);
       await db.update(Object.fromEntries(batch));
-      copied += batch.length;
-      log(`  copied ${start + batch.length}/${copies.length}`);
+      copied += batch.filter(([, expense]) => expense !== null).length;
+      log(`  written ${start + batch.length}/${changes.length}`);
     }
   }
 }
@@ -165,7 +182,7 @@ function firebaseCliDatabase(directory) {
   };
 }
 
-async function confirmInTerminal(count) {
+async function confirmInTerminal(toCopy, deletedTrips) {
   const terminal = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -176,7 +193,7 @@ async function confirmInTerminal(count) {
   );
   const answer = await Promise.race([
     terminal.question(
-      `Copy ${count} Expenses to their own node in production? [y/N] `
+      `Production: copy ${toCopy} Expenses to their own node and remove the copies of ${deletedTrips} deleted trips? [y/N] `
     ),
     closed,
   ]);
@@ -202,25 +219,27 @@ async function main() {
   });
   if (values["trip-id"] === "") throw new Error("--trip-id is empty");
 
-  // Holds Travellers' data while it runs: readable by this user only.
+  // Holds Travellers' data: readable by this user only, and gone at the end,
+  // also after Ctrl-C.
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "backfill-expenses-"));
-  try {
-    const { copied, left } = await runBackfill(firebaseCliDatabase(directory), {
-      tripId: values["trip-id"],
-      dryRun: values["dry-run"],
-      batchSize: positiveNumber(values["batch-size"], "--batch-size"),
-      delayMs: positiveNumber(values.delay, "--delay"),
-      confirm: confirmInTerminal,
-    });
-    console.log(
-      values["dry-run"]
-        ? `Dry run: nothing was changed, ${left} Expenses to copy.`
-        : `Copied ${copied} Expenses, ${left} left to copy.`
-    );
-    if (left > 0 && !values["dry-run"]) process.exitCode = 1;
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
+  process.on("exit", () => fs.rmSync(directory, { recursive: true, force: true }));
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.on(signal, () => process.exit(1));
   }
+
+  const { copied, left } = await runBackfill(firebaseCliDatabase(directory), {
+    tripId: values["trip-id"],
+    dryRun: values["dry-run"],
+    batchSize: positiveNumber(values["batch-size"], "--batch-size"),
+    delayMs: positiveNumber(values.delay, "--delay"),
+    confirm: confirmInTerminal,
+  });
+  console.log(
+    values["dry-run"]
+      ? `Dry run: nothing was changed, ${left} changes to make.`
+      : `Copied ${copied} Expenses, ${left} changes left to make.`
+  );
+  if (left > 0 && !values["dry-run"]) process.exitCode = 1;
 }
 
 if (require.main === module) {

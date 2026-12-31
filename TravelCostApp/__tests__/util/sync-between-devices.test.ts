@@ -668,6 +668,22 @@ describe("Expenses in the Trip and in their own node", () => {
     expect(friendsPhone.shows("Newer app")).toBe(true);
   });
 
+  it("undoing the delete of an Expense missing in the Trip brings all of it back", async () => {
+    const id = await phone.add(ME, "Taxi");
+    // Erased by an app version from before soft deletes.
+    delete me.ledger()[id];
+    await pollFor(POLL_MS, phone);
+    await phone.remove(ME, id);
+    jest.advanceTimersByTime(MINUTE);
+    await phone.undoRemove(ME, id);
+    const all = await friendsPhone.http.getAllExpenses(TRIP, ME, false);
+    expect(all.find((e: ExpenseData) => e.id === id)).toMatchObject({
+      description: "Taxi",
+      amount: 1,
+      isDeleted: false,
+    });
+  });
+
   it("deleting an Expense that is not copied yet leaves no fragment of it", async () => {
     const id = "-old";
     me.put(id, "Bus");

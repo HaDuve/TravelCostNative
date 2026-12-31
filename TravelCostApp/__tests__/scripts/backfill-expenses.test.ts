@@ -196,6 +196,49 @@ describe("backfill of Expenses", () => {
     );
   });
 
+  test("a fragment in the trip changes the copy but does not replace it", async () => {
+    const { root, run } = setup();
+    await run();
+    // Erased by an app version from before soft deletes, then deleted again.
+    root.trips[TRIP].alice.expenses.dinner = {
+      isDeleted: true,
+      serverTimestamp: T0 + 100,
+    };
+    await run();
+    expect(root.expenses[TRIP].alice.dinner).toEqual(
+      stored({ isDeleted: true, serverTimestamp: T0 + 100 })
+    );
+    expect((await run()).copied).toBe(0);
+  });
+
+  test("removes the copies of a trip deleted by an old app version or during the run", async () => {
+    const { root, db, updates, lines, run } = setup();
+    await run({ tripId: "trip-2" });
+    delete root.trips["trip-2"];
+    await run({ dryRun: true });
+    expect(root.expenses["trip-2"]).toBeDefined();
+    expect(lines).toContain("trip-2: deleted, its copies are to be removed");
+
+    const realUpdate = db.update;
+    db.update = async (update) => {
+      db.update = realUpdate;
+      delete root.trips[TRIP];
+      await realUpdate(update);
+    };
+    expect(await run()).toMatchObject({ left: 0 });
+    expect(root.expenses).toEqual({});
+
+    // Never on the word of one download.
+    root.trips[TRIP] = tripWith(ledger());
+    await run();
+    updates.length = 0;
+    const realGet = db.get;
+    db.get = async (path: string) => (path === "trips" ? null : realGet(path));
+    await run();
+    expect(updates).toEqual([]);
+    expect(root.expenses[TRIP]).toEqual(ledger());
+  });
+
   test("a change made while it runs is not left overwritten by the older copy", async () => {
     const { root, db, run } = setup();
     const changed = stored({ amount: 80, serverTimestamp: T0 + 100 });

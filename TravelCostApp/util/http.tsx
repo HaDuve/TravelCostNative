@@ -896,10 +896,9 @@ export async function fetchTrip(tripid: string): Promise<TripData> {
 }
 
 /**
- * Deletes a trip, its Expenses and its split history in one write: the rules
- * let the history go only together with its trip. A refusal falls back to
- * deleting the trip alone, so a database without these rules never keeps a
- * User from leaving.
+ * Deletes a trip, its split history and its Expenses in one write: the rules
+ * let the history go only together with its trip. A refusal leaves out what the
+ * deployed rules may not know yet, so it never keeps a User from leaving.
  */
 export async function deleteTrip(tripid: string) {
   try {
@@ -910,14 +909,18 @@ export async function deleteTrip(tripid: string) {
       return null;
     }
 
-    try {
-      return await axios.patch(`${BACKEND_URL}/.json?auth=${authToken}`, {
-        [`trips/${tripid}`]: null,
-        [`splitHistory/${tripid}`]: null,
-        [`expenses/${tripid}`]: null,
-      });
-    } catch (error) {
-      if (!isAuthRejection(error)) throw error;
+    for (const nodes of [
+      ["trips", "splitHistory", "expenses"],
+      ["trips", "splitHistory"],
+    ]) {
+      try {
+        return await axios.patch(
+          `${BACKEND_URL}/.json?auth=${authToken}`,
+          Object.fromEntries(nodes.map((node) => [`${node}/${tripid}`, null]))
+        );
+      } catch (error) {
+        if (!isAuthRejection(error)) throw error;
+      }
     }
     return await axios.delete(
       `${BACKEND_URL}/trips/${tripid}.json?auth=${authToken}`

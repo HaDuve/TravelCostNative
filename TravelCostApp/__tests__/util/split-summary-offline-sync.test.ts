@@ -124,11 +124,7 @@ describe("Split Summary: local edit versus a concurrent edit by another Travelle
     expectSplitSummary(trip, { balances: [{ from: "Bob", to: "Alice", amount: 20 }] });
   });
 
-  // Known bug (#447): expensesReducer MERGE compares the remote
-  // serverTimestamp with the local serverTimestamp (stale, from the last sync)
-  // before the local editedTimestamp, so a remote copy older than the local
-  // edit but newer than the last sync overwrites the local edit.
-  it.failing("an older remote copy does not overwrite the local edit", async () => {
+  it("an older remote copy does not overwrite the local edit", async () => {
     const { trip, id, old } = seedSyncedExpense();
     await editExpense(trip, id, { amount: 60, splitList: equalSplit(60, ["Alice", "Bob"]) });
 

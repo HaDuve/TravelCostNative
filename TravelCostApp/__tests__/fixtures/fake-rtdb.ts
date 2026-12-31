@@ -12,7 +12,7 @@ function cmp(a: unknown, b: unknown) {
 }
 
 /** Replaces `{ ".sv": "timestamp" }` with the time, as the real database does. */
-function resolveServerValues(value: any, now = Date.now()): any {
+function resolveServerValues(value: any, now: number): any {
   if (!value || typeof value !== "object" || value instanceof Date) return value;
   if (value[".sv"] === "timestamp") return now;
   if (Array.isArray(value)) return value.map((v) => resolveServerValues(v, now));
@@ -22,6 +22,9 @@ function resolveServerValues(value: any, now = Date.now()): any {
 }
 
 export function createFakeRtdb(root: any) {
+  // How far the clock of the calling device is ahead of the database.
+  const clock = { deviceAheadBy: 0 };
+  const serverNow = () => Date.now() - clock.deviceAheadBy;
   const meter: Meter = { bytes: 0, calls: 0, byKind: {} };
   const parse = (url: string) => {
     const u = new URL(url);
@@ -30,7 +33,7 @@ export function createFakeRtdb(root: any) {
   };
   const get = (path: string[]) => path.reduce((n: any, k) => (n == null ? undefined : n[k]), root);
   const set = (path: string[], value: any) => {
-    const v = resolveServerValues(value);
+    const v = resolveServerValues(value, serverNow());
     let n = root;
     for (const k of path.slice(0, -1)) n = n[k] ??= {};
     if (v === null) delete n[path[path.length - 1]];
@@ -58,14 +61,14 @@ export function createFakeRtdb(root: any) {
         data = Object.fromEntries(Object.entries(data).filter(([, v]: any) => startAt === undefined || cmp(v?.[child], startAt) >= 0));
       }
       record(kindOf(path, q), data);
-      return { data: data ?? null };
+      return { data: data ?? null, headers: { date: new Date(serverNow()).toUTCString() } };
     },
     patch: async (url: string, body: any) => { const { path } = parse(url); set(path, { ...(get(path) ?? {}), ...body }); return { data: body }; },
     put: async (url: string, body: any) => { const { path } = parse(url); set(path, body); return { data: body }; },
     post: async (url: string, body: any) => { const { path } = parse(url); const id = "-N" + Math.random().toString(36).slice(2); set([...path, id], body); return { data: { name: id } }; },
     delete: async (url: string) => { const { path } = parse(url); set(path, null); return { data: null }; },
   };
-  return { root, meter, axiosImpl };
+  return { root, meter, axiosImpl, clock };
 }
 
 export function makeTrip(opts: { uids: string[]; expensesPerUid: number; withServerTs?: boolean; withEditedTs?: boolean }) {

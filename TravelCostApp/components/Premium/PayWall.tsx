@@ -388,6 +388,8 @@ const PaywallScreen = ({ navigation, route }) => {
         leading="close"
         leadingTestID="paywall-close"
         onLeadingPress={close}
+        // the lime of the backdrop runs on below the header
+        fadeColor={null}
       />
       {isAsking && Array.isArray(plans) ? (
         <CloseQuestion

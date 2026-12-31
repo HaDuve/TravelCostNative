@@ -8,7 +8,10 @@ import { TripContext } from "../../../store/trip-context";
 import { groupExpenses } from "../../../util/expense-breakdown";
 import { toExpenseNavigationDtos } from "../../../util/expense-navigation-dto";
 import { sumByTraveller } from "../../../util/expenseTotals";
-import { processTitleStringFilteredPiecharts } from "../../../util/string";
+import {
+  processTitleStringFilteredPiecharts,
+  TITLE_SEPARATOR,
+} from "../../../util/string";
 
 /** Spending by Nomad: each one's share of every Expense they are part of. */
 const ExpenseTravellers = ({
@@ -40,7 +43,7 @@ const ExpenseTravellers = ({
             expenses: toExpenseNavigationDtos(group.expenses),
             dayString:
               group.key +
-              " " +
+              TITLE_SEPARATOR +
               processTitleStringFilteredPiecharts(periodName, tripCurrency, {
                 item: { sumCat: group.sum },
               }),

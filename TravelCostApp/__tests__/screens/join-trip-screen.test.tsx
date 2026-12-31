@@ -1,4 +1,5 @@
 import * as React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 
 import { i18n } from "../../i18n/i18n";
@@ -155,6 +156,42 @@ describe("JoinTrip", () => {
     expect(
       await screen.findByText(i18n.t("checkConnectionError"))
     ).toBeTruthy();
+  });
+
+  it("puts what is wrong with the invite at the invite, and marks the field", async () => {
+    const { screen } = renderJoin();
+    const fieldBorder = () =>
+      StyleSheet.flatten(screen.getByTestId("join-trip-invite").props.style)
+        .borderColor;
+    const calmBorder = fieldBorder();
+
+    fireEvent.changeText(screen.getByTestId("join-trip-invite"), "hello there");
+    fireEvent.press(screen.getByTestId("join-trip-find"));
+
+    expect(screen.getByTestId("join-trip-invite-error").props.children).toBe(
+      i18n.t("joinInviteInvalid")
+    );
+    expect(screen.queryByTestId("join-trip-error")).toBeNull();
+    expect(fieldBorder()).not.toBe(calmBorder);
+
+    // typing on takes the mark and the message away
+    fireEvent.changeText(screen.getByTestId("join-trip-invite"), CODE);
+
+    expect(screen.queryByTestId("join-trip-invite-error")).toBeNull();
+    expect(fieldBorder()).toBe(calmBorder);
+  });
+
+  it("keeps what is not about the invite above the button", async () => {
+    const { screen } = renderJoin();
+    jest.mocked(lookUpTripName).mockRejectedValueOnce(new Error("timeout"));
+
+    fireEvent.changeText(screen.getByTestId("join-trip-invite"), CODE);
+    fireEvent.press(screen.getByTestId("join-trip-find"));
+
+    expect(
+      (await screen.findByTestId("join-trip-error")).props.children
+    ).toBe(i18n.t("checkConnectionError"));
+    expect(screen.queryByTestId("join-trip-invite-error")).toBeNull();
   });
 
   it("stays on the budget when joining fails, so it can be tried again", async () => {

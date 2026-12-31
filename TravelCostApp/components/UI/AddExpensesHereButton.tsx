@@ -8,13 +8,32 @@ import { useLayoutProfile } from "../../store/layout-context";
 import { useNavigation } from "@react-navigation/native";
 import { DateTime } from "luxon";
 import PropTypes from "prop-types";
-import { isIsoDate, toShortFormat } from "../../util/date";
+import {
+  getEarliestDate,
+  getLatestDate,
+  isIsoDate,
+  toShortFormat,
+} from "../../util/date";
 import type { ActionRowAction } from "./ActionRowStack";
 
 type NavigateFn = (
   screen: string,
   params: Record<string, string>
 ) => void;
+
+/**
+ * The day an Expense is added to from a list of Expenses: the day they all
+ * are on. A list over several days, such as a month, a category or a search,
+ * has no such day.
+ */
+export function dayOfExpenses(dateISOs: string[]): string | null {
+  const earliest = getEarliestDate(dateISOs);
+  const latest = getLatestDate(dateISOs);
+  if (!isIsoDate(earliest) || !isIsoDate(latest)) return null;
+  return DateTime.fromISO(earliest).hasSame(DateTime.fromISO(latest), "day")
+    ? earliest
+    : null;
+}
 
 export function buildAddExpenseHereAction(
   dayISO: string | null | undefined,

@@ -42,8 +42,8 @@ import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
 const MOVE = "icon-arrow-undo-outline";
-const SELECT_ALL = "icon-checkmark-done-outline";
-const ALL_SELECTED = "icon-checkmark-done-circle";
+const SELECT_ALL = "icon-checkbox-outline";
+const ALL_SELECTED = "icon-checkbox";
 
 afterEach(() => jest.restoreAllMocks());
 

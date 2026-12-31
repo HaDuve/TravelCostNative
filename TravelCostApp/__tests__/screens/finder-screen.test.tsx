@@ -241,6 +241,11 @@ describe("Finder screen", () => {
     it("offers a few things to search for before anything is typed", async () => {
       const screen = await renderFinder();
 
+      // they are there before the field is tapped: nothing moves when it is
+      expect(
+        within(screen.getByTestId("autocomplete-suggestions")).getByText("Alice")
+      ).toBeTruthy();
+
       fireEvent(screen.getByTestId("autocomplete-field"), "focus");
 
       const chips = within(screen.getByTestId("autocomplete-suggestions"));

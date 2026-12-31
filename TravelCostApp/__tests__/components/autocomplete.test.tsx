@@ -234,6 +234,54 @@ describe("Autocomplete", () => {
       expect(screen.queryByTestId("autocomplete-suggestion-8")).toBeNull();
     });
 
+    it("offers them before it is tapped, so that nothing moves when it is", () => {
+      jest.useFakeTimers();
+      const screen = searchField();
+
+      expect(screen.getByTestId("autocomplete-suggestion-0-text")).toHaveTextContent(
+        "a1"
+      );
+
+      fireEvent(screen.getByTestId("autocomplete-field"), "focus");
+      fireEvent(screen.getByTestId("autocomplete-field"), "blur");
+      act(() => {
+        jest.advanceTimersByTime(AUTOCOMPLETE_BLUR_DISMISS_MS + 1);
+      });
+
+      expect(screen.getByTestId("autocomplete-suggestion-7")).toBeTruthy();
+      jest.useRealTimers();
+    });
+
+    it("offers only what fits once something is typed, and nothing when nothing fits", () => {
+      const screen = searchField();
+
+      fireEvent.changeText(screen.getByTestId("autocomplete-field"), "a3");
+
+      expect(screen.getByTestId("autocomplete-suggestion-0-text")).toHaveTextContent(
+        "a3"
+      );
+      expect(screen.queryByTestId("autocomplete-suggestion-1")).toBeNull();
+
+      fireEvent.changeText(screen.getByTestId("autocomplete-field"), "zeppelin");
+
+      expect(screen.queryByTestId("autocomplete-suggestions")).toBeNull();
+    });
+
+    it("offers nothing at rest while it holds a search", () => {
+      const screen = searchField({ value: "taxi" });
+
+      expect(screen.queryByTestId("autocomplete-suggestions")).toBeNull();
+    });
+
+    it("takes what is typed as it is: no capital letter, no correction", () => {
+      const field = searchField().getByTestId("autocomplete-field");
+
+      expect(field.props.autoCapitalize).toBe("none");
+      expect(field.props.autoCorrect).toBe(false);
+      expect(field.props.spellCheck).toBe(false);
+      expect(field.props.returnKeyType).toBe("search");
+    });
+
     it("applies a chip when it is pressed", () => {
       const onChange = jest.fn();
       const screen = searchField({ onChange });
@@ -273,6 +321,24 @@ describe("Autocomplete", () => {
       expect(screen.getByTestId("autocomplete-field").props.value).toBe("");
       expect(screen.queryByTestId("autocomplete-clear")).toBeNull();
     });
+  });
+
+  it("capitalises and corrects a field that is not a search", () => {
+    const screen = renderWithAppProviders(
+      <Autocomplete
+        value=""
+        label="Description"
+        variant="row"
+        data={suggestions}
+        onChange={jest.fn()}
+      />,
+      { wrapNavigation: false }
+    );
+    const field = screen.getByTestId("autocomplete-field");
+
+    expect(field.props.autoCapitalize).toBeUndefined();
+    expect(field.props.autoCorrect).toBeUndefined();
+    expect(screen.queryByTestId("autocomplete-suggestions")).toBeNull();
   });
 
   it("vertically centers suggestion text with balanced item padding", () => {

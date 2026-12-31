@@ -722,7 +722,9 @@ const TripForm = ({ navigation, route }) => {
                   label={i18n.t("leaveTrip")}
                   icon="exit-outline"
                   showChevron={false}
-                  style={styles.action}
+                  // The way out of the budget stands apart from what is
+                  // done with it.
+                  style={[styles.action, { marginTop: layout.space(3) }]}
                   onPress={() => void leaveHandler()}
                 />
               ) : null}
@@ -740,7 +742,10 @@ const TripForm = ({ navigation, route }) => {
         busyTestID="trip-form-saving"
       />
       <DatePickerModal
+        title={i18n.t("datePickerLabel")}
         showDatePickerRange={isDatePickerOpen}
+        startDate={values.startDate}
+        endDate={values.endDate}
         onCancelRange={() => setIsDatePickerOpen(false)}
         onConfirmRange={pickDatesHandler}
       />

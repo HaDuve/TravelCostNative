@@ -150,7 +150,12 @@ describe("TripSummaryScreen", () => {
     // one main action in the brand color; the lime gradient is Premium's
     expect(background("trip-summary-summary")).toBe(Colors.brand);
     expect(background("trip-summary-charts")).toBe(Colors.surface);
-    expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
+    // the one gradient is the soft edge under the header
+    expect(
+      screen
+        .UNSAFE_queryAllByType(LinearGradient)
+        .map((gradient) => gradient.props.testID)
+    ).toEqual(["modal-screen-header-fade"]);
     expect(
       within(screen.getByTestId("trip-summary-footer")).getByTestId(
         "trip-summary-summary"

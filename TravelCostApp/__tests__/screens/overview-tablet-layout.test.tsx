@@ -304,7 +304,7 @@ describe("Picking a period card on the Overview", () => {
 
     expect(navigate).toHaveBeenCalledWith("FilteredExpenses", {
       expenses: [expect.objectContaining({ id: "aug" })],
-      dayString: "Flights August 2026 · €954",
+      dayString: "Flights · August 2026 · €954",
     });
   });
 

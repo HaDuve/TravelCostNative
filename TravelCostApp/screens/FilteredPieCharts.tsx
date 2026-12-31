@@ -11,18 +11,22 @@ import ExpenseCountries from "../components/ExpensesOutput/ExpenseStatistics/Exp
 import ExpenseCurrencies from "../components/ExpensesOutput/ExpenseStatistics/ExpenseCurrencies";
 import ActionRowStack from "../components/UI/ActionRowStack";
 import ModalFrame from "../components/layout/ModalFrame";
-import { buildAddExpenseHereAction } from "../components/UI/AddExpensesHereButton";
+import {
+  buildAddExpenseHereAction,
+  dayOfExpenses,
+} from "../components/UI/AddExpensesHereButton";
 import FilteredExpenses from "./FilteredExpenses";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import ModalFooter from "../components/UI/ModalFooter";
 import PillTabs from "../components/UI/PillTabs";
 import { ExpenseData } from "../util/expense";
-import { getEarliestDate } from "../util/date";
 import { useLayoutProfile } from "../store/layout-context";
 import {
   expenseDateToIsoString,
   hydrateExpensesFromNavigationDtos,
 } from "../util/expense-navigation-dto";
+import { sheetLeading } from "../util/sheet-leading";
+import { splitScreenTitle } from "../util/string";
 
 const VIEWS = ["categories", "travellers", "countries", "currencies", "expenses"];
 
@@ -88,17 +92,17 @@ const FilteredPieCharts = ({ navigation, route }) => {
     [dayString, expenses, navigation, noList]
   );
 
-  const earliestDate = useMemo(
+  const day = useMemo(
     () =>
-      getEarliestDate(
+      dayOfExpenses(
         expenses.map((exp: ExpenseData) => expenseDateToIsoString(exp.date))
       ),
     [expenses]
   );
-  const addExpenseAction = buildAddExpenseHereAction(
-    earliestDate,
-    (screen, params) => navigation.navigate(screen, params)
+  const addExpenseAction = buildAddExpenseHereAction(day, (screen, params) =>
+    navigation.navigate(screen, params)
   );
+  const { title, subtitle } = splitScreenTitle(dayString);
 
   return (
     <View style={styles.container}>
@@ -109,9 +113,10 @@ const FilteredPieCharts = ({ navigation, route }) => {
       >
         <ModalScreenHeader
           testID="filtered-pie-charts-header"
-          title={dayString}
+          title={title}
           titleLines={2}
-          leading="close"
+          subtitle={subtitle}
+          leading={sheetLeading(navigation, route?.key, "close")}
           leadingTestID="filtered-pie-charts-close"
           onLeadingPress={() => navigation.goBack()}
         />

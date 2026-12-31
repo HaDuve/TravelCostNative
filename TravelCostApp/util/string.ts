@@ -57,10 +57,13 @@ export function formatExpenseWithCurrency(
     ...options,
   };
 
-  if (amount % 1 == 0) {
+  // A sum of cents can end up a hair beside a whole number. It reads as that
+  // number then: "162", not "162.00" next to a plain "240".
+  const isWhole = amount % 1 === 0 || Math.round(amount * 100) % 100 === 0;
+  if (isWhole) {
     try {
       return getNumberFormat(locale, fractionOptions)
-        .format(amount)
+        .format(Math.round(amount) + 0) // + 0: no "-0"
         .replace(currency, getCurrencySymbol(currency));
     } catch (error) {
       return amount.toFixed(2) + " " + getCurrencySymbol(currency);
@@ -91,6 +94,23 @@ export function getCurrencyAffixes(currency?: string): {
 
 /** Stands between the name of a period and its sum in a screen title. */
 export const TITLE_SEPARATOR = " · ";
+
+/**
+ * A screen title as the two lines of a header: "Food · This month · €40" is
+ * "Food" with "This month · €40" below it.
+ */
+export function splitScreenTitle(title: string | null | undefined): {
+  title: string;
+  subtitle?: string;
+} {
+  const whole = title ?? "";
+  const at = whole.indexOf(TITLE_SEPARATOR);
+  if (at === -1) return { title: whole };
+  return {
+    title: whole.slice(0, at),
+    subtitle: whole.slice(at + TITLE_SEPARATOR.length),
+  };
+}
 
 export function processTitleStringFilteredPiecharts(
   periodName: string,

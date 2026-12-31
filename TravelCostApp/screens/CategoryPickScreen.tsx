@@ -77,6 +77,7 @@ import {
   shouldShowCategoryPickSpinner,
 } from "../util/category-pick";
 import {
+  categoryGridFontSize,
   categoryPickLayoutTokens,
   categoryTileFontSize,
   type CategoryPickLayoutTokens,
@@ -499,6 +500,16 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       : getCategoryLabel(item);
   }
 
+  // The labels of the grid share one size, so that the tiles read as one set.
+  const gridFontSize = categoryGridFontSize(
+    categoryList.filter((item) => !isFillerTile(item)).map(tileLabel),
+    tokens,
+  );
+  const tileTokens = useMemo(
+    () => ({ ...tokens, labelFontSize: gridFontSize }),
+    [tokens, gridFontSize],
+  );
+
   function tileAccessibilityProps(item: Category, label: string) {
     if (!isReordering || item.cat === NEW_CATEGORY_CAT) {
       return {
@@ -569,7 +580,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
           isReordering={false}
           reduceMotion={reduceMotion}
           tag={tag}
-          tokens={tokens}
+          tokens={tileTokens}
         />
       </Pressable>
     );
@@ -605,7 +616,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
             isSelected={selected}
             isReordering={isReordering}
             reduceMotion={reduceMotion}
-            tokens={tokens}
+            tokens={tileTokens}
           />
         </View>
       );
@@ -625,6 +636,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
       reduceMotion,
       selectedCategory,
       tokens,
+      tileTokens,
     ],
   );
 

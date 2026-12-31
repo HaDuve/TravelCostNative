@@ -401,11 +401,12 @@ const styles = StyleSheet.create({
   nomadOverlap: {
     marginLeft: -5,
   },
+  // A line around the flag: the white of a flag would be lost on the card.
   flagSlot: {
     borderRadius: 3,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.line,
+    borderColor: Colors.lineStrong,
   },
   flag: {
     borderRadius: 2,

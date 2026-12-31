@@ -37,7 +37,8 @@ const MAX_CHIPS = 8;
  * below the field and push the content after it down. "field" stands alone
  * with its label above it; "row" is a line of a card, with the label as its
  * placeholder. A search field offers its suggestions as one line of chips,
- * so that what it finds keeps its room.
+ * so that what it finds keeps its room. With showOnEmpty the chips are there
+ * before the field is tapped: nothing below it moves when the keyboard opens.
  */
 const Autocomplete = ({
   value: origValue,
@@ -128,10 +129,23 @@ const Autocomplete = ({
   const showsClear = !!onClear && !!value;
 
   const asChips = suggestionsAs === "chips";
-  const suggestions =
-    menuVisible && filteredData && filteredData.length > 0
-      ? filteredData.slice(0, asChips ? MAX_CHIPS : MAX_LISTED)
+  // An empty search field says what can be searched for, tapped or not.
+  const isResting = asChips && showOnEmpty && !value;
+  const offered = isResting
+    ? [...new Set(data)]
+    : menuVisible && filteredData
+      ? filteredData
       : [];
+  const suggestions = offered.slice(0, asChips ? MAX_CHIPS : MAX_LISTED);
+  // What is searched for is typed as it is found: no capital, no correction.
+  const searchTraits = asChips
+    ? ({
+        autoCapitalize: "none",
+        autoCorrect: false,
+        spellCheck: false,
+        returnKeyType: "search",
+      } as const)
+    : null;
 
   return (
     <View
@@ -178,6 +192,7 @@ const Autocomplete = ({
           inputMode="text"
           cursorColor={Colors.brand2}
           selectionColor={Colors.brand2}
+          {...searchTraits}
           onChangeText={(text) => {
             origOnChange(text);
             if (text && text?.length > 0) {

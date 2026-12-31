@@ -9,6 +9,7 @@ import {
 import { View, Keyboard, Platform, AppState } from "react-native";
 import {
   SafeAreaProvider,
+  useSafeAreaFrame,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import Purchases from "react-native-purchases";
@@ -172,6 +173,31 @@ function SafeAreaWrapper({ children }: { children: React.ReactNode }) {
     </View>
   );
 }
+/**
+ * A sheet has a safe area of its own: on an iPhone it starts below the status
+ * bar, so the screen's top inset would leave an empty strip above its header.
+ * The provider measures the sheet itself. Until it has, iOS gets the answer
+ * that fits a sheet.
+ */
+function SheetSafeArea({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const frame = useSafeAreaFrame();
+  return (
+    <SafeAreaProvider
+      initialMetrics={{
+        frame,
+        insets: Platform.OS === "ios" ? { ...insets, top: 0 } : insets,
+      }}
+    >
+      {children}
+    </SafeAreaProvider>
+  );
+}
+
+const sheetLayout = ({ children }: { children: React.ReactNode }) => (
+  <SheetSafeArea>{children}</SheetSafeArea>
+);
+
 function NotAuthenticatedStack() {
   return (
     <AuthStack.Navigator
@@ -211,163 +237,165 @@ function AuthenticatedStack() {
             component={Home}
             options={{ headerShown: false }}
           />
-          <Stack.Screen
-            name="ManageExpense"
-            component={ManageExpense}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-              headerBackButtonMenuEnabled: false,
-            }}
-          />
-          <Stack.Screen
-            name="CategoryPick"
-            component={CategoryPickScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="ManageCategory"
-            component={ManageCategoryScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="CategoryEditor"
-            component={CategoryEditorScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="ManageTrip"
-            component={TripForm}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="Join"
-            component={JoinTrip}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="Paywall"
-            component={PaywallScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="Share"
-            component={ShareTripButton}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="SplitSummary"
-            component={SplitSummaryScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="TripSummary"
-            component={TripSummaryScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="FilteredExpenses"
-            component={FilteredExpenses}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="FilteredPieCharts"
-            component={FilteredPieCharts}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="Finder"
-            component={FinderScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="Customer"
-            component={CustomerScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="GPTDeal"
-            component={GPTDealScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="Settings"
-            component={SettingsScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="AboutMe"
-            component={AboutMeScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
-          {__DEV__ ? (
+          <Stack.Group screenLayout={sheetLayout}>
             <Stack.Screen
-              name="LayoutHarness"
-              component={LayoutHarnessScreen}
+              name="ManageExpense"
+              component={ManageExpense}
               options={{
-                headerShown: true,
-                title: "Layout harness",
+                headerShown: false,
+                presentation: "modal",
+                headerBackButtonMenuEnabled: false,
+              }}
+            />
+            <Stack.Screen
+              name="CategoryPick"
+              component={CategoryPickScreen}
+              options={{
+                headerShown: false,
                 presentation: "modal",
               }}
             />
-          ) : null}
+            <Stack.Screen
+              name="ManageCategory"
+              component={ManageCategoryScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="CategoryEditor"
+              component={CategoryEditorScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="ManageTrip"
+              component={TripForm}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="Join"
+              component={JoinTrip}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="Paywall"
+              component={PaywallScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="Share"
+              component={ShareTripButton}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="SplitSummary"
+              component={SplitSummaryScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="TripSummary"
+              component={TripSummaryScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="FilteredExpenses"
+              component={FilteredExpenses}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="FilteredPieCharts"
+              component={FilteredPieCharts}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="Finder"
+              component={FinderScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="Customer"
+              component={CustomerScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="GPTDeal"
+              component={GPTDealScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="AboutMe"
+              component={AboutMeScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+            {__DEV__ ? (
+              <Stack.Screen
+                name="LayoutHarness"
+                component={LayoutHarnessScreen}
+                options={{
+                  headerShown: true,
+                  title: "Layout harness",
+                  presentation: "modal",
+                }}
+              />
+            ) : null}
 
-          <Stack.Screen
-            name="Changelog"
-            component={ChangelogScreen}
-            options={{
-              headerShown: false,
-              presentation: "modal",
-            }}
-          />
+            <Stack.Screen
+              name="Changelog"
+              component={ChangelogScreen}
+              options={{
+                headerShown: false,
+                presentation: "modal",
+              }}
+            />
+          </Stack.Group>
         </Stack.Navigator>
       </>
     </ExpensesContextProvider>

@@ -8,7 +8,10 @@ import { TripContext } from "../../../store/trip-context";
 import { getCurrencySymbol } from "../../../util/currencySymbol";
 import { groupExpenses } from "../../../util/expense-breakdown";
 import { toExpenseNavigationDtos } from "../../../util/expense-navigation-dto";
-import { processTitleStringFilteredPiecharts } from "../../../util/string";
+import {
+  processTitleStringFilteredPiecharts,
+  TITLE_SEPARATOR,
+} from "../../../util/string";
 
 /** Spending by the currency an Expense was paid in, in the Trip currency. */
 const ExpenseCurrencies = ({
@@ -44,7 +47,7 @@ const ExpenseCurrencies = ({
             expenses: toExpenseNavigationDtos(group.expenses),
             dayString:
               group.key +
-              " " +
+              TITLE_SEPARATOR +
               processTitleStringFilteredPiecharts(periodName, tripCurrency, {
                 item: { sumCat: group.sum },
               }),

@@ -22,6 +22,7 @@ import {
   fetchSplitHistoryPage,
   SPLIT_HISTORY_PAGE_SIZE,
 } from "../../util/http";
+import { dateLocale } from "../../util/dateTime";
 import safeLogError from "../../util/error";
 import { formatExpenseWithCurrency } from "../../util/string";
 import {
@@ -77,10 +78,14 @@ function formatSentence(
 
 const whenFormatCache = new Map<string, Intl.DateTimeFormat | null>();
 
-/** One formatter per locale: building one per row stalls the JS thread on open. */
+/**
+ * One formatter per locale: building one per row stalls the JS thread on open.
+ * Day and month stand in the order of the region, as on the other screens.
+ */
 function formatWhen(timestamp: number): string {
-  const locale = i18n.locale;
-  let format = whenFormatCache.get(locale);
+  const locale = dateLocale();
+  const cacheKey = locale ?? "system";
+  let format = whenFormatCache.get(cacheKey);
   if (format === undefined) {
     try {
       format = new Intl.DateTimeFormat(locale, {
@@ -90,7 +95,7 @@ function formatWhen(timestamp: number): string {
     } catch {
       format = null;
     }
-    whenFormatCache.set(locale, format);
+    whenFormatCache.set(cacheKey, format);
   }
   return format ? format.format(timestamp) : new Date(timestamp).toISOString();
 }
@@ -99,7 +104,7 @@ function formatWhen(timestamp: number): string {
 function formatDay(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
   try {
-    return new Date(y, m - 1, d).toLocaleDateString(i18n.locale, {
+    return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
       dateStyle: "medium",
     });
   } catch {

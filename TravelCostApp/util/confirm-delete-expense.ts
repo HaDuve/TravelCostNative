@@ -12,8 +12,9 @@ type ConfirmDeleteExpenseInput = {
 };
 
 /**
- * One question before an expense is deleted. A ranged expense offers both
- * scopes by name; Cancel is always there and never deletes anything.
+ * One question before an expense is deleted, with its Description. A ranged
+ * expense offers both scopes by name; Cancel is always there and never
+ * deletes anything.
  */
 export function confirmDeleteExpense({
   description,
@@ -49,7 +50,8 @@ export function confirmDeleteExpense({
     return;
   }
 
-  Alert.alert(i18n.t("sureExt"), undefined, [
+  // Under the question stands which Expense it is about: the alert covers it.
+  Alert.alert(i18n.t("sureExt"), description?.trim() || undefined, [
     cancel,
     {
       text: i18n.t("delete"),

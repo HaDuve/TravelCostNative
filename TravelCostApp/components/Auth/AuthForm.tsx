@@ -14,7 +14,14 @@ import Input from "./Input";
 const ICON_SIZE = scaled(72);
 
 /** The sign-in and the sign-up form: who you are, then one button. */
-function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
+function AuthForm({
+  isLogin,
+  onSubmit,
+  credentialsInvalid,
+  isConnected,
+  isCompact = false,
+  onFieldEdited = undefined,
+}) {
   const [enteredEmail, setEnteredEmail] = useState("");
   const [enteredName, setenteredName] = useState("");
   const [enteredPassword, setEnteredPassword] = useState("");
@@ -40,6 +47,7 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
   } = credentialsInvalid;
 
   function updateInputValueHandler(inputType, enteredValue) {
+    onFieldEdited?.(inputType);
     switch (inputType) {
       case "email":
         setEnteredEmail(enteredValue);
@@ -65,20 +73,27 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
   return (
     <View style={styles.form}>
       <View style={styles.intro}>
-        <View style={styles.iconShadow}>
-          <Image
-            testID="auth-app-icon"
-            accessibilityIgnoresInvertColors
-            source={require("../../assets/icon2.png")}
-            style={styles.icon}
-          />
-        </View>
+        {/* while typing, the fields and the button get the room above the keyboard */}
+        {!isCompact && (
+          <View style={styles.iconShadow}>
+            <Image
+              testID="auth-app-icon"
+              accessibilityIgnoresInvertColors
+              source={require("../../assets/icon2.png")}
+              style={styles.icon}
+            />
+          </View>
+        )}
         <Text accessibilityRole="header" style={styles.title}>
           {isLogin ? i18n.t("authLoginTitle") : i18n.t("createAccountText")}
         </Text>
-        <Text style={styles.subtitle}>
-          {isLogin ? i18n.t("authLoginSubtitle") : i18n.t("authSignupSubtitle")}
-        </Text>
+        {!isCompact && (
+          <Text testID="auth-subtitle" style={styles.subtitle}>
+            {isLogin
+              ? i18n.t("authLoginSubtitle")
+              : i18n.t("authSignupSubtitle")}
+          </Text>
+        )}
       </View>
 
       <View style={styles.fields}>
@@ -158,6 +173,10 @@ AuthForm.propTypes = {
   onSubmit: PropTypes.func.isRequired,
   credentialsInvalid: PropTypes.object.isRequired,
   isConnected: PropTypes.bool,
+  /** Without the app icon and the line below the title. */
+  isCompact: PropTypes.bool,
+  /** Called with "name", "email" or "password" when that field changes. */
+  onFieldEdited: PropTypes.func,
 };
 
 const styles = StyleSheet.create({

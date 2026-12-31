@@ -73,7 +73,7 @@ describe("Profile toolbar", () => {
     ).toEqual([
       i18n.t("appChanges"),
       i18n.t("settingsTitle"),
-      i18n.t("logoutLabel"),
+      i18n.t("signoutBtn"),
     ]);
     expect(
       StyleSheet.flatten(
@@ -128,7 +128,24 @@ describe("Profile toolbar", () => {
 
     expect(
       screen.getAllByRole("button").map((button) => button.props.accessibilityLabel)
-    ).toEqual([i18n.t("logoutLabel")]);
+    ).toEqual([i18n.t("signoutBtn")]);
+  });
+
+  it("asks about signing out and answers in the same words", () => {
+    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { screen } = renderToolbar();
+
+    fireEvent.press(screen.getByTestId("profile-toolbar-logout"));
+
+    const [title, , buttons] = alertSpy.mock.calls[0];
+    expect(title).toBe(i18n.t("signOutAlertMess"));
+    expect(buttons?.map((button) => button.text)).toEqual([
+      i18n.t("cancel"),
+      i18n.t("signoutBtn"),
+    ]);
+    expect(title.toLowerCase()).toContain(
+      i18n.t("signoutBtn").toLowerCase()
+    );
   });
 
   it("signs the User out when they confirm logout", async () => {

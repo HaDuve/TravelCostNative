@@ -9,25 +9,41 @@ import {
 import PropTypes from "prop-types";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Colors, Pressed, scaled, Type } from "../../constants/theme";
+import {
+  Colors,
+  Pressed,
+  scaled,
+  Type,
+  withAlpha,
+} from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { layoutFor } from "../../util/layout";
 
 const TOUCH_TARGET = 48;
 const WELL = scaled(36);
+const FADE_HEIGHT = 10;
 
 export type ModalScreenHeaderProps = {
   title: string;
-  /** Lines before the title is cut off, for titles that end in an amount. */
+  /** Lines before the title is cut off, for a title that is a sentence. */
   titleLines?: number;
+  /** A quieter line below the title: the sum or the period of what is shown. */
+  subtitle?: string;
   /** X leaves the flow, the chevron goes back one step inside it. */
   leading: "close" | "back";
   onLeadingPress: () => void;
   leadingTestID?: string;
   /** One icon or text button, at least 48 wide so the title stays centered. */
   trailing?: React.ReactNode;
+  /**
+   * The ground of the screen. What scrolls away under the header fades into
+   * it instead of ending at a hard edge. `null` on a ground that is no plain
+   * color, like Premium's.
+   */
+  fadeColor?: string | null;
   testID?: string;
 };
 
@@ -35,10 +51,12 @@ export type ModalScreenHeaderProps = {
 const ModalScreenHeader = ({
   title,
   titleLines = 1,
+  subtitle,
   leading,
   onLeadingPress,
   leadingTestID,
   trailing,
+  fadeColor = Colors.canvas,
   testID,
 }: ModalScreenHeaderProps) => {
   const layout = layoutFor(useWindowDimensions());
@@ -76,14 +94,33 @@ const ModalScreenHeader = ({
           />
         </View>
       </Pressable>
-      <Text
-        accessibilityRole="header"
-        style={styles.title}
-        numberOfLines={titleLines}
-      >
-        {title}
-      </Text>
+      <View style={styles.titles}>
+        <Text
+          accessibilityRole="header"
+          style={styles.title}
+          numberOfLines={subtitle ? 1 : titleLines}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text
+            testID="modal-screen-header-subtitle"
+            style={styles.subtitle}
+            numberOfLines={1}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
       {trailing ?? <View style={styles.button} />}
+      {fadeColor ? (
+        <LinearGradient
+          testID="modal-screen-header-fade"
+          pointerEvents="none"
+          colors={[fadeColor, withAlpha(fadeColor, 0)]}
+          style={styles.fade}
+        />
+      ) : null}
     </View>
   );
 };
@@ -93,10 +130,12 @@ export default ModalScreenHeader;
 ModalScreenHeader.propTypes = {
   title: PropTypes.string.isRequired,
   titleLines: PropTypes.number,
+  subtitle: PropTypes.string,
   leading: PropTypes.oneOf(["close", "back"]).isRequired,
   onLeadingPress: PropTypes.func.isRequired,
   leadingTestID: PropTypes.string,
   trailing: PropTypes.node,
+  fadeColor: PropTypes.string,
   testID: PropTypes.string,
 };
 
@@ -104,6 +143,15 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    // above the content that follows, so the fade lies over it
+    zIndex: 1,
+  },
+  fade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "100%",
+    height: FADE_HEIGHT,
   },
   button: {
     minWidth: TOUCH_TARGET,
@@ -122,9 +170,17 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.lineStrong,
   },
+  titles: {
+    flex: 1,
+  },
   title: {
     ...Type.headline,
-    flex: 1,
+    textAlign: "center",
+  },
+  subtitle: {
+    ...Type.footnote,
+    ...Type.numeric,
+    color: Colors.ink2,
     textAlign: "center",
   },
 });

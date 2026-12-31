@@ -61,6 +61,7 @@ import {
 } from "../util/expense";
 import { toExpenseNavigationDtos } from "../util/expense-navigation-dto";
 import { formatExpenseWithCurrency } from "../util/string";
+import { tripHeaderName } from "../util/trip-display-name";
 import * as Haptics from "expo-haptics";
 import safeLogError from "../util/error";
 import { trackEvent } from "../util/vexo-tracking";
@@ -80,6 +81,7 @@ const SplitSummaryScreen = ({ navigation }) => {
   const {
     tripid,
     tripName,
+    isImplicitDefault,
     tripCurrency,
     fetchAndSettleCurrentTrip,
     isPaid,
@@ -509,7 +511,7 @@ const SplitSummaryScreen = ({ navigation }) => {
       <TabScreenHeader
         testID="split-summary-header"
         title={i18n.t("balancesTab")}
-        metaLabel={tripName}
+        metaLabel={tripHeaderName({ tripName, isImplicitDefault })}
         metaSlot={<MiniSyncIndicator isVisible={isFetching} />}
         trailing={
           <RoundIconButton

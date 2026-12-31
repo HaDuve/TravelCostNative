@@ -39,6 +39,7 @@ import {
   isSamePeriodStart,
   periodCardLabel,
 } from "../util/period-cards";
+import { tripHeaderName } from "../util/trip-display-name";
 import { AuthContext } from "../store/auth-context";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
@@ -248,7 +249,7 @@ const OverviewScreen = ({ navigation }) => {
   return (
     <TabPage layout={layout} testID="overview-page">
         <TripPeriodChrome
-          tripLabel={tripCtx.tripName ?? ""}
+          tripLabel={tripHeaderName(tripCtx)}
           metaLabel={dateTimeString}
           statusLabel={offlineString}
           statusTone={isOffline ? "warning" : "neutral"}

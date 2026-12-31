@@ -245,6 +245,8 @@ const GetLocalPriceButton = ({ navigation, style }) => {
         {/* Inside the card: iOS does not present a second Modal next to an open one. */}
         <DatePickerModal
           showDatePickerRange={showDatePickerRange}
+          startDate={startDate}
+          endDate={endDate}
           onCancelRange={onCancelRange}
           onConfirmRange={onConfirmRange}
         />

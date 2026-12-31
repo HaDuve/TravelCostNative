@@ -296,7 +296,6 @@ function TripCardAmounts({ card }: { card: TripCard }) {
           spent={sumOfExpenses}
           budget={Number(card.totalBudget) || 0}
           currency={tripCurrency}
-          locale={i18n.locale}
           textStyle={amountStyle}
           containerStyle={styles.amountPair}
           rowStyle={styles.amountPairRow}
@@ -373,6 +372,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: Radius.pill,
+    // as tall as the button of the other cards, frame included
+    borderWidth: 1,
+    borderColor: "transparent",
   },
   pillText: {
     ...Type.footnoteStrong,

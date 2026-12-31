@@ -56,6 +56,7 @@ import {
   type TripsSummary,
 } from "../util/trip-summary";
 import {
+  keepTripSelection,
   patchActiveTripNameInList,
   type TripSummaryListItem,
 } from "../util/trip-summary-cache";
@@ -97,9 +98,12 @@ const TripSummaryScreen = ({ navigation }) => {
     setHasLoadFailed(false);
     const cachedTrips = readTodaysTripList(tripHistory);
     if (cachedTrips) {
-      setAllTrips(
-        patchActiveTripNameInList(cachedTrips, activeTripId, activeTripName)
+      const named = patchActiveTripNameInList(
+        cachedTrips,
+        activeTripId,
+        activeTripName
       );
+      setAllTrips((shown) => keepTripSelection(named, shown));
       return;
     }
 
@@ -113,7 +117,7 @@ const TripSummaryScreen = ({ navigation }) => {
             : (await fetchTripName(tripid)) || (await lookUpTripName(tripid));
         trips.push({ tripid, tripname, selected: true });
       }
-      setAllTrips(trips);
+      setAllTrips((shown) => keepTripSelection(trips, shown));
       setMMKVObject(MMKV_KEYS.ALL_TRIPS_AS_OBJECT, trips);
       setMMKVString(
         MMKV_KEYS.ALL_TRIPS_AS_OBJECT_CACHE_ISO_DATE,

@@ -21,6 +21,11 @@ type PickerModalOptions = {
   doneLabel?: string;
 };
 
+/** The round X of ModalScreenHeader, at the same distance from the edge. */
+const CLOSE_WELL = scaled(36);
+const CLOSE_OUTDENT = -2;
+const CLOSE_GAP = 8;
+
 const CloseIcon = () => (
   <View style={styles.closeWell}>
     <Ionicons
@@ -52,6 +57,11 @@ type PickerFieldOptions = {
    * a FormRow with `shortValue` ends its label.
    */
   shortValue?: boolean;
+  /**
+   * The placeholder says that nothing is chosen. Without this it stands for
+   * the value that is used while nothing is chosen, and reads like one.
+   */
+  placeholderIsHint?: boolean;
 };
 
 /**
@@ -62,6 +72,7 @@ export function pickerFieldProps({
   valid = true,
   variant = "field",
   shortValue = false,
+  placeholderIsHint = false,
 }: PickerFieldOptions = {}) {
   const isRow = variant === "row";
   return {
@@ -73,7 +84,11 @@ export function pickerFieldProps({
     containerStyle: styles.fieldContainer,
     textStyle: styles.fieldText,
     labelStyle: isRow ? styles.fieldRowValue : undefined,
-    placeholderStyle: [styles.fieldPlaceholder, isRow && styles.fieldRowValue],
+    placeholderStyle: [
+      styles.fieldPlaceholder,
+      placeholderIsHint && styles.fieldHint,
+      isRow && styles.fieldRowValue,
+    ],
     // A long value gets a little smaller before it is cut.
     labelProps: {
       numberOfLines: 1,
@@ -86,15 +101,39 @@ export function pickerFieldProps({
   };
 }
 
+/** A search for a name or a code: nothing to correct, nothing to capitalize. */
+const SEARCH_INPUT_PROPS = {
+  autoCorrect: false,
+  autoCapitalize: "none" as const,
+  spellCheck: false,
+  clearButtonMode: "while-editing" as const,
+  returnKeyType: "search" as const,
+  selectionColor: Colors.brand2,
+  cursorColor: Colors.brand2,
+};
+
 /**
- * Shared look of every DropDownPicker that opens as a sheet: same header, X and
- * row height as AppModal. Spread it after `listMode="MODAL"`.
+ * With the keyboard up, the first tap on a row picks it. The keyboard leaves
+ * when the list is moved.
+ */
+const LIST_PROPS = {
+  keyboardShouldPersistTaps: "handled" as const,
+  keyboardDismissMode: "on-drag" as const,
+};
+
+/**
+ * Shared look of every DropDownPicker that opens as a sheet: the way out and
+ * the title where every other sheet has them, and the row height of AppModal.
+ * Spread it after `listMode="MODAL"`.
  */
 export function pickerModalProps({
   title,
   searchPlaceholder,
   doneLabel,
 }: PickerModalOptions) {
+  // A list where several items are ticked ends with "Done" on the right, as
+  // a form ends. Any other list is left with the X on the left.
+  const isLeftWithX = !doneLabel;
   return {
     modalProps: {
       animationType: "slide" as const,
@@ -102,13 +141,21 @@ export function pickerModalProps({
     },
     modalTitle: title,
     // The library applies the picker's own `textStyle` on top, so size comes from there.
-    modalTitleStyle: styles.title,
+    modalTitleStyle: [styles.title, isLeftWithX && styles.titleBesideClose],
     selectedItemLabelStyle: styles.selected,
     searchable: !!searchPlaceholder,
     searchPlaceholder,
     searchPlaceholderTextColor: Colors.ink3,
+    searchTextInputProps: {
+      ...SEARCH_INPUT_PROPS,
+      accessibilityLabel: searchPlaceholder,
+    },
+    flatListProps: LIST_PROPS,
     modalContentContainerStyle: styles.sheet,
-    searchContainerStyle: styles.header,
+    searchContainerStyle: [
+      styles.header,
+      isLeftWithX && styles.headerCloseFirst,
+    ],
     searchTextInputStyle: styles.search,
     listItemContainerStyle: styles.item,
     // The only item that can't be picked is the line between the pinned
@@ -163,18 +210,33 @@ const styles = StyleSheet.create({
   fieldPlaceholder: {
     color: Colors.ink,
   },
+  fieldHint: {
+    color: Colors.ink3,
+  },
   fieldArrow: {
     marginLeft: 6,
   },
   sheet: { backgroundColor: Colors.surface },
+  // As high as ModalScreenHeader, so the X is where the other sheets have it.
   header: {
-    minHeight: 64,
-    paddingVertical: 10,
+    minHeight: 68,
+    paddingTop: 12,
+    paddingBottom: 8,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Colors.line,
   },
+  // The library puts its close button last. Turned around, it leads.
+  headerCloseFirst: {
+    flexDirection: "row-reverse",
+  },
   title: { ...Type.headline },
+  // In the middle of the sheet: as much room on the right as the X takes on
+  // the left.
+  titleBesideClose: {
+    textAlign: "center",
+    paddingRight: ModalTokens.touchTarget + CLOSE_GAP + CLOSE_OUTDENT,
+  },
   selected: { fontWeight: "600", color: Colors.brand },
   // A well, like the search fields of the system sheets.
   search: {
@@ -200,15 +262,15 @@ const styles = StyleSheet.create({
   close: {
     width: ModalTokens.touchTarget,
     height: ModalTokens.touchTarget,
-    marginLeft: 8,
-    marginRight: -6,
+    marginLeft: CLOSE_OUTDENT,
+    marginRight: CLOSE_GAP,
     alignItems: "center",
     justifyContent: "center",
   },
   closeWell: {
-    width: ModalTokens.closeWellSize,
-    height: ModalTokens.closeWellSize,
-    borderRadius: ModalTokens.closeWellSize / 2,
+    width: CLOSE_WELL,
+    height: CLOSE_WELL,
+    borderRadius: CLOSE_WELL / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: Colors.sunken,

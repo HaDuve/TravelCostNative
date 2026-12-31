@@ -9,14 +9,18 @@ import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import ModalFooter from "../components/UI/ModalFooter";
 import ActionRowStack from "../components/UI/ActionRowStack";
 import ModalFrame from "../components/layout/ModalFrame";
-import { buildAddExpenseHereAction } from "../components/UI/AddExpensesHereButton";
-import { getEarliestDate } from "../util/date";
+import {
+  buildAddExpenseHereAction,
+  dayOfExpenses,
+} from "../components/UI/AddExpensesHereButton";
 import { ExpenseData } from "../util/expense";
 import { useLayoutProfile } from "../store/layout-context";
 import {
   expenseDateToIsoString,
   hydrateExpensesFromNavigationDtos,
 } from "../util/expense-navigation-dto";
+import { sheetLeading } from "../util/sheet-leading";
+import { splitScreenTitle } from "../util/string";
 
 /**
  * The Expenses behind a row or a chart: of one day, period, category,
@@ -42,13 +46,13 @@ const FilteredExpenses = ({
   const isEmbedded = expensesAsArg ? true : false;
   const navigation = useNavigation();
   const layout = useLayoutProfile();
-  const earliestDate = getEarliestDate(
+  const day = dayOfExpenses(
     expenses.map((exp: ExpenseData) => expenseDateToIsoString(exp.date))
   );
-  const addExpenseAction = buildAddExpenseHereAction(
-    earliestDate,
-    (screen, params) => navigation.navigate(screen as never, params as never)
+  const addExpenseAction = buildAddExpenseHereAction(day, (screen, params) =>
+    navigation.navigate(screen as never, params as never)
   );
+  const { title, subtitle } = splitScreenTitle(dayString);
 
   const list = (
     <ExpensesOutput
@@ -70,9 +74,10 @@ const FilteredExpenses = ({
       >
         <ModalScreenHeader
           testID="filtered-expenses-header"
-          title={dayString}
+          title={title}
           titleLines={2}
-          leading="back"
+          subtitle={subtitle}
+          leading={sheetLeading(navigation, route?.key, "back")}
           leadingTestID="filtered-expenses-back"
           onLeadingPress={() => navigation.goBack()}
         />

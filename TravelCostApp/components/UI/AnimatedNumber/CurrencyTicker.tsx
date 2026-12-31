@@ -2,7 +2,6 @@ import { StyleSheet, View, StyleProp, TextStyle, Text } from "react-native";
 import React, { useMemo } from "react";
 import { Ticker, Tick } from "./index";
 import { useFittingCurrencyText } from "../FittingCurrencyAmount";
-import { i18n } from "../../../i18n/i18n";
 
 interface CurrencyTickerProps {
   value: number;
@@ -79,8 +78,9 @@ const CurrencyTicker: React.FC<CurrencyTickerProps> = ({
   align = "center",
   minorScale = 1,
 }) => {
+  // In the number format of the device, like every other amount in the app.
   const { displayText, fullText, onContainerLayout, onFullProbeTextLayout } =
-    useFittingCurrencyText(value, currency, i18n.locale);
+    useFittingCurrencyText(value, currency);
 
   const formattedValue = displayText;
 

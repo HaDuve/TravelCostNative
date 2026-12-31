@@ -31,3 +31,23 @@ export function patchActiveTripNameInList(
       : trip
   );
 }
+
+/**
+ * A list that was read again keeps what was ticked on the screen: coming
+ * back from the charts must not tick every budget again.
+ */
+export function keepTripSelection(
+  next: TripSummaryListItem[],
+  shown: TripSummaryListItem[]
+): TripSummaryListItem[] {
+  if (shown.length === 0) return next;
+  const selectedById = new Map(
+    shown.map((trip) => [trip.tripid, trip.selected])
+  );
+  return next.map((trip) => {
+    const selected = selectedById.get(trip.tripid);
+    return selected === undefined || selected === trip.selected
+      ? trip
+      : { ...trip, selected };
+  });
+}

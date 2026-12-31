@@ -13,7 +13,10 @@ import {
 import { categoryColor } from "../../../util/category-color";
 import { groupExpenses } from "../../../util/expense-breakdown";
 import { toExpenseNavigationDtos } from "../../../util/expense-navigation-dto";
-import { processTitleStringFilteredPiecharts } from "../../../util/string";
+import {
+  processTitleStringFilteredPiecharts,
+  TITLE_SEPARATOR,
+} from "../../../util/string";
 
 /** Spending by category: a bar of all shares, then one row per category. */
 const ExpenseCategories = ({
@@ -45,7 +48,7 @@ const ExpenseCategories = ({
               expenses: toExpenseNavigationDtos(group.expenses),
               dayString:
                 label +
-                " " +
+                TITLE_SEPARATOR +
                 processTitleStringFilteredPiecharts(periodName, tripCurrency, {
                   item: { sumCat: group.sum },
                 }),

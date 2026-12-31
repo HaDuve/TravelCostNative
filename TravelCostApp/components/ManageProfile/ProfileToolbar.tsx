@@ -32,10 +32,11 @@ const ProfileToolbar = ({
   const hasNewChanges = userCtx.hasNewChanges;
 
   function logoutHandler() {
+    // The button answers in the words of the question.
     return Alert.alert(i18n.t("signOutAlertMess"), undefined, [
       { text: i18n.t("cancel"), style: "cancel" },
       {
-        text: i18n.t("logoutLabel"),
+        text: i18n.t("signoutBtn"),
         style: "destructive",
         onPress: async () => {
           trackEvent(VexoEvents.LOGOUT_PRESSED);
@@ -88,7 +89,7 @@ const ProfileToolbar = ({
       <RoundIconButton
         testID="profile-toolbar-logout"
         icon="exit-outline"
-        accessibilityLabel={i18n.t("logoutLabel")}
+        accessibilityLabel={i18n.t("signoutBtn")}
         onPress={logoutHandler}
       />
     </View>

@@ -29,6 +29,13 @@ function inAppLanguage(dateTime: DateTime): DateTime {
     ? dateTime
     : dateTime.setLocale(i18n.locale);
 }
+/**
+ * The same rule for dates that are written with Intl: the app language, and
+ * for English the locale of the system, which is left out.
+ */
+export function dateLocale(): string | undefined {
+  return i18n.locale.startsWith("en") ? undefined : i18n.locale;
+}
 export function _toShortFormat(dateTime: DateTime): string {
   return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",

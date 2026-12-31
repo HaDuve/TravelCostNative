@@ -41,6 +41,8 @@ export type CategoryPickLayoutTokens = ReturnType<
 /** Average glyph width of the system font, as a share of the font size. */
 const GLYPH_WIDTH = 0.55;
 const MIN_LABEL_FONT_SIZE = 11;
+/** Below this size, only the label that needs it shrinks. */
+const SHARED_LABEL_FLOOR = 13;
 
 /** Shrinks a label until its longest word fits, so words never break apart. */
 export function categoryTileFontSize(
@@ -56,4 +58,18 @@ export function categoryTileFontSize(
     MIN_LABEL_FONT_SIZE,
     Math.min(tokens.labelFontSize, fitting)
   );
+}
+
+/**
+ * One size for the labels of a grid, so that its tiles read as one set: the
+ * size of the label that needs the most room. One very long name does not
+ * make all of them small: below the floor it shrinks alone.
+ */
+export function categoryGridFontSize(
+  labels: string[],
+  tokens: Pick<CategoryPickLayoutTokens, "labelFontSize" | "tileLabelWidth">
+): number {
+  const needed = labels.map((label) => categoryTileFontSize(label, tokens));
+  const floor = Math.min(SHARED_LABEL_FLOOR, tokens.labelFontSize);
+  return Math.max(floor, Math.min(tokens.labelFontSize, ...needed));
 }

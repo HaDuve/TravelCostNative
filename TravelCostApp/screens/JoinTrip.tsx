@@ -87,11 +87,14 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
   const [invite, setInvite] = useState(linkedTripId ?? "");
   const [invitedTrip, setInvitedTrip] = useState<InvitedTrip | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The message is about what was pasted: it belongs to the field. */
+  const [isInviteError, setIsInviteError] = useState(false);
   const [isFull, setIsFull] = useState(false);
   const [isBusy, setIsBusy] = useState(!!linkedTripId);
 
-  const showError = useCallback((message: string) => {
+  const showError = useCallback((message: string, isAboutInvite = false) => {
     setError(message);
+    setIsInviteError(isAboutInvite);
     AccessibilityInfo.announceForAccessibility(message);
   }, []);
 
@@ -99,14 +102,14 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
     async (text: string) => {
       const tripid = parseInviteTripId(text);
       if (!tripid) {
-        showError(i18n.t("joinInviteInvalid"));
+        showError(i18n.t("joinInviteInvalid"), true);
         return;
       }
       setError(null);
       setIsBusy(true);
       try {
         const tripName = await lookUpTripName(tripid);
-        if (tripName === null) showError(i18n.t("joinInviteNotFound"));
+        if (tripName === null) showError(i18n.t("joinInviteNotFound"), true);
         else setInvitedTrip({ tripid, tripName });
       } catch (lookupError) {
         safeLogError(lookupError);
@@ -237,6 +240,8 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
     navigation.popTo("Home", { screen: "RecentExpenses" });
   }
 
+  const inviteError = !invitedTrip && isInviteError ? error : null;
+
   return (
     <ModalForm>
       <ModalScreenHeader
@@ -299,29 +304,42 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
               </Pressable>
             </>
           ) : (
-            <Input
-              label={i18n.t("joinInviteLabel")}
-              inputStyle={styles.input}
-              autoFocus={!linkedTripId}
-              editable={!isBusy}
-              selectTextOnFocus={false}
-              textInputConfig={{
-                testID: "join-trip-invite",
-                accessibilityLabel: i18n.t("joinInviteLabel"),
-                value: invite,
-                onChangeText: (text: string) => {
-                  setInvite(text);
-                  setError(null);
-                },
-                multiline: true,
-                autoCapitalize: "none",
-                autoComplete: "off",
-                smartInsertDelete: false,
-                // Return adds a line in a pasted message; the button below finds the budget.
-                returnKeyType: "default",
-                onSubmitEditing: undefined,
-              }}
-            />
+            <View>
+              <Input
+                label={i18n.t("joinInviteLabel")}
+                inputStyle={styles.input}
+                invalid={!!inviteError}
+                autoFocus={!linkedTripId}
+                editable={!isBusy}
+                selectTextOnFocus={false}
+                textInputConfig={{
+                  testID: "join-trip-invite",
+                  accessibilityLabel: i18n.t("joinInviteLabel"),
+                  value: invite,
+                  onChangeText: (text: string) => {
+                    setInvite(text);
+                    setError(null);
+                  },
+                  multiline: true,
+                  autoCapitalize: "none",
+                  autoComplete: "off",
+                  smartInsertDelete: false,
+                  // Return adds a line in a pasted message; the button below finds the budget.
+                  returnKeyType: "default",
+                  onSubmitEditing: undefined,
+                }}
+              />
+              {/* What is wrong with the invite stands at the invite. */}
+              {inviteError ? (
+                <Text
+                  testID="join-trip-invite-error"
+                  accessibilityRole="alert"
+                  style={styles.inviteError}
+                >
+                  {inviteError}
+                </Text>
+              ) : null}
+            </View>
           )}
         </View>
       </ScrollView>
@@ -333,7 +351,7 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
         }
         isBusy={isBusy}
         disabled={!invitedTrip && !invite.trim()}
-        error={error}
+        error={inviteError ? null : error}
         actionTestID={invitedTrip ? "join-trip-confirm" : "join-trip-find"}
         errorTestID="join-trip-error"
         busyTestID="join-trip-busy"
@@ -355,6 +373,12 @@ const styles = StyleSheet.create({
   },
   input: {
     maxHeight: scaled(220),
+  },
+  inviteError: {
+    ...Type.footnote,
+    color: Colors.negativeText,
+    marginTop: 6,
+    marginHorizontal: 4,
   },
   invited: {
     ...cardStyle,

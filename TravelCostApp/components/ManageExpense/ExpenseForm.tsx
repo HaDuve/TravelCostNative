@@ -1494,6 +1494,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
             countryName={inputs.country.value?.split("- ")[0].trim()}
             size={14}
             style={styles.countryFlag}
+            containerStyle={styles.countryFlagFrame}
           ></ExpenseCountryFlag>
         }
       >
@@ -1942,6 +1943,8 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       />
       <DatePickerModal
         showDatePickerRange={showDatePickerRange}
+        startDate={startDate}
+        endDate={endDate}
         onCancelRange={onCancelRange}
         onConfirmRange={onConfirmRange}
       />
@@ -2055,6 +2058,13 @@ const styles = StyleSheet.create({
   },
   countryFlag: {
     borderRadius: 2,
+  },
+  // A line around the flag: the white of a flag would be lost on the card.
+  countryFlagFrame: {
+    borderRadius: 3,
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.lineStrong,
   },
   switchRow: {
     minHeight: CONTROL_HEIGHT,

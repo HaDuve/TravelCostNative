@@ -1,4 +1,5 @@
 import {
+  categoryGridFontSize,
   categoryPickLayoutTokens,
   categoryTileFontSize,
 } from "../../styles/category-pick-layout-tokens";
@@ -43,5 +44,32 @@ describe("categoryPickLayoutTokens", () => {
     const long = categoryTileFontSize("Accommodation", tokens);
     expect(long).toBeLessThan(tokens.labelFontSize);
     expect(long).toBeGreaterThanOrEqual(11);
+  });
+
+  describe("the one label size of a grid", () => {
+    const tokens = categoryPickLayoutTokens(layout, 1, 390);
+
+    it("is the full size while every label fits", () => {
+      expect(categoryGridFontSize(["Food", "Transport"], tokens)).toBe(
+        tokens.labelFontSize
+      );
+    });
+
+    it("is the size of the label that needs the most room", () => {
+      expect(
+        categoryGridFontSize(["Food", "Accommodation", "Transport"], tokens)
+      ).toBe(categoryTileFontSize("Accommodation", tokens));
+    });
+
+    it("does not follow one very long name below a readable size", () => {
+      const veryLong = "Krankenversicherungsbeitrag";
+      expect(categoryTileFontSize(veryLong, tokens)).toBeLessThan(13);
+
+      expect(categoryGridFontSize(["Food", veryLong], tokens)).toBe(13);
+    });
+
+    it("is the full size for a grid without labels", () => {
+      expect(categoryGridFontSize([], tokens)).toBe(tokens.labelFontSize);
+    });
   });
 });

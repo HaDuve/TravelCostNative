@@ -63,6 +63,7 @@ import {
   isNamingBannerDismissed,
   shouldShowNamingBanner,
 } from "../util/naming-banner";
+import { tripHeaderName } from "../util/trip-display-name";
 
 function RecentExpenses({ navigation }) {
   const expensesCtx = useContext(ExpensesContext);
@@ -294,6 +295,10 @@ function RecentExpenses({ navigation }) {
   const tripLedgerEmpty = tripExpenseCount === 0;
   // Only gate on the first session fetch; later isFetching (pull-to-refresh) must keep empty visible.
   const awaitingTripFetch = tripLedgerEmpty && !loadedOnce;
+  // An empty Trip offers "Add expense" in the page itself. The round button
+  // would sit on top of it, so it joins with the first Expense.
+  const emptyStateOffersAdd =
+    tripLedgerEmpty && !awaitingTripFetch && !showGoalQuestion;
 
   useEffect(() => {
     const asyncLoading = async () => {
@@ -442,7 +447,7 @@ function RecentExpenses({ navigation }) {
         ]}
       >
         <TripPeriodChrome
-          tripLabel={tripCtx.tripName ?? ""}
+          tripLabel={tripHeaderName(tripCtx)}
           metaLabel={dateTimeString}
           statusLabel={offlineString}
           statusTone={isOffline ? "warning" : "neutral"}
@@ -497,7 +502,7 @@ function RecentExpenses({ navigation }) {
           />
         </View>
       )}
-      {!layout.isDesktop && !isSelecting && (
+      {!layout.isDesktop && !isSelecting && !emptyStateOffersAdd && (
         <AddExpenseButton navigation={navigation} />
       )}
     </TabPage>

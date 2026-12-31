@@ -134,6 +134,8 @@ const CustomerScreen = () => {
         leading="back"
         leadingTestID="premium-status-back"
         onLeadingPress={() => navigation.goBack()}
+        // the lime of the backdrop runs on below the header
+        fadeColor={null}
       />
       <ScrollView
         testID="premium-status-scroll"

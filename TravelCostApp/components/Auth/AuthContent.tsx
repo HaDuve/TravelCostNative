@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Colors, Pressed, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
+import { useKeyboardVisible } from "../../hooks/useKeyboardVisible";
 import { useLayoutProfile } from "../../store/layout-context";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -31,8 +32,17 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
     useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const layout = useLayoutProfile();
   const insets = useSafeAreaInsets();
+  // With the keyboard up, the fields and the button are what has to fit.
+  const isTyping = useKeyboardVisible();
 
   const [credentialsInvalid, setCredentialsInvalid] = useState(NOTHING_INVALID);
+
+  /** A field that is being corrected no longer shows what was wrong with it. */
+  function fieldEditedHandler(field: keyof typeof NOTHING_INVALID) {
+    setCredentialsInvalid((invalid) =>
+      invalid[field] ? { ...invalid, [field]: false } : invalid,
+    );
+  }
 
   function switchAuthModeHandler() {
     trackEvent(VexoEvents.AUTH_MODE_SWITCHED, {
@@ -93,9 +103,10 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
+          isTyping && styles.contentTyping,
           {
             paddingHorizontal: layout.space(4),
-            paddingTop: layout.space(6),
+            paddingTop: insets.top + layout.space(isTyping ? 2 : 5),
             paddingBottom: insets.bottom + layout.space(5),
           },
         ]}
@@ -104,7 +115,9 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
           <AuthForm
             isLogin={isLogin}
             isConnected={isConnected}
+            isCompact={isTyping}
             onSubmit={submitHandler}
+            onFieldEdited={fieldEditedHandler}
             credentialsInvalid={credentialsInvalid}
           />
           <View style={styles.switchRow}>
@@ -145,6 +158,9 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
+  },
+  contentTyping: {
+    justifyContent: "flex-start",
   },
   column: {
     width: "100%",

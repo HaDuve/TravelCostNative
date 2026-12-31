@@ -250,6 +250,12 @@ const en = {
   toastUndoLeaveExpired: "Undo is no longer available for this leave.",
   setActive: "Set as active budget",
   datePickerLabel: "Start and end dates",
+  datePickerPeriodHint: "For several days, tap the last day too.",
+  datePickerPreviousMonth: "Previous month",
+  datePickerNextMonth: "Next month",
+  datePickerPreviousYear: "Previous year",
+  datePickerNextYear: "Next year",
+  datePickerChooseMonth: "Choose month",
 
   // Loading Strings
   loadingYourTrip: "Loading your budget...",
@@ -431,6 +437,7 @@ const en = {
   tourGuideLabelSkip: "Skip",
   tourGuideLabelFinish: "Finish",
   countryLabel: "Country",
+  countryNotSet: "Not set",
   countrySearchPlaceholder: "Search country",
   currencySearchPlaceholder: "Search currency",
   askChatGptPost: "Ask GPT-4: Was this a good deal?",
@@ -616,9 +623,9 @@ const en = {
   editCategoryA11y: "Edit %{name}",
   infoHomeCurrencyTitle: "Home currency",
   infoHomeCurrencyText:
-    "Setup your home currency here (e.g. the currency from the country in which you live)." +
+    "Set up your home currency here (e.g. the currency from the country in which you live)." +
     "\n\nThe country will not be saved and is only helpful for finding your currency." +
-    "\n\nThis currency will be presented in the app and all other currencies you use on your trip will be converted into this one.",
+    "\n\nThis currency will be presented in the app and all other currencies you use in this budget will be converted into this one.",
   infoDynamicBudgetTitle: "Dynamic daily budget",
   infoDynamicBudgetText:
     "Every expense changes your daily budget: what is left of the total budget is spread over the days that are left." +
@@ -1149,6 +1156,12 @@ const de = {
     "Rückgängig machen ist für dieses Verlassen nicht mehr möglich.",
   setActive: "Als aktives Budget markieren",
   datePickerLabel: "Start- und Enddatum",
+  datePickerPeriodHint: "Für mehrere Tage auch den letzten Tag antippen.",
+  datePickerPreviousMonth: "Vorheriger Monat",
+  datePickerNextMonth: "Nächster Monat",
+  datePickerPreviousYear: "Vorheriges Jahr",
+  datePickerNextYear: "Nächstes Jahr",
+  datePickerChooseMonth: "Monat wählen",
 
   // Loading Strings
   loading: "Laden...",
@@ -1332,6 +1345,7 @@ const de = {
   tourGuideLabelSkip: "Überspringen",
   tourGuideLabelFinish: "Fertig",
   countryLabel: "Land",
+  countryNotSet: "Nicht festgelegt",
   countrySearchPlaceholder: "Land suchen",
   currencySearchPlaceholder: "Währung suchen",
   askChatGptPost: "Frage GPT-4: War das ein gutes Angebot?",
@@ -1528,7 +1542,7 @@ const de = {
   infoHomeCurrencyText:
     "Richte hier deine Heimatwährung ein, also die Währung des Landes, in dem du üblicherweise zuhause bist." +
     "\n\nDas Land wird nicht gespeichert und dient nur zur Ermittlung deiner Währung." +
-    "\n\nDie Heimatwährung wird in Übersichten angezeigt, und alle anderen Währungen, die du auf dieser Reise verwendest, werden in die Heimatwährung umgerechnet.",
+    "\n\nDie Heimatwährung wird in Übersichten angezeigt, und alle anderen Währungen, die du in diesem Budget verwendest, werden in die Heimatwährung umgerechnet.",
   infoDynamicBudgetTitle: "Dynamisches Tagesbudget",
   infoDynamicBudgetText:
     "Jede Ausgabe ändert dein Tagesbudget: Was vom Gesamtbudget übrig ist, wird auf die restlichen Tage verteilt." +
@@ -2072,6 +2086,12 @@ const fr = {
     "L'annulation n'est plus disponible pour ce départ.",
   setActive: "Définir comme budget actif",
   datePickerLabel: "Dates de début et de fin",
+  datePickerPeriodHint: "Pour plusieurs jours, touchez aussi le dernier jour.",
+  datePickerPreviousMonth: "Mois précédent",
+  datePickerNextMonth: "Mois suivant",
+  datePickerPreviousYear: "Année précédente",
+  datePickerNextYear: "Année suivante",
+  datePickerChooseMonth: "Choisir le mois",
 
   // Loading Strings
   loadingYourTrip: "Chargement de votre budget...",
@@ -2256,6 +2276,7 @@ const fr = {
   tourGuideLabelSkip: "Passer",
   tourGuideLabelFinish: "Terminer",
   countryLabel: "Pays",
+  countryNotSet: "Non défini",
   countrySearchPlaceholder: "Rechercher un pays",
   currencySearchPlaceholder: "Rechercher une devise",
   askChatGptPost: "Demander à GPT-4\u00A0: Est-ce une bonne affaire\u00A0?",
@@ -2453,7 +2474,7 @@ const fr = {
   infoHomeCurrencyText:
     "Configurez ici votre devise du domicile (par exemple, la monnaie du pays où vous vivez habituellement)." +
     "\n\nLe pays ne sera pas enregistré et sert uniquement à retrouver votre devise." +
-    "\n\nCette devise s'affiche dans l'application\u00A0; toutes les autres devises utilisées pendant le voyage y sont converties.",
+    "\n\nCette devise s'affiche dans l'application\u00A0; toutes les autres devises utilisées dans ce budget y sont converties.",
   infoDynamicBudgetTitle: "Budget quotidien dynamique",
   infoDynamicBudgetText:
     "Chaque dépense modifie votre budget quotidien\u00A0: ce qui reste du budget total est réparti sur les jours restants." +
@@ -2993,6 +3014,12 @@ const ru = {
     "Отменить выход из бюджета уже нельзя.",
   setActive: "Сделать активным бюджетом",
   datePickerLabel: "Даты начала и окончания",
+  datePickerPeriodHint: "Для нескольких дней коснитесь и последнего дня.",
+  datePickerPreviousMonth: "Предыдущий месяц",
+  datePickerNextMonth: "Следующий месяц",
+  datePickerPreviousYear: "Предыдущий год",
+  datePickerNextYear: "Следующий год",
+  datePickerChooseMonth: "Выбрать месяц",
 
   // Loading Strings
   loadingYourTrip: "Загрузка вашего бюджета...",
@@ -3173,6 +3200,7 @@ const ru = {
   tourGuideLabelSkip: "Пропустить",
   tourGuideLabelFinish: "Завершить",
   countryLabel: "Страна",
+  countryNotSet: "Не указана",
   countrySearchPlaceholder: "Поиск страны",
   currencySearchPlaceholder: "Поиск валюты",
   askChatGptPost: "Спросить у GPT-4: Это хорошая сделка?",
@@ -3363,7 +3391,7 @@ const ru = {
   infoHomeCurrencyText:
     "Установите здесь вашу домашнюю валюту (например, валюту страны, в которой вы живете)." +
     "\n\nСтрана не будет сохранена и используется только для поиска вашей валюты." +
-    "\n\nЭта валюта будет отображаться в приложении, и все остальные валюты, которые вы используете во время путешествия, будут конвертироваться в эту.",
+    "\n\nЭта валюта будет отображаться в приложении, и все остальные валюты, которые вы используете в этом бюджете, будут конвертироваться в эту.",
   infoDynamicBudgetTitle: "Динамический дневной бюджет",
   infoDynamicBudgetText:
     "Каждый расход меняет дневной бюджет: остаток общего бюджета делится на оставшиеся дни." +

@@ -54,11 +54,14 @@ import {
 import safeLogError from "../util/error";
 import { openPaywall } from "../util/paywall";
 import { layoutFor } from "../util/layout";
+import { sheetLeading } from "../util/sheet-leading";
 import { VexoEvents } from "../util/vexo-constants";
 import { trackEvent } from "../util/vexo-tracking";
 
 interface ManageCategoryScreenProps {
   route: {
+    /** Tells where this sheet stands in the stack. */
+    key?: string;
     params?: {
       /** Set by the editor: the category to delete, with Undo, on return. */
       deleteCat?: string;
@@ -285,7 +288,7 @@ const ManageCategoryScreen = ({
       <ModalScreenHeader
         testID="manage-category-header"
         title={i18n.t("editCategories")}
-        leading="back"
+        leading={sheetLeading(navigation, route?.key, "back")}
         leadingTestID="manage-category-back"
         onLeadingPress={() => navigation.goBack()}
       />

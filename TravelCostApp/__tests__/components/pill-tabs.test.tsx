@@ -1,5 +1,5 @@
 import * as React from "react";
-import { StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 
@@ -8,7 +8,7 @@ jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "Light" },
 }));
 
-import PillTabs from "../../components/UI/PillTabs";
+import PillTabs, { offsetToCenter } from "../../components/UI/PillTabs";
 import { Colors } from "../../constants/theme";
 
 const VIEWS = [
@@ -107,5 +107,78 @@ describe("PillTabs", () => {
     const { screen } = renderTabs();
 
     expect(screen.getByText("Currencies").props.numberOfLines).toBe(1);
+  });
+
+  describe("a row that is wider than the screen", () => {
+    /** Four pills on an iPhone: the last one is cut off at the right edge. */
+    const BOXES = {
+      "tab-categories": { x: 16, width: 110 },
+      "tab-nomads": { x: 134, width: 86 },
+      "tab-countries": { x: 228, width: 100 },
+      "tab-currencies": { x: 336, width: 108 },
+    };
+    const VIEWPORT = 402;
+    const CONTENT = 460;
+
+    let scrollTo: jest.SpyInstance;
+
+    beforeEach(() => {
+      scrollTo = jest
+        .spyOn(ScrollView.prototype, "scrollTo")
+        .mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      scrollTo.mockRestore();
+    });
+
+    function layOut(screen: ReturnType<typeof render>) {
+      const row = screen.getByTestId("views");
+      fireEvent(row, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: VIEWPORT, height: 36 } },
+      });
+      fireEvent(row, "contentSizeChange", CONTENT, 36);
+      Object.entries(BOXES).forEach(([testID, box]) => {
+        fireEvent(screen.getByTestId(testID), "layout", {
+          nativeEvent: { layout: { ...box, y: 0, height: 36 } },
+        });
+      });
+    }
+
+    const lastScroll = () =>
+      scrollTo.mock.calls[scrollTo.mock.calls.length - 1]?.[0];
+
+    it("opens with the chosen pill in view, without a glide", () => {
+      const { screen } = renderTabs(3);
+      layOut(screen);
+
+      // as far as the row goes: the cut-off last pill is whole
+      expect(lastScroll()).toEqual({ x: CONTENT - VIEWPORT, animated: false });
+    });
+
+    it("glides to a pill that is chosen later", () => {
+      const { screen } = renderTabs(0);
+      layOut(screen);
+      expect(lastScroll()).toEqual({ x: 0, animated: false });
+
+      screen.rerender(
+        <PillTabs<number>
+          testID="views"
+          options={VIEWS}
+          value={3}
+          onChange={jest.fn()}
+        />,
+      );
+
+      expect(lastScroll()).toEqual({ x: CONTENT - VIEWPORT, animated: true });
+    });
+
+    it("leaves a row alone that fits the screen", () => {
+      expect(offsetToCenter({ x: 228, width: 100 }, 402, 380)).toBe(0);
+    });
+
+    it("puts a pill in the middle where the row has room on both sides", () => {
+      expect(offsetToCenter({ x: 500, width: 100 }, 400, 1200)).toBe(350);
+    });
   });
 });

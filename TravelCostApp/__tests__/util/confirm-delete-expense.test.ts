@@ -44,6 +44,20 @@ describe("confirmDeleteExpense", () => {
     expect(handlers.onDeleteRange).toHaveBeenCalledTimes(1);
   });
 
+  it("says which Expense the question is about", () => {
+    confirmDeleteExpense({ description: " Coffee ", ...handlers });
+
+    const [title, message] = alertSpy.mock.calls[0];
+    expect(title).toBe(i18n.t("sureExt"));
+    expect(message).toBe("Coffee");
+  });
+
+  it("asks the question alone for an Expense without a Description", () => {
+    confirmDeleteExpense({ description: "  ", ...handlers });
+
+    expect(alertSpy.mock.calls[0][1]).toBeUndefined();
+  });
+
   it("asks a plain Cancel / Delete question for a single expense", () => {
     confirmDeleteExpense({ description: "Coffee", ...handlers });
 

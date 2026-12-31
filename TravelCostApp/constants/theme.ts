@@ -63,7 +63,11 @@ export const Colors = {
   negativeText: "#BD3327",
   negativeTint: "#FBE9E6",
 
-  scrim: "rgba(14, 31, 28, 0.45)",
+  /**
+   * What dims the screen behind a modal card. Without a tint, as iOS dims
+   * behind its own sheets and alerts: both come up in this app.
+   */
+  scrim: "rgba(0, 0, 0, 0.4)",
 } as const;
 
 /**

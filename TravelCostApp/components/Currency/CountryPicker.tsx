@@ -114,8 +114,13 @@ const CountryPicker = ({
         onChangeValue={onChangeValue}
         setValue={setCountryValue}
         setItems={setItems}
-        placeholder={placeholder ? placeholder : i18n.t("countryLabel")}
-        {...pickerFieldProps({ valid, variant })}
+        // The label beside the field already says "Country".
+        placeholder={placeholder ? placeholder : i18n.t("countryNotSet")}
+        {...pickerFieldProps({
+          valid,
+          variant,
+          placeholderIsHint: !placeholder,
+        })}
       />
     </View>
   );

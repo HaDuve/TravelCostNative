@@ -9,7 +9,10 @@ import { Colors, scaled } from "../../../constants/theme";
 import { TripContext } from "../../../store/trip-context";
 import { groupExpenses } from "../../../util/expense-breakdown";
 import { toExpenseNavigationDtos } from "../../../util/expense-navigation-dto";
-import { processTitleStringFilteredPiecharts } from "../../../util/string";
+import {
+  processTitleStringFilteredPiecharts,
+  TITLE_SEPARATOR,
+} from "../../../util/string";
 
 /** Expenses without a country. */
 const NO_COUNTRY = "Worldwide / Unknown";
@@ -46,7 +49,7 @@ const ExpenseCountries = ({
             expenses: toExpenseNavigationDtos(group.expenses),
             dayString:
               group.key +
-              " " +
+              TITLE_SEPARATOR +
               processTitleStringFilteredPiecharts(periodName, tripCurrency, {
                 item: { sumCat: group.sum },
               }),

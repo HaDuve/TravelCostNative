@@ -1,6 +1,6 @@
 import * as React from "react";
 import { StyleSheet } from "react-native";
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { getAnimatedStyle } from "react-native-reanimated";
 
@@ -70,8 +70,27 @@ function restingThumbOf(screen: ReturnType<typeof render>) {
 const segmentOf = (screen: ReturnType<typeof render>, testID: string) =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style);
 
+/** The color of a label on the track, where the thumb is not. */
 const colorOf = (screen: ReturnType<typeof render>, label: string) =>
   StyleSheet.flatten(screen.getByText(label).props.style).color;
+
+/** How the thumb writes an option: it carries a label of its own for each. */
+function onThumb(
+  screen: ReturnType<typeof render>,
+  testID: string,
+  label: string,
+) {
+  const face = screen.getByTestId(`${testID}-chosen-face`, {
+    includeHiddenElements: true,
+  });
+  const [shown] = within(face)
+    .getAllByText(label, { includeHiddenElements: true })
+    .filter((text) => !text.props.accessibilityElementsHidden);
+  return {
+    box: StyleSheet.flatten(face.props.style),
+    text: StyleSheet.flatten(shown.props.style),
+  };
+}
 
 describe("SegmentedControl", () => {
   beforeEach(() => {
@@ -208,7 +227,7 @@ describe("SegmentedControl", () => {
     const { screen } = renderSwitch();
     layOut(screen);
 
-    expect(colorOf(screen, "Week")).toBe(Colors.ink);
+    expect(onThumb(screen, "period-week", "Week").text.color).toBe(Colors.ink);
     expect(colorOf(screen, "Day")).toBe(Colors.ink2);
     expect(thumbOf(screen).backgroundColor).toBe(Colors.surface);
   });
@@ -217,9 +236,103 @@ describe("SegmentedControl", () => {
     const { screen } = renderSwitch({ variant: "brand" });
     layOut(screen);
 
-    expect(colorOf(screen, "Week")).toBe(Colors.onBrand);
+    expect(onThumb(screen, "period-week", "Week").text.color).toBe(
+      Colors.onBrand,
+    );
     expect(colorOf(screen, "Month")).toBe(Colors.ink2);
     expect(thumbOf(screen).backgroundColor).toBe(Colors.brand);
+  });
+
+  it("changes the color of a label only where the thumb lies on it", () => {
+    const { screen } = renderSwitch({ variant: "brand" });
+    layOut(screen);
+
+    // On the track every label is quiet, the chosen one too: white on the
+    // white track would be gone until the thumb has arrived.
+    ["Day", "Week", "Month"].forEach((label) => {
+      expect(colorOf(screen, label)).toBe(Colors.ink2);
+    });
+    // The thumb has every label once more, in the color and the weight of
+    // the chosen one and at the place of its segment.
+    const border = StyleSheet.hairlineWidth;
+    (
+      [
+        ["period-day", "Day", 3],
+        ["period-week", "Week", 103],
+        ["period-month", "Month", 203],
+      ] as const
+    ).forEach(([testID, label, x]) => {
+      const { box, text } = onThumb(screen, testID, label);
+      expect([box.left, box.width]).toEqual([x - border, 100]);
+      expect([text.color, text.fontWeight]).toEqual([Colors.onBrand, "600"]);
+    });
+    // It moves them against its own way, so they stay where the segments are.
+    const thumb = screen.getByTestId("period-switch-thumb");
+    const faces = screen.getByTestId("period-switch-thumb-faces", {
+      includeHiddenElements: true,
+    });
+    expect(getAnimatedStyle(thumb).transform).toEqual([
+      { translateX: 103 - border },
+    ]);
+    expect(getAnimatedStyle(faces).transform).toEqual([
+      { translateX: -(103 - border) },
+    ]);
+  });
+
+  it("keeps what the thumb writes away from VoiceOver", () => {
+    const { screen } = renderSwitch();
+    layOut(screen);
+
+    expect(screen.getAllByText("Week")).toHaveLength(1);
+    expect(screen.queryByTestId("period-week-chosen-face")).toBeNull();
+  });
+
+  it("lets the thumb leave with the tap, before the choice has been taken up", () => {
+    const { screen, onChange } = renderSwitch();
+    layOut(screen);
+
+    fireEvent.press(screen.getByTestId("period-month"));
+
+    expect(onChange).toHaveBeenCalledWith("month");
+    // `value` is still "week": the screen behind the switch is being built.
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    const thumb = getAnimatedStyle(screen.getByTestId("period-switch-thumb"));
+    expect(thumb.transform).toEqual([{ translateX: 203 }]);
+  });
+
+  it("brings the thumb back when the tapped option does not become the chosen one", () => {
+    const { screen } = renderSwitch();
+    layOut(screen);
+
+    fireEvent.press(screen.getByTestId("period-month"));
+
+    expect(restingThumbOf(screen).transform).toEqual([{ translateX: 203 }]);
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(restingThumbOf(screen).transform).toEqual([{ translateX: 103 }]);
+  });
+
+  it("leaves the thumb where the tap sent it once the choice is taken up", () => {
+    const { screen } = renderSwitch();
+    layOut(screen);
+
+    fireEvent.press(screen.getByTestId("period-month"));
+    screen.rerender(
+      <SegmentedControl<Period>
+        testID="period-switch"
+        options={PERIODS}
+        value="month"
+        onChange={jest.fn()}
+      />,
+    );
+
+    act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(restingThumbOf(screen).transform).toEqual([{ translateX: 203 }]);
   });
 
   it("places the thumb inside the border of the brand track", () => {

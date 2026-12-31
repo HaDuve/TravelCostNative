@@ -1,7 +1,13 @@
 import * as React from "react";
-import { Alert, AppState, FlatList, Platform } from "react-native";
+import {
+  Alert,
+  AppState,
+  FlatList,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import Swipeable from "react-native-gesture-handler/Swipeable";
-import { act, fireEvent } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 
 const mockNavigate = jest.fn();
 const mockFocusListeners = new Set<() => void>();
@@ -174,7 +180,7 @@ describe("ExpensesList day headers", () => {
       const screen = renderList(weekExpenses(), periodName);
       fireEvent(screen.getByText("sushi"), "longPress");
 
-      fireEvent.press(screen.getByTestId("icon-checkmark-done-outline"));
+      fireEvent.press(screen.getByTestId("icon-checkbox-outline"));
       act(() => {
         jest.runOnlyPendingTimers();
       });
@@ -389,7 +395,7 @@ describe("ExpensesList scrolling and swipe-to-delete with day headers", () => {
     expect(lastScrollOffset()).toBe(0);
   });
 
-  it("shows the bar while the screen selects, and tells the screen when it is closed", () => {
+  it("shows the bar while the screen selects, and leaves the way out to the screen", () => {
     const onSelectingChange = jest.fn();
     const screen = renderList(weekExpenses(), "week", {
       isSelecting: true,
@@ -401,13 +407,54 @@ describe("ExpensesList scrolling and swipe-to-delete with day headers", () => {
       i18n.t("selectedCount", { count: 0 }),
     );
     expect(screen.getAllByTestId("expense-item-select-mark")).toHaveLength(3);
+    // one X on the screen: the one in its header
+    expect(screen.queryByLabelText(i18n.t("done"))).toBeNull();
+  });
+
+  it("offers the way out in the bar when no screen owns the selection", () => {
+    const screen = renderList(weekExpenses(), "week");
+    fireEvent(screen.getAllByTestId("expense-list-row-shell")[0], "longPress");
 
     fireEvent.press(screen.getByLabelText(i18n.t("done")));
     act(() => {
       jest.runOnlyPendingTimers();
     });
 
-    expect(onSelectingChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByTestId("expense-selection-bar")).toBeNull();
+    expect(screen.queryByTestId("expense-item-select-mark")).toBeNull();
+  });
+
+  it("floats the bar over the end of the list, so that no row moves", () => {
+    const screen = renderList(weekExpenses(), "week", { isSelecting: true });
+    const bar = StyleSheet.flatten(
+      screen.getByTestId("expense-selection-bar").props.style,
+    );
+    const footerSpace = StyleSheet.flatten(
+      screen.getByTestId("expense-list-footer-space").props.style,
+    ).height;
+
+    expect(bar.position).toBe("absolute");
+    expect(bar.bottom).toBeGreaterThan(0);
+    // the last row can be scrolled out from under the bar
+    expect(footerSpace).toBeGreaterThanOrEqual(bar.minHeight + 2 * bar.bottom);
+  });
+
+  it("marks select all with a box, not with the double tick of settling", () => {
+    const screen = renderList(weekExpenses(), "week", { isSelecting: true });
+
+    const selectAll = screen.getByLabelText(i18n.t("selectAll"));
+    expect(within(selectAll).getByTestId("icon-checkbox-outline")).toBeTruthy();
+
+    fireEvent.press(selectAll);
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+
+    expect(
+      within(screen.getByLabelText(i18n.t("deselectAll"))).getByTestId(
+        "icon-checkbox",
+      ),
+    ).toBeTruthy();
   });
 
   it("starts the selection with a long press on a row, which is selected", () => {

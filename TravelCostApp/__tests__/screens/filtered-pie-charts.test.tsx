@@ -42,9 +42,21 @@ import { i18n } from "../../i18n/i18n";
 
 const VIEWS = ["categories", "travellers", "countries", "currencies", "expenses"];
 
-function renderScreen(routeOverrides: Record<string, unknown> = {}) {
-  const navigation = { navigate: jest.fn(), pop: jest.fn(), goBack: jest.fn() };
+function renderScreen(
+  routeOverrides: Record<string, unknown> = {},
+  /** The keys of the screens in the stack; this one is "charts". */
+  stack?: string[]
+) {
+  const navigation = {
+    navigate: jest.fn(),
+    pop: jest.fn(),
+    goBack: jest.fn(),
+    getState: stack
+      ? () => ({ routes: stack.map((key) => ({ key })) })
+      : undefined,
+  };
   const route = {
+    key: "charts",
     params: {
       expenses: toExpenseNavigationDtos([makeExpense({ id: "e1" })]),
       dayString: "May 2026",
@@ -141,6 +153,33 @@ describe("FilteredPieCharts views", () => {
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
+  it("puts the sum of the period on a line of its own below its name", () => {
+    const { screen } = renderScreen({ dayString: "May 2026 · €849.51" });
+    const header = within(screen.getByTestId("filtered-pie-charts-header"));
+
+    expect(header.getByText("May 2026").props.accessibilityRole).toBe(
+      "header"
+    );
+    expect(
+      header.getByTestId("modal-screen-header-subtitle").props.children
+    ).toBe("€849.51");
+  });
+
+  it.each([
+    ["opened from a tab, it closes with the X", ["home", "charts"], "icon-close"],
+    [
+      "opened from the summary of budgets, it goes back with the chevron",
+      ["home", "summary", "charts"],
+      "icon-chevron-back",
+    ],
+  ])("%s", (_name, stack, icon) => {
+    const { screen } = renderScreen({}, stack);
+
+    expect(
+      within(screen.getByTestId("filtered-pie-charts-header")).getByTestId(icon)
+    ).toBeTruthy();
+  });
+
   it("keeps adding an Expense as the one action in the footer", () => {
     const { screen } = renderScreen();
 
@@ -151,5 +190,17 @@ describe("FilteredPieCharts views", () => {
 
     expect(testIds).toEqual(["add-expense-here"]);
     expect(screen.getByText(i18n.t("addExp"))).toBeTruthy();
+  });
+
+  it("has no footer for a period of several days: there is no one day to add to", () => {
+    const { screen } = renderScreen({
+      expenses: toExpenseNavigationDtos([
+        makeExpense({ id: "e1", date: new Date("2026-05-02T10:00:00.000Z") }),
+        makeExpense({ id: "e2", date: new Date("2026-05-19T10:00:00.000Z") }),
+      ]),
+    });
+
+    expect(screen.queryByTestId("add-expense-here")).toBeNull();
+    expect(screen.queryByTestId("action-row-stack")).toBeNull();
   });
 });

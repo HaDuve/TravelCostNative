@@ -14,7 +14,13 @@ import { View } from "react-native";
 import Swipeable from "react-native-gesture-handler/Swipeable";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ListLayoutAnimation } from "../../constants/styles";
-import { Colors, Radius, scaled, Type } from "../../constants/theme";
+import {
+  Colors,
+  Elevation,
+  Radius,
+  scaled,
+  Type,
+} from "../../constants/theme";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { fetchTripName } from "../../util/http";
 import { TripContext } from "../../store/trip-context";
@@ -26,6 +32,7 @@ import Animated, {
   FadeIn,
   FadeInDown,
   FadeInUp,
+  FadeOutDown,
   FadeOutUp,
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -64,25 +71,25 @@ import { useExpenseListEntries } from "../../hooks/useExpenseListEntries";
 import * as Haptics from "expo-haptics";
 import { toShortFormat } from "../../util/date";
 import { toExpenseNavigationDtos } from "../../util/expense-navigation-dto";
-import {
-  DEVELOPER_MODE,
-  EXPENSES_LOAD_TIMEOUT,
-  MAX_EXPENSES_RENDER,
-} from "../../confAppConstants";
+import { DEVELOPER_MODE, MAX_EXPENSES_RENDER } from "../../confAppConstants";
 import { TripAsObject } from "../../screens/TripSummaryScreen";
 import { Pressable } from "react-native";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { confirmDeleteExpense } from "../../util/confirm-delete-expense";
+import { listEnterDelay } from "../../util/list-enter-delay";
 
 /** Room under the last row, so it can scroll out from under the add button. */
 const FOOTER_SPACE = 112;
 const FOOTER_SPACE_DESKTOP = 48;
+/** Between the bar for selected Expenses and the end of the list area. */
+const SELECTION_BAR_GAP = 12;
 
 /**
  * The Expense list of the Active trip: groups of Expenses under day, time of
  * day or month headers. A long press on a row, or `isSelecting`, starts the
- * selection of several Expenses, with a bar of actions above the list.
+ * selection of several Expenses. Their actions float in a bar over the end of
+ * the list, where the add button was: nothing in the list moves.
  */
 function ExpensesList({
   expenses,
@@ -621,29 +628,41 @@ function ExpensesList({
   const allSelected = selected.length > 0 && selected.length === selectableCount;
   const actionColor = selected.length > 0 ? Colors.ink : Colors.ink4;
 
-  const selectionBarJSX = selectable && canSelect && (
+  // A screen that owns the selection mode has the way out in its header.
+  const barOffersWayOut = isSelecting === undefined;
+  const showsSelectionBar = selectable && canSelect;
+
+  const selectionBarJSX = showsSelectionBar && (
     <Animated.View
       testID="expense-selection-bar"
       entering={FadeInDown.duration(160)}
+      exiting={FadeOutDown.duration(120)}
       style={[
         styles.selectionBar,
         {
           minHeight: metrics.selectionBarHeight,
-          marginHorizontal: metrics.paddingLeft,
+          left: metrics.paddingLeft,
+          right: metrics.paddingRight,
+          bottom: SELECTION_BAR_GAP,
         },
       ]}
     >
-      <IconButton
-        icon="close"
-        accessibilityLabel={i18n.t("done")}
-        size={scaled(22)}
-        color={Colors.ink}
-        onPress={leaveSelection}
-      />
+      {barOffersWayOut && (
+        <IconButton
+          icon="close"
+          accessibilityLabel={i18n.t("done")}
+          size={scaled(22)}
+          color={Colors.ink}
+          onPress={leaveSelection}
+        />
+      )}
       <Text
         testID="expense-selection-count"
         numberOfLines={1}
-        style={styles.selectionCount}
+        style={[
+          styles.selectionCount,
+          !barOffersWayOut && styles.selectionCountLeading,
+        ]}
       >
         {i18n.t("selectedCount", { count: selected.length })}
       </Text>
@@ -656,8 +675,9 @@ function ExpensesList({
           onPress={handleEditMultipleExpenses}
         />
       )}
+      {/* a box with a tick: the double tick stands for settling */}
       <IconButton
-        icon={allSelected ? "checkmark-done-circle" : "checkmark-done-outline"}
+        icon={allSelected ? "checkbox" : "checkbox-outline"}
         accessibilityLabel={i18n.t(allSelected ? "deselectAll" : "selectAll")}
         size={scaled(22)}
         color={allSelected ? Colors.brand : Colors.ink}
@@ -691,6 +711,9 @@ function ExpensesList({
     </Animated.View>
   );
 
+  // read once: the list enters when it is first drawn
+  const enterDelay = useMemo(() => (isFiltered ? 0 : listEnterDelay()), []);
+
   const listHeaderJSX = header ? (
     <View
       testID="expense-list-header"
@@ -702,12 +725,11 @@ function ExpensesList({
 
   return (
     <Animated.View
-      entering={FadeIn.delay(isFiltered ? 0 : EXPENSES_LOAD_TIMEOUT).duration(
-        isFiltered ? 0 : 400
+      entering={FadeIn.delay(enterDelay).duration(
+        isFiltered ? 0 : enterDelay > 0 ? 400 : 200
       )}
       style={styles.container}
     >
-      {selectionBarJSX}
       <Animated.FlatList
         scrollEnabled={true}
         onScroll={(event) => {
@@ -731,8 +753,15 @@ function ExpensesList({
         )}
         ListFooterComponent={
           <View
+            testID="expense-list-footer-space"
             style={{
-              height: layout.isDesktop ? FOOTER_SPACE_DESKTOP : FOOTER_SPACE,
+              // the last row scrolls out from under the bar as well
+              height: Math.max(
+                layout.isDesktop ? FOOTER_SPACE_DESKTOP : FOOTER_SPACE,
+                showsSelectionBar
+                  ? metrics.selectionBarHeight + 2 * SELECTION_BAR_GAP
+                  : 0
+              ),
             }}
           ></View>
         }
@@ -766,6 +795,7 @@ function ExpensesList({
           </Pressable>
         </Animated.View>
       )}
+      {selectionBarJSX}
     </Animated.View>
   );
 }
@@ -801,20 +831,25 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.canvas,
   },
   selectionBar: {
+    position: "absolute",
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
-    marginBottom: 8,
     paddingHorizontal: 6,
     borderRadius: Radius.lg,
     backgroundColor: Colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.lineStrong,
+    ...Elevation.raised,
   },
   selectionCount: {
     ...Type.subheadStrong,
     flex: 1,
     marginLeft: 2,
+  },
+  // without the X before it, the count keeps the bar's inner margin
+  selectionCountLeading: {
+    marginLeft: 10,
   },
   scrollToTopButton: {
     position: "absolute",

@@ -41,7 +41,9 @@ import { travellerUserNames } from "../util/normalize-travellers";
 import { getCategoryLabel, getTripCategories } from "../util/category";
 import safeLogError from "../util/error";
 import { ExpenseData } from "../util/expense";
+import { restingSearchSuggestions } from "../util/search-suggestions";
 import { formatExpenseWithCurrency } from "../util/string";
+import { tripHeaderName } from "../util/trip-display-name";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 
@@ -279,17 +281,23 @@ const FinderScreen = () => {
   const suggestionData: string[] = last500Daysexpenses.map(
     (expense) => expense.description,
   );
-  const cats = getTripCategories().map(getCategoryLabel);
+  const tripCategories = getTripCategories();
+  const cats = tripCategories.map(getCategoryLabel);
   const travellerNames = travellerUserNames(tripCtx.travellers ?? []);
 
-  // Before anything is typed, the chips show what can be searched for.
+  // Before anything is typed, the chips offer searches worth one tap.
   const suggestions = searchQuery
     ? [...travellerNames, ...cats, ...suggestionData]
-    : [
-        ...travellerNames.slice(0, 3),
-        ...cats.slice(0, 3),
-        ...suggestionData.slice(0, 2),
-      ];
+    : restingSearchSuggestions({
+        travellerNames,
+        expenses: last500Daysexpenses,
+        categoryLabels: new Map(
+          tripCategories.map((category) => [
+            category.cat,
+            getCategoryLabel(category),
+          ]),
+        ),
+      });
 
   const resetDate = () => {
     if (checkedDate) {
@@ -431,7 +439,7 @@ const FinderScreen = () => {
       <TabScreenHeader
         testID="finder-header"
         title={i18n.t("finderTab")}
-        metaLabel={tripCtx.tripName}
+        metaLabel={tripHeaderName(tripCtx)}
       />
       <View
         testID="finder-body"
@@ -446,6 +454,8 @@ const FinderScreen = () => {
       </View>
       <DatePickerModal
         showDatePickerRange={showDatePickerRange}
+        startDate={startDate}
+        endDate={endDate}
         onCancelRange={onCancelRange}
         onConfirmRange={onConfirmRange}
       />

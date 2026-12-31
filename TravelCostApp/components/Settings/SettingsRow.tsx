@@ -19,6 +19,11 @@ type SettingsRowProps = {
   hint?: string;
   /** The hint says what went wrong with the last press. */
   isHintError?: boolean;
+  /**
+   * The other hints this row shows over time. It keeps room for the longest
+   * of them, so that the rows below it stay where they are.
+   */
+  hintRoomFor?: string[];
   /** Current state, on the right. */
   value?: string;
   /** Icon on the right: what a press does (opens a screen, a website, ...). */
@@ -37,6 +42,7 @@ const SettingsRow = ({
   label,
   hint,
   isHintError = false,
+  hintRoomFor,
   value,
   icon,
   tone = "default",
@@ -47,6 +53,14 @@ const SettingsRow = ({
 }: SettingsRowProps) => {
   const layout = useLayoutProfile();
   const isPrimary = tone === "primary";
+  const hintStyle = [
+    styles.hint,
+    isPrimary && styles.hintPrimary,
+    isHintError && styles.hintError,
+  ];
+  const otherHints = hint
+    ? (hintRoomFor ?? []).filter((other) => other && other !== hint)
+    : [];
 
   return (
     <Pressable
@@ -84,16 +98,25 @@ const SettingsRow = ({
         >
           {label}
         </Text>
-        {hint ? (
-          <Text
-            style={[
-              styles.hint,
-              isPrimary && styles.hintPrimary,
-              isHintError && styles.hintError,
-            ]}
-          >
-            {hint}
-          </Text>
+        {hint && otherHints.length === 0 ? (
+          <Text style={hintStyle}>{hint}</Text>
+        ) : null}
+        {hint && otherHints.length > 0 ? (
+          // All hints lie on top of each other: the tallest sets the height.
+          <View style={styles.hintRoom}>
+            <Text style={[hintStyle, styles.hintLayer]}>{hint}</Text>
+            {otherHints.map((other) => (
+              <Text
+                key={other}
+                testID={testID ? `${testID}-hint-room` : undefined}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={[styles.hint, styles.hintLayer, styles.hintGhost]}
+              >
+                {other}
+              </Text>
+            ))}
+          </View>
         ) : null}
       </View>
       {value ? (
@@ -122,6 +145,7 @@ SettingsRow.propTypes = {
   label: PropTypes.string.isRequired,
   hint: PropTypes.string,
   isHintError: PropTypes.bool,
+  hintRoomFor: PropTypes.arrayOf(PropTypes.string),
   value: PropTypes.string,
   icon: PropTypes.string,
   tone: PropTypes.oneOf(["default", "primary", "destructive"]),
@@ -161,6 +185,17 @@ const styles = StyleSheet.create({
   hint: {
     ...Type.footnote,
     color: Colors.ink3,
+  },
+  hintRoom: {
+    flexDirection: "row",
+  },
+  // each takes the whole width and gives it back to the next one
+  hintLayer: {
+    width: "100%",
+    marginRight: "-100%",
+  },
+  hintGhost: {
+    opacity: 0,
   },
   hintPrimary: {
     color: Colors.ink2,

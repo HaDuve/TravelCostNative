@@ -212,12 +212,17 @@ export const deleteExpenseWithRetryAndQueue = async (
 export const deleteExpenseOnlineOffline = async (
   item: OfflineQueueManageExpenseItem,
   online: boolean,
+  forceTripid: string | null = null,
 ): Promise<void> => {
-  await resolveTripidOrThrow(
-    item,
-    "No tripid found in asyncStore! (deleteExpenseOnlineOffline)",
-    "toastErrorDeleteExp",
-  );
+  if (forceTripid) {
+    item.expense.tripid = forceTripid;
+  } else {
+    await resolveTripidOrThrow(
+      item,
+      "No tripid found in asyncStore! (deleteExpenseOnlineOffline)",
+      "toastErrorDeleteExp",
+    );
+  }
 
   const { isFastEnough } = await isConnectionFastEnough();
   if (online && isFastEnough) {

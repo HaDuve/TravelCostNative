@@ -21,7 +21,7 @@ import Swipeable from "react-native-gesture-handler/Swipeable";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { GlobalStyles, ListLayoutAnimation } from "../../constants/styles";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
-import { fetchTripName, touchAllTravelers } from "../../util/http";
+import { fetchTripName } from "../../util/http";
 import { TripContext } from "../../store/trip-context";
 import { ExpensesContext } from "../../store/expenses-context";
 import IconButton from "../UI/IconButton";
@@ -38,11 +38,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { i18n } from "../../i18n/i18n";
-import {
-  deleteExpenseOnlineOffline,
-  OfflineQueueManageExpenseItem,
-  storeExpenseOnlineOffline,
-} from "../../util/offline-queue";
+import { moveExpensesToTrip } from "../../util/move-expenses";
 import {
   ExpenseData,
   deleteAllExpensesByRangedId,
@@ -80,7 +76,6 @@ import {
 } from "../../confAppConstants";
 import { TripAsObject } from "../../screens/TripSummaryScreen";
 import { Pressable } from "react-native";
-import safeLogError from "../../util/error";
 import {
   constantScale,
   dynamicScale,
@@ -527,47 +522,37 @@ function ExpensesList({
       });
       navigation?.popToTop();
 
-      for (let i = 0; i < selected?.length; i++) {
-        const expenseData = expenses.find((item) => item.id === selected[i]);
-        try {
-          const expenseUid = expenseData.uid;
-          const expenseId = expenseData.id;
-          expenseData.date = expenseData.startDate;
-          const itemToCreate: OfflineQueueManageExpenseItem = {
-            type: "add",
-            expense: {
-              tripid: _tripid,
-              uid: expenseUid,
-              expenseData: expenseData,
-            },
-          };
-          const itemToDelete: OfflineQueueManageExpenseItem = {
-            type: "delete",
-            expense: {
-              tripid: tripID,
-              uid: expenseUid,
-              id: expenseId,
-            },
-          };
-          await storeExpenseOnlineOffline(itemToCreate, isOnline, _tripid);
-          expenseCtx?.deleteExpense(expenseId);
-          await deleteExpenseOnlineOffline(itemToDelete, isOnline);
-          await touchAllTravelers(tripID, true);
-          await touchAllTravelers(_tripid, true);
-          Toast.hide();
-        } catch (error) {
-          safeLogError(error);
-          Toast.show({
-            text1: i18n.t("error"),
-            text2: i18n.t("error2"),
-            type: "error",
-          });
-        }
+      const { failed } = await moveExpensesToTrip({
+        expenses: selected
+          .map((id) => expenses.find((item) => item.id === id))
+          .filter(Boolean),
+        fromTripid: tripID,
+        toTripid: _tripid,
+        isOnline,
+        expenseCtx,
+        history: splitHistory,
+      });
+      Toast.hide();
+      if (failed > 0) {
+        Toast.show({
+          text1: i18n.t("error"),
+          text2: i18n.t("error2"),
+          type: "error",
+        });
       }
       setSelected([]);
       setSelectable(false);
     },
-    [selected.length, expenses?.length, tripID, tripName]
+    [
+      selected,
+      expenses,
+      tripID,
+      tripName,
+      isOnline,
+      expenseCtx,
+      splitHistory,
+      navigation,
+    ]
   );
 
   const moveSelectedToTrip = useCallback(() => {
@@ -603,7 +588,7 @@ function ExpensesList({
         ...buttonTripList,
       ]
     );
-  }, [expenses?.length, isOnline, selected?.length, tripID, splitHistory]);
+  }, [selected?.length, allTrips, tripID, handleMoveToTripPress]);
 
   const deleteSelected = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -799,6 +784,7 @@ function ExpensesList({
     selectable,
     selected?.length,
     deleteSelected,
+    moveSelectedToTrip,
     finderWithExpenses,
     selectAll,
     selectPressHandler,

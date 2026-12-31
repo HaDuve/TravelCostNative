@@ -26,11 +26,12 @@ import {
   type HistorySentence,
 } from "../../util/split-history-sentences";
 import { modalCardSize } from "../../styles/modal-tokens";
-import type {
-  BalanceChange,
-  SplitHistoryRange,
-  SplitHistoryEntry,
-  SplitHistoryKind,
+import {
+  SPLIT_HISTORY_MAX_ENTRIES,
+  type BalanceChange,
+  type SplitHistoryRange,
+  type SplitHistoryEntry,
+  type SplitHistoryKind,
 } from "../../util/split-history";
 
 /** Modal chrome around the list: padding (2 x 16) + header (44) + gap (8) + safe slack. */
@@ -203,7 +204,8 @@ type Props = {
 
 /**
  * Change history of the Split Summary: newest first, paged (about 20 per
- * page), loaded by the "Load more" row or by reaching the end of the list.
+ * page), loaded by the "Load more" row or by reaching the end of the list, up
+ * to the last {@link SPLIT_HISTORY_MAX_ENTRIES}.
  */
 const SplitHistoryModal = ({ isVisible, onClose, tripid }: Props) => {
   const viewport = useWindowDimensions();
@@ -235,7 +237,10 @@ const SplitHistoryModal = ({ isVisible, onClose, tripid }: Props) => {
           beforeId: current.length ? current[current.length - 1].id : undefined,
         });
         if (token !== requestTokenRef.current) return;
-        entriesRef.current = [...current, ...page.entries];
+        entriesRef.current = [...current, ...page.entries].slice(
+          0,
+          SPLIT_HISTORY_MAX_ENTRIES,
+        );
         setEntries(entriesRef.current);
         setHasMore(page.hasMore);
         setLoaded(true);
@@ -262,12 +267,14 @@ const SplitHistoryModal = ({ isVisible, onClose, tripid }: Props) => {
     loadPage(true);
   }, [isVisible, tripid, loadPage]);
 
+  const isFull = entries.length >= SPLIT_HISTORY_MAX_ENTRIES;
+  const canLoadMore = hasMore && !isFull;
   const onEndReached = useCallback(() => {
-    if (hasMore && !failed) loadPage(false);
-  }, [hasMore, failed, loadPage]);
+    if (canLoadMore && !failed) loadPage(false);
+  }, [canLoadMore, failed, loadPage]);
 
   const showEmpty = loaded && entries.length === 0 && !failed;
-  const showLoadMore = (hasMore && !loading) || failed;
+  const showLoadMore = (canLoadMore && !loading) || failed;
 
   return (
     <AppModal
@@ -314,6 +321,13 @@ const SplitHistoryModal = ({ isVisible, onClose, tripid }: Props) => {
             {failed && (
               <Text style={styles.error}>
                 {i18n.t("splitHistoryLoadError")}
+              </Text>
+            )}
+            {hasMore && isFull && (
+              <Text testID="split-history-capped" style={styles.capped}>
+                {i18n.t("splitHistoryCapped", {
+                  count: SPLIT_HISTORY_MAX_ENTRIES,
+                })}
               </Text>
             )}
             {showLoadMore && (
@@ -402,6 +416,12 @@ const styles = StyleSheet.create({
     fontSize: dynamicScale(16, false, 0.5),
     lineHeight: dynamicScale(24, false, 0.5),
     color: GlobalStyles.colors.textColor,
+  },
+  capped: {
+    fontSize: dynamicScale(13, false, 0.5),
+    color: GlobalStyles.colors.gray700,
+    textAlign: "center",
+    marginVertical: dynamicScale(8, true),
   },
   error: {
     fontSize: dynamicScale(16, false, 0.5),

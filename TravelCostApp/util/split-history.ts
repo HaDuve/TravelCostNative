@@ -67,6 +67,12 @@ export type SplitHistoryDay = { date: string; balanceChanges: BalanceChange[] };
 
 export type SplitHistoryAuthor = { uid: string; userName: string };
 
+/**
+ * The history ends at this many changes per **Trip**. Older entries stay in the
+ * database: letting Travellers delete them would break "append-only".
+ */
+export const SPLIT_HISTORY_MAX_ENTRIES = 500;
+
 const SORTABLE_TS_WIDTH = 13;
 
 /**

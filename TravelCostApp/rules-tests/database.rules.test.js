@@ -13,6 +13,7 @@
  * - Users read and write their own node; other users see only `userName`.
  * - Split history lives at `splitHistory/<tripId>/<entryId>`: trip members
  *   read it and may only append (create-only, author = caller, valid shape).
+ *   It is deleted only in the same write as its trip.
  * - `server/<config>` leaves are readable when signed in; `server/feedback`
  *   is create-only.
  * - Anonymous access is denied everywhere.
@@ -623,6 +624,68 @@ describe("split history", () => {
     );
     await assertFails(memberDb().ref(`/splitHistory/${TRIP_ID}`).remove());
     expect((await readAdmin(`/splitHistory/${TRIP_ID}/${existing}`)).description).toBe("Dinner");
+  });
+
+  /** The app's deleteTrip: both nodes removed in one write. */
+  const deleteTripWithHistory = (db, tripId = TRIP_ID) =>
+    db.ref("/").update({
+      [`trips/${tripId}`]: null,
+      [`splitHistory/${tripId}`]: null,
+    });
+
+  test("a member deletes the trip together with its history", async () => {
+    await assertSucceeds(deleteTripWithHistory(memberDb()));
+    expect(await readAdmin(`/trips/${TRIP_ID}`)).toBeNull();
+    expect(await readAdmin(`/splitHistory/${TRIP_ID}`)).toBeNull();
+    expect(await readAdmin(`/splitHistory/${OTHER_TRIP_ID}`)).not.toBeNull();
+  });
+
+  test("a trip without history is deleted the same way", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.database().ref(`/splitHistory/${TRIP_ID}`).remove();
+    });
+    await assertSucceeds(deleteTripWithHistory(memberDb()));
+    expect(await readAdmin(`/trips/${TRIP_ID}`)).toBeNull();
+  });
+
+  test("nobody else can delete the trip together with its history", async () => {
+    await assertFails(deleteTripWithHistory(outsiderDb()));
+    await assertFails(deleteTripWithHistory(anonymousDb()));
+    await assertFails(deleteTripWithHistory(memberDb(), OTHER_TRIP_ID));
+    expect(await readAdmin(`/splitHistory/${TRIP_ID}`)).not.toBeNull();
+    expect(await readAdmin(`/splitHistory/${OTHER_TRIP_ID}`)).not.toBeNull();
+  });
+
+  test("the history cannot be wiped while the trip stays", async () => {
+    const existing = "0000000001000-aaaaaa";
+    const wipes = [
+      // The history alone, or next to another change of the trip.
+      { [`splitHistory/${TRIP_ID}`]: null },
+      { [`splitHistory/${TRIP_ID}`]: null, [`trips/${TRIP_ID}/tripName`]: "Renamed" },
+      { [`splitHistory/${TRIP_ID}/${existing}`]: null },
+      // The trip replaced instead of deleted.
+      {
+        [`splitHistory/${TRIP_ID}`]: null,
+        [`trips/${TRIP_ID}`]: { tripName: "New", members: { [MEMBER_UID]: true } },
+      },
+    ];
+    for (const wipe of wipes) {
+      await assertFails(memberDb().ref("/").update(wipe));
+    }
+    expect((await readAdmin(`/splitHistory/${TRIP_ID}/${existing}`)).description).toBe("Dinner");
+  });
+
+  test("deleting the trip is no way to rewrite its history", async () => {
+    await assertFails(
+      memberDb().ref("/").update({
+        [`trips/${TRIP_ID}`]: null,
+        [`splitHistory/${TRIP_ID}`]: {
+          "0000000001000-aaaaaa": historyEntry("0000000001000-aaaaaa", MEMBER_UID, {
+            description: "Changed",
+          }),
+        },
+      })
+    );
   });
 
   test.each([

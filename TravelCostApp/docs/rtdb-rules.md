@@ -71,7 +71,7 @@ After this, a trip holds only its metadata. It is a switch on one day, because o
 | From 24 November 2026 (#428) on, but older than that | Changes wait on the device, and are sent once the app has updated itself |
 | Older | New Expenses wait on the device. **Edits and deletes are lost** |
 
-App versions from before #405 also show an empty trip after the removal, until they are updated. So the minimum version is the one with #490. App version 1.3.007 gets it as an app update (OTA). 1.3.005 and 1.3.006 need an update of their own, everything older the App Store.
+App versions from before #405 also show an empty trip after the removal, until they are updated. So the minimum version is the one with #490. App version 1.3.007 got it as an app update (OTA) on 31 December 2026, and 2.0.0 has it from the start. 1.3.005 and 1.3.006 need an update of their own, everything older the App Store.
 
 **When:** 14 days after that update is out, and once this counts `0 Expenses` as "Changed in the last 14 days by app versions from before #405". It only reads:
 
@@ -83,7 +83,7 @@ Deletes in that count can come from a current app version too, if the Expense wa
 
 **The switch**, from `TravelCostApp/` on an up-to-date `main`, all on one day. Every step that changes production asks first:
 
-1. Merge the PR that closes the trip for Expenses (it brings these rules). Its app reads and writes only `expenses`, so **don't publish an app update until step 5 is done**.
+1. Merge the PR that closes the trip for Expenses (it brings these rules). Its app reads and writes only `expenses`, so **publish no app update and release no store build made from it until step 5 is done**.
 2. Copy what is missing:
    ```bash
    node scripts/backfill-expenses.js
@@ -106,7 +106,7 @@ Deletes in that count can come from a current app version too, if the Expense wa
    ```bash
    node scripts/remove-trip-expenses.js
    ```
-6. Publish the app update.
+6. Publish the app update from `main`. 1.3.007 doesn't need one: with #490 it keeps working.
 
 `remove-trip-expenses.js` refuses to start while the live rules still take Expenses in a trip, or while a single Expense is missing or older in `expenses`. It saves a backup of the whole database first.
 

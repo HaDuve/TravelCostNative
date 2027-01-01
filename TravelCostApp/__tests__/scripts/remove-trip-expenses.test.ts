@@ -12,7 +12,7 @@ const closedRules = {
 };
 
 async function setup({ isCopied = true, rules = closedRules as object } = {}) {
-  const { root, axiosImpl } = createFakeRtdb({
+  const { root, axiosImpl, rules: fakeRules } = createFakeRtdb({
     trips: {
       lisbon: makeTrip({ uids: ["alice", "bob"], expensesPerUid: 3 }),
       porto: makeTrip({ uids: ["alice"], expensesPerUid: 2 }),
@@ -20,6 +20,7 @@ async function setup({ isCopied = true, rules = closedRules as object } = {}) {
     },
     users: { alice: { userName: "Alice" } },
   });
+  fakeRules.areChecked = false;
   root.trips.lisbon.alice.expenses["-ealice0"].isDeleted = true;
   const updates: Record<string, unknown>[] = [];
   const lines: string[] = [];

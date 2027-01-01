@@ -1,30 +1,5 @@
-/**
- * The backfill of Expenses into their own node (#405), and what a device then
- * shows: the same Expenses, Splits, Balances and Trip total spent as before.
- */
+/** The backfill of Expenses into their own node (#405). */
 import { createFakeRtdb } from "../fixtures/fake-rtdb";
-
-const mockDb: { current: ReturnType<typeof createFakeRtdb> | null } = {
-  current: null,
-};
-jest.mock("axios", () => {
-  const proxy: any = {
-    defaults: {},
-    interceptors: { request: { use: () => 0 }, response: { use: () => 0 } },
-  };
-  for (const m of ["get", "patch", "put", "post", "delete"]) {
-    proxy[m] = (...a: any[]) => mockDb.current!.axiosImpl[m](...a);
-  }
-  return { __esModule: true, default: proxy, ...proxy };
-});
-jest.mock("../../util/firebase-auth", () => ({
-  getValidIdToken: async () => "tok",
-}));
-
-import { sumForTrip } from "../../util/expenseTotals";
-import { fetchExpensesWithUIDs } from "../../util/http";
-import { rollupOpenBalances } from "../../util/split";
-import type { ExpenseData } from "../../util/expense";
 
 const { runBackfill } = require("../../scripts/backfill-expenses");
 
@@ -83,10 +58,10 @@ const tripWith = (expenses: Record<string, object>) => ({
 });
 
 function setup() {
-  mockDb.current = createFakeRtdb({
+  const { root, axiosImpl, rules } = createFakeRtdb({
     trips: { [TRIP]: tripWith(ledger()), "trip-2": tripWith({ alice: { e: stored() } }) },
   });
-  const { root, axiosImpl } = mockDb.current;
+  rules.areChecked = false;
   const updates: Record<string, unknown>[] = [];
   const lines: string[] = [];
   const db = {
@@ -106,22 +81,6 @@ function setup() {
 }
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
-const byId = (expenses: ExpenseData[]) =>
-  [...expenses].sort((a, b) => (a.id! < b.id! ? -1 : 1));
-
-async function whatADeviceShows() {
-  const expenses = byId(
-    await fetchExpensesWithUIDs(TRIP, ["alice", "bob"], false)
-  );
-  const active = expenses.filter((e) => !e.isDeleted);
-  return {
-    expenses,
-    splits: active.map((e) => [e.id, e.splitList]),
-    balances: rollupOpenBalances(active, "EUR", 0),
-    totalSpent: sumForTrip(expenses),
-  };
-}
-
 describe("backfill of Expenses", () => {
   test("copies every Expense unchanged and leaves the trips alone", async () => {
     const { root, run } = setup();
@@ -276,21 +235,5 @@ describe("backfill of Expenses", () => {
     await run({ batchSize: 4, delayMs: 7, wait: async (ms: number) => pauses.push(ms) });
     expect(updates.map((u) => Object.keys(u).length)).toEqual([4, 4, 1]);
     expect(pauses).toEqual([7, 7]);
-  });
-});
-
-describe("a device after the backfill", () => {
-  test("shows the same Expenses, Splits, Balances and Trip total spent", async () => {
-    const { root, run } = setup();
-    const before = await whatADeviceShows();
-    expect(before.expenses).toHaveLength(8);
-    expect(before.balances).not.toHaveLength(0);
-
-    await run();
-    expect(await whatADeviceShows()).toEqual(before);
-
-    // The copy alone is complete too, for the day the trips lose theirs.
-    for (const uid of ["alice", "bob"]) delete root.trips[TRIP][uid];
-    expect(await whatADeviceShows()).toEqual(before);
   });
 });

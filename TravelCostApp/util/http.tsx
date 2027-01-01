@@ -44,12 +44,6 @@ import {
   setLastFetchTimestamps,
 } from "./last-fetch-timestamp";
 import { reportSavedExpense } from "./saved-expenses";
-import {
-  changeInLedgers,
-  mergePlaces,
-  ownLedgerPath,
-  tripLedgerPath,
-} from "./expense-places";
 import { isLedgerCheckDue, retryLedgerCheckSoon } from "./ledger-check";
 import { noteServerDate, toServerTime } from "./server-clock";
 import {
@@ -226,13 +220,12 @@ export async function storeExpenseWithId(
   return id;
 }
 
+const expensesUrl = (tripid: string, uid: string) =>
+  `${BACKEND_URL}/expenses/${tripid}/${uid}`;
+
 /**
- * Writes an Expense to both places in one update, timed by the database, and
- * hands that time to the ledger. "patch" only changes the given fields.
- *
- * If that is refused, one place is enough. The Trip comes first: `expenses`
- * refuses to delete or restore an Expense that is not copied there yet. Once
- * the Trip takes no Expenses anymore (#406), their own node has them all.
+ * Writes an Expense, timed by the database, and hands that time to the ledger.
+ * "patch" only changes the given fields.
  */
 async function writeExpense(
   context: string,
@@ -243,28 +236,21 @@ async function writeExpense(
   fields: Partial<ExpenseDataOnline>
 ) {
   const change = { ...fields, [SERVER_TIMESTAMP_FIELD]: SERVER_NOW };
-  const inTrip = tripLedgerPath(tripid, uid);
-  const inOwnNode = ownLedgerPath(tripid, uid);
   return await withAuthToken(context, async (authToken) => {
-    let refusal: unknown;
-    for (const ledgers of [[inTrip, inOwnNode], [inTrip], [inOwnNode]]) {
-      try {
-        const response = await axios.patch(
-          `${BACKEND_URL}/.json?auth=${authToken}`,
-          changeInLedgers(ledgers, id, change, method === "put")
-        );
-        const { trips, expenses } = response?.data ?? {};
-        reportSavedExpense(
-          id,
-          trips?.[tripid]?.[uid]?.expenses?.[id] ?? expenses?.[tripid]?.[uid]?.[id]
-        );
-        return response;
-      } catch (error) {
-        if (!isAuthRejection(error)) throw error;
-        refusal = error;
-      }
+    const url = `${expensesUrl(tripid, uid)}/${id}.json?auth=${authToken}`;
+    try {
+      const response = await axios[method](url, change);
+      reportSavedExpense(id, response?.data);
+      return response;
+    } catch (error) {
+      if (method === "put" || !isAuthRejection(error)) throw error;
+      // The rules refuse to delete or restore an Expense that is not there.
+      // Failing would keep the change in the offline queue, in front of all
+      // later ones, for good.
+      const stored = await axios.get(url);
+      if (stored?.data?.amount != null) throw error;
+      return stored;
     }
-    throw refusal;
   });
 }
 
@@ -353,23 +339,7 @@ async function downloadNewExpenses(
   }
 }
 
-/** Log tag for a database without the rules for `expenses`. */
-const EXPENSES_NODE_REFUSED_TAG = "[EXPENSES-NODE-REFUSED]";
-let isExpensesNodeRefusalLogged = false;
-
-/** Once per app start: until the deploy this is true for every download. */
-function logExpensesNodeRefusal() {
-  if (isExpensesNodeRefusalLogged) return;
-  isExpensesNodeRefusalLogged = true;
-  safeLogError(
-    `${EXPENSES_NODE_REFUSED_TAG} deploy database.rules.json, see docs/rtdb-rules.md. Using the Expenses in the trip only.`
-  );
-}
-
-/**
- * Downloads one Traveller's Expenses from both places, only those newer than
- * `newerThan` if given.
- */
+/** Downloads one Traveller's Expenses, only those newer than `newerThan` if given. */
 async function downloadExpenses(
   tripid: string,
   uid: string,
@@ -381,29 +351,15 @@ async function downloadExpenses(
       ? `orderBy="${SERVER_TIMESTAMP_FIELD}"&startAt=${newerThan + 1}&`
       : "";
   let requestedAt = 0;
-  const [inTrip, inOwnNode] = await withAuthToken(
-    "downloadExpenses",
-    (authToken) => {
-      requestedAt = Date.now();
-      const download = (path: string) =>
-        axios.get(`${BACKEND_URL}/${path}.json?${query}auth=${authToken}`, {
-          timeout: AXIOS_TIMOUT_LONG,
-        });
-      return Promise.all([
-        download(tripLedgerPath(tripid, uid)),
-        download(ownLedgerPath(tripid, uid)).catch((error) => {
-          if (isAuthRejection(error)) return null;
-          throw error;
-        }),
-      ]);
-    }
-  );
-  // The Trip answered, so the User is a member: only the rules are missing.
-  if (!inOwnNode) logExpensesNodeRefusal();
-  noteServerDate(inTrip?.headers?.date, requestedAt);
-  const expenses = processExpenseResponse(
-    mergePlaces(inTrip.data, inOwnNode?.data ?? null)
-  );
+  const response = await withAuthToken("downloadExpenses", (authToken) => {
+    requestedAt = Date.now();
+    return axios.get(
+      `${expensesUrl(tripid, uid)}.json?${query}auth=${authToken}`,
+      { timeout: AXIOS_TIMOUT_LONG }
+    );
+  });
+  noteServerDate(response?.headers?.date, requestedAt);
+  const expenses = processExpenseResponse(response?.data);
   // An Expense dated in the future, by a device with a wrong clock, must not
   // hide the ones written since this request.
   const beforeRequest = Math.floor(toServerTime(requestedAt)) - 1;

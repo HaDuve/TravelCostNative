@@ -6,10 +6,10 @@
 
 | Path | Read | Write |
 |---|---|---|
-| `trips/<tripId>` (metadata, categories, Travellers, Expenses, tokens, `premiumTravellers`) | members | members |
+| `trips/<tripId>` (metadata, categories, Travellers, tokens, `premiumTravellers`) | members | members, but no Expenses (#406): old ones can only be removed |
 | `trips/<tripId>/tripName` | any signed-in user (join preview) | members |
 | `trips/<tripId>/members/<uid>` | members | members; any signed-in user can add **their own** uid with `true` (joining by invite) |
-| `expenses/<tripId>` (Expenses, see "Expenses in two places") | members of `<tripId>` | members of `<tripId>`; an Expense needs at least `amount` and `date` |
+| `expenses/<tripId>` (Expenses) | members of `<tripId>` | members of `<tripId>`; an Expense needs at least `amount` and `date` |
 | new `trips/<pushId>` | n/a | signed-in user, if the new trip lists them under `members` and nothing is left of a deleted trip with that id |
 | `splitHistory/<tripId>/<entryId>` (Split Summary change history) | members of `<tripId>` | members, **create only**: the entry must be new, authored by the caller (`byUid`), keyed by its own `id`, with a valid `kind`, bounded string lengths (`byName`/`userName` 100, `description` 500), `balanceChanges` as a collection of at most 100 `{userName: string, amount: number}` elements, an optional `range` (`rangeId`, `startDate`, `endDate`) and `days` (per-day lines of a grouped **Ranged expense** change), both validated for shape, and no other fields |
 | `splitHistory/<tripId>` as a whole | see above | members, **delete only**, and only in the same write that deletes `trips/<tripId>` |
@@ -30,23 +30,19 @@ A trip member is a uid with `trips/<tripId>/members/<uid> = true`. The trip id w
 
 ## Index for syncing Expenses
 
-`trips/<tripId>/<uid>/expenses` and `expenses/<tripId>/<uid>` have `.indexOn: ["serverTimestamp"]`. The app asks for Expenses newer than the newest one it has (`orderBy="serverTimestamp"&startAt=<newest + 1>`), and the database refuses that query without the index ("Index not defined", HTTP 400).
+`expenses/<tripId>/<uid>` has `.indexOn: ["serverTimestamp"]`. The app asks for Expenses newer than the newest one it has (`orderBy="serverTimestamp"&startAt=<newest + 1>`), and the database refuses that query without the index ("Index not defined", HTTP 400).
 
 If the index is ever missing, the app logs `[SYNC-INDEX-MISSING]` and downloads that Traveller's Expenses in full on every check. Sync keeps working, but downloads grow: run `pnpm deploy:rules`.
 
+`trips/<tripId>/<uid>/expenses` has the same index, for app versions that still ask there (#487, #490).
+
 ## Expenses in two places
 
-Expenses are moving from `trips/<tripId>/<uid>/expenses` to `expenses/<tripId>/<uid>` (#405), so that reading or writing a trip can never touch them. App versions from before #405 only know the place in the trip, so both are in use until #406 removes it.
+Expenses moved from `trips/<tripId>/<uid>/expenses` to `expenses/<tripId>/<uid>`, so that reading or writing a trip can never touch them. The app reads and writes only `expenses`. The versions in between (#487, #490) use both places, those before only the trip.
 
-| | What the app does |
-|---|---|
-| Write | Add, edit, delete and undo go to both places in one `PATCH`, with the same `serverTimestamp`. If that is refused, the write goes to the trip alone, and if that is refused too, to `expenses` alone. So this app version keeps saving after the switch below |
-| Read | Both places, full or newer only. Of an Expense in both, the one with the newest `serverTimestamp` counts |
-| Rules not deployed yet | Works in the trip alone and logs `[EXPENSES-NODE-REFUSED]` once per app start |
+An Expense needs `amount` and `date`, which keeps fragments out: deleting or restoring an Expense that is not there is refused, and the app takes that as done.
 
-The trip has every Expense. `expenses` can miss some, or have an older version: what was not copied yet, and what an older app version changed. Requiring `amount` and `date` keeps fragments out: deleting an Expense that is not copied yet is refused there, and goes to the trip alone. The trip has no such rule, so a fragment there changes the copy instead of replacing it.
-
-To fill `expenses`, after the rules are deployed:
+To copy Expenses that are only in the trip, or newer there:
 
 ```bash
 node scripts/backfill-expenses.js --trip-id=<tripId> --dry-run
@@ -63,11 +59,7 @@ node scripts/backfill-expenses.js
 
 Trip ids start with a dash, so `--trip-id` needs the `=`. The script needs `firebase login`, logs the counts per trip, asks before it writes, and only writes below `expenses`. A run for all trips also removes the copies of trips that an older app version deleted. Run it again any time: it copies what older app versions have changed since.
 
-Until #406:
-
-- A full download (app start, switching budgets) loads a copied Expense twice. Copying later keeps that time short.
-- App versions from before 1.3.001 delete an Expense for good instead of marking it as deleted. Its copy stays, so newer versions still show it. The backfill counts these as "only in the own node".
-- If an older app version runs on a device with a slow clock, its change can look older than the copy. Newer versions then show the copy.
+App versions from before 1.3.001 delete an Expense for good instead of marking it as deleted. Its copy stays, and the backfill counts it as "only in the own node".
 
 ## Removing the Expenses from the trips (#406)
 
@@ -75,11 +67,11 @@ After this, a trip holds only its metadata. It is a switch on one day, because o
 
 | App version | After the switch |
 |---|---|
-| With "to `expenses` alone" in the table above, or newer | Works as before |
+| From #490 on | Works as before |
 | From 24 November 2026 (#428) on, but older than that | Changes wait on the device, and are sent once the app has updated itself |
 | Older | New Expenses wait on the device. **Edits and deletes are lost** |
 
-App versions from before #405 also show an empty trip after the removal, until they are updated. So the minimum version is the first one that saves to `expenses` alone. App version 1.3.007 gets it as an app update (OTA). 1.3.005 and 1.3.006 need an update of their own, everything older the App Store.
+App versions from before #405 also show an empty trip after the removal, until they are updated. So the minimum version is the one with #490. App version 1.3.007 got it as an app update (OTA) on 31 December 2026, and 2.0.0 has it from the start. 1.3.005 and 1.3.006 need an update of their own, everything older the App Store.
 
 **When:** 14 days after that update is out, and once this counts `0 Expenses` as "Changed in the last 14 days by app versions from before #405". It only reads:
 
@@ -91,7 +83,7 @@ Deletes in that count can come from a current app version too, if the Expense wa
 
 **The switch**, from `TravelCostApp/` on an up-to-date `main`, all on one day. Every step that changes production asks first:
 
-1. Merge the PR that closes the trip for Expenses. Its app reads and writes only `expenses`, so **don't publish an app update until step 5 is done**.
+1. Merge the PR that closes the trip for Expenses (it brings these rules). Its app reads and writes only `expenses`, so **publish no app update and release no store build made from it until step 5 is done**.
 2. Copy what is missing:
    ```bash
    node scripts/backfill-expenses.js
@@ -114,7 +106,7 @@ Deletes in that count can come from a current app version too, if the Expense wa
    ```bash
    node scripts/remove-trip-expenses.js
    ```
-6. Publish the app update.
+6. Publish the app update from `main`. 1.3.007 doesn't need one: with #490 it keeps working.
 
 `remove-trip-expenses.js` refuses to start while the live rules still take Expenses in a trip, or while a single Expense is missing or older in `expenses`. It saves a backup of the whole database first.
 

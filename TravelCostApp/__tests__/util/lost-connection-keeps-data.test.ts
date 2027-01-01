@@ -1,6 +1,6 @@
 // The travellers request fails while everything else works: nothing on the
 // device or in the database may be replaced or deleted because of it.
-import { createFakeRtdb, makeTrip } from "../fixtures/fake-rtdb";
+import { createFakeRtdb, makeDatabase } from "../fixtures/fake-rtdb";
 import {
   activateTrip,
   canStartFromSavedTrip,
@@ -73,7 +73,7 @@ function activateDeps() {
 describe("when the travellers request fails", () => {
   beforeEach(() => {
     mockDb.current = createFakeRtdb({
-      trips: { [TRIP]: makeTrip({ uids: [ME, FRIEND], expensesPerUid: 3 }) },
+      ...makeDatabase(TRIP, { uids: [ME, FRIEND], expensesPerUid: 3 }),
       users: { [ME]: { tripHistory: [TRIP, "trip2"] } },
     });
     const realGet = mockDb.current.axiosImpl.get;

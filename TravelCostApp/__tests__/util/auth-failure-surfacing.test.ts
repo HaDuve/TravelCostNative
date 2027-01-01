@@ -86,8 +86,8 @@ describe("fetchExpensesWithUIDs", () => {
     await expect(
       fetchExpensesWithUIDs("trip-1", ["uid-1"], false)
     ).rejects.toBeInstanceOf(AuthFailureError);
-    // Once with each token, in both places Expenses are stored in.
-    expect(mockedAxios.get).toHaveBeenCalledTimes(4);
+    // Once with each token.
+    expect(mockedAxios.get).toHaveBeenCalledTimes(2);
   });
 });
 

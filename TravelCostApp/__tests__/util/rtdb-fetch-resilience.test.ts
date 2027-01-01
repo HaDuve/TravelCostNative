@@ -1,5 +1,5 @@
 // Regression tests for ledger fetch resilience (RTDB bandwidth + partial ledger).
-import { createFakeRtdb, makeTrip } from "../fixtures/fake-rtdb";
+import { createFakeRtdb, makeDatabase } from "../fixtures/fake-rtdb";
 
 const mockDb: { current: ReturnType<typeof createFakeRtdb> | null } = {
   current: null,
@@ -34,12 +34,12 @@ const OTHER = "other";
 
 function setup() {
   mockStore.clear();
-  mockDb.current = createFakeRtdb({
-    trips: { [TRIP]: makeTrip({ uids: [ME, OTHER], expensesPerUid: 500 }) },
-  });
+  mockDb.current = createFakeRtdb(
+    makeDatabase(TRIP, { uids: [ME, OTHER], expensesPerUid: 500 })
+  );
   const db = mockDb.current;
   const ledgerBytes = (
-    ["me", "other"].map((u) => JSON.stringify(db.root.trips[TRIP][u].expenses).length)
+    ["me", "other"].map((u) => JSON.stringify(db.root.expenses[TRIP][u]).length)
   ).reduce((a, b) => a + b, 0);
   return { db, ledgerBytes };
 }
@@ -64,7 +64,7 @@ describe("fetchExpensesWithUIDs", () => {
     const http = require("../../util/http");
     const realGet = db.axiosImpl.get;
     db.axiosImpl.get = async (url: string) => {
-      if (url.includes(`/${OTHER}/expenses`)) throw new Error("timeout");
+      if (url.includes(`/expenses/${TRIP}/${OTHER}`)) throw new Error("timeout");
       return realGet(url);
     };
     await expect(
@@ -86,11 +86,11 @@ describe("fetchExpensesWithUIDs", () => {
       await http.fetchExpensesWithUIDs(TRIP, [ME, OTHER], false)
     );
     const before = getLastFetchTimestamp(TRIP, ME);
-    const exp = db.root.trips[TRIP][ME].expenses;
+    const exp = db.root.expenses[TRIP][ME];
     exp["-new"] = { ...Object.values(exp)[0], serverTimestamp: before + 1000, editedTimestamp: String(before + 1000) };
     const realGet = db.axiosImpl.get;
     db.axiosImpl.get = async (url: string) => {
-      if (url.includes(`/${OTHER}/expenses`)) throw new Error("denied");
+      if (url.includes(`/expenses/${TRIP}/${OTHER}`)) throw new Error("denied");
       return realGet(url);
     };
     await http.fetchExpensesWithUIDs(TRIP, [ME, OTHER], true);

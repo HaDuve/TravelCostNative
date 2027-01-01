@@ -203,7 +203,7 @@ describe("Premium page", () => {
     fireEvent.press(screen.getByTestId("paywall-plan-monthly"));
     fireEvent.press(screen.getByTestId("paywall-buy"));
 
-    await screen.findByText(/^Free until January 08/);
+    await screen.findByText(/^Free until January 8/);
     await waitFor(() =>
       expect(syncTrialReminder).toHaveBeenCalledWith(expect.anything(), {
         mayAsk: true,

@@ -36,11 +36,12 @@ function inAppLanguage(dateTime: DateTime): DateTime {
 export function dateLocale(): string | undefined {
   return i18n.locale.startsWith("en") ? undefined : i18n.locale;
 }
+/** "Jan 5, 2027" or "5. Jan. 2027": the day as it is written, no "05". */
 export function _toShortFormat(dateTime: DateTime): string {
   return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",
     month: "short",
-    day: "2-digit",
+    day: "numeric",
     year: "numeric",
   });
 }
@@ -84,7 +85,7 @@ export function _toDayMonthString(dateTime: DateTime): string {
   return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",
     month: "long",
-    day: "2-digit",
+    day: "numeric",
   });
 }
 // export function _toDayMonthString2(dateTime: DateTime): string {

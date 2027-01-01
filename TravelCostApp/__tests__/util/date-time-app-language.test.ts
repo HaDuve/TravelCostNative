@@ -17,17 +17,25 @@ describe("dates follow the app language", () => {
   it("writes German months in the German app, whatever the system locale says", () => {
     i18n.locale = "de";
 
-    expect(_toDayMonthString(evening)).toBe("06. Oktober");
+    expect(_toDayMonthString(evening)).toBe("6. Oktober");
     expect(_toMonthString(evening)).toBe("Oktober");
-    expect(_toShortFormat(evening)).toBe("06. Okt. 2026");
+    expect(_toShortFormat(evening)).toBe("6. Okt. 2026");
   });
 
   it("keeps the region's day and month order in English", () => {
     i18n.locale = "en";
 
     expect(_toDayMonthString(evening)).toBe(
-      evening.toLocaleString({ month: "long", day: "2-digit" }),
+      evening.toLocaleString({ month: "long", day: "numeric" }),
     );
     expect(_toShortFormat(evening)).toContain("Oct");
+  });
+
+  it("writes a day before the tenth as it is said, without a zero in front", () => {
+    i18n.locale = "en";
+
+    expect(_toShortFormat(evening)).toMatch(/\b6\b/);
+    expect(_toShortFormat(evening)).not.toContain("06");
+    expect(_toDayMonthString(evening)).not.toContain("06");
   });
 });

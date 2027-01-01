@@ -57,10 +57,13 @@ export function formatExpenseWithCurrency(
     ...options,
   };
 
-  if (amount % 1 == 0) {
+  // A sum of cents can end up a hair beside a whole number. It reads as that
+  // number then: "162", not "162.00" next to a plain "240".
+  const isWhole = amount % 1 === 0 || Math.round(amount * 100) % 100 === 0;
+  if (isWhole) {
     try {
       return getNumberFormat(locale, fractionOptions)
-        .format(amount)
+        .format(Math.round(amount) + 0) // + 0: no "-0"
         .replace(currency, getCurrencySymbol(currency));
     } catch (error) {
       return amount.toFixed(2) + " " + getCurrencySymbol(currency);
@@ -89,6 +92,26 @@ export function getCurrencyAffixes(currency?: string): {
   return { prefix: match[1], suffix: match[2] };
 }
 
+/** Stands between the name of a period and its sum in a screen title. */
+export const TITLE_SEPARATOR = " · ";
+
+/**
+ * A screen title as the two lines of a header: "Food · This month · €40" is
+ * "Food" with "This month · €40" below it.
+ */
+export function splitScreenTitle(title: string | null | undefined): {
+  title: string;
+  subtitle?: string;
+} {
+  const whole = title ?? "";
+  const at = whole.indexOf(TITLE_SEPARATOR);
+  if (at === -1) return { title: whole };
+  return {
+    title: whole.slice(0, at),
+    subtitle: whole.slice(at + TITLE_SEPARATOR.length),
+  };
+}
+
 export function processTitleStringFilteredPiecharts(
   periodName: string,
   tripCurrency: string,
@@ -99,29 +122,37 @@ export function processTitleStringFilteredPiecharts(
   },
 ) {
   // period name can be translated or not
-  const nonTranslatedPeriodNames = ["day", "week", "month", "year", "all"];
+  const nonTranslatedPeriodNames = [
+    "day",
+    "week",
+    "month",
+    "year",
+    "total",
+    "all",
+  ];
   const dictionaryToTranslate = {
     day: "today",
     week: "thisWeek",
     month: "thisMonth",
     year: "thisYear",
+    // the Overview calls the whole Trip "total": its title read "total · €127"
+    total: "totalLabel",
     all: "totalLabel",
   };
   // only the bare name: "Yesterday" contains "day" too
   if (nonTranslatedPeriodNames.includes(periodName)) {
     periodName = i18n.t(dictionaryToTranslate[periodName]);
   }
-  // to process the period name we must take out the last part of the string ending with "-"
-  // take into consideration that some strings dont have a "-" at the end
-  const lastDashIndex = periodName.lastIndexOf("-");
-  const noIndexFound = lastDashIndex === -1;
-  const periodNameProcessed = noIndexFound
-    ? periodName + " - "
-    : periodName.slice(0, lastDashIndex + 1) + " ";
-  const newPeriodName =
-    periodNameProcessed +
-    formatExpenseWithCurrency(itemData.item.sumCat, tripCurrency);
-  return newPeriodName;
+  // "Yesterday · €9" carries the sum of the whole period: keep its name only.
+  const sumStart = periodName.lastIndexOf(TITLE_SEPARATOR.trim());
+  const name = (
+    sumStart === -1 ? periodName : periodName.slice(0, sumStart)
+  ).trim();
+  return (
+    name +
+    TITLE_SEPARATOR +
+    formatExpenseWithCurrency(itemData.item.sumCat, tripCurrency)
+  );
 }
 
 export function truncateString(str: string, n: number) {

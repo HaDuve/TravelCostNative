@@ -2,9 +2,14 @@ import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 import * as Haptics from "expo-haptics";
 
-import { GlobalStyles } from "../../constants/styles";
-import { useLayoutProfile } from "../../store/layout-context";
-import { ActionRowTokens } from "../../styles/action-row-tokens";
+import {
+  Colors,
+  CONTROL_HEIGHT,
+  Elevation,
+  Pressed,
+  Radius,
+  Type,
+} from "../../constants/theme";
 
 type PaywallButtonProps = {
   testID: string;
@@ -22,7 +27,6 @@ const PaywallButton = ({
   disabled = false,
   onPress,
 }: PaywallButtonProps) => {
-  const layout = useLayoutProfile();
   return (
     <Pressable
       testID={testID}
@@ -32,9 +36,8 @@ const PaywallButton = ({
       disabled={disabled || isBusy}
       style={({ pressed }) => [
         styles.button,
-        { padding: layout.space(3) },
         disabled && styles.disabled,
-        pressed && ActionRowTokens.press,
+        pressed && Pressed.scale,
       ]}
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -42,11 +45,9 @@ const PaywallButton = ({
       }}
     >
       {isBusy ? (
-        <ActivityIndicator color="#FFFFFF" />
+        <ActivityIndicator color={Colors.onBrand} />
       ) : (
-        <Text style={[styles.label, { fontSize: layout.type(18) }]}>
-          {label}
-        </Text>
+        <Text style={styles.label}>{label}</Text>
       )}
     </Pressable>
   );
@@ -57,17 +58,20 @@ export default PaywallButton;
 const styles = StyleSheet.create({
   button: {
     alignItems: "center",
-    backgroundColor: GlobalStyles.colors.primary700,
-    borderRadius: ActionRowTokens.borderRadius,
+    backgroundColor: Colors.brand,
+    borderRadius: Radius.lg,
     justifyContent: "center",
-    minHeight: 56,
+    minHeight: CONTROL_HEIGHT + 4,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    ...Elevation.floating,
   },
   disabled: {
     opacity: 0.5,
   },
   label: {
-    color: "#FFFFFF",
-    fontWeight: "700",
+    ...Type.headline,
+    color: Colors.onBrand,
     textAlign: "center",
   },
 });

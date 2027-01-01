@@ -1,13 +1,12 @@
 import React from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import PropTypes from "prop-types";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import LetterCard from "../components/AboutMe/LetterCard";
 import TipJar from "../components/AboutMe/TipJar";
-import BackgroundGradient from "../components/UI/BackgroundGradient";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
-import { GlobalStyles } from "../constants/styles";
+import { Colors } from "../constants/theme";
 import { i18n } from "../i18n/i18n";
 import { useLayoutProfile } from "../store/layout-context";
 import { MODAL_MAX_WIDTH } from "../util/modal-frame-layout";
@@ -18,10 +17,7 @@ const AboutMeScreen = ({ navigation }) => {
   const insets = useSafeAreaInsets();
 
   return (
-    <BackgroundGradient
-      colors={GlobalStyles.gradientColors}
-      style={styles.screen}
-    >
+    <View style={styles.screen}>
       <ModalScreenHeader
         title={i18n.t("aboutMeTitle")}
         leading="back"
@@ -43,7 +39,7 @@ const AboutMeScreen = ({ navigation }) => {
         <LetterCard />
         <TipJar />
       </ScrollView>
-    </BackgroundGradient>
+    </View>
   );
 };
 
@@ -56,6 +52,7 @@ AboutMeScreen.propTypes = {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    backgroundColor: Colors.canvas,
   },
   content: {
     alignSelf: "center",

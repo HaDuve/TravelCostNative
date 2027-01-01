@@ -3,13 +3,15 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DateTime } from "luxon";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { _toDayMonthString } from "../../util/dateTime";
 import type { Plan } from "../../util/paywall";
 import { reminderDay } from "../../util/trial-reminder";
 import { planPriceText } from "./PlanCard";
+
+const MARK = scaled(36);
 
 type Step = {
   icon: React.ComponentProps<typeof Ionicons>["name"];
@@ -48,23 +50,29 @@ const TrialTimeline = ({ plan }: { plan: Plan }) => {
   return (
     <View
       testID="paywall-timeline"
-      style={{ gap: layout.space(2), paddingHorizontal: layout.space(3) }}
+      style={{ paddingHorizontal: layout.space(1) }}
     >
-      {steps.map(({ icon, when, what }) => (
+      {steps.map(({ icon, when, what }, index) => (
         <View
           key={icon}
           accessible
           style={[styles.step, { gap: layout.space(2) }]}
         >
-          <Ionicons
-            name={icon}
-            size={layout.type(22)}
-            color={GlobalStyles.colors.primary700}
-          />
-          <Text style={[styles.text, { fontSize: layout.type(15) }]}>
+          <View style={styles.rail}>
+            <View style={styles.mark}>
+              <Ionicons name={icon} size={scaled(18)} color={Colors.brand} />
+            </View>
+            {index < steps.length - 1 && <View style={styles.line} />}
+          </View>
+          <View
+            style={[
+              styles.texts,
+              index < steps.length - 1 && { paddingBottom: layout.space(3) },
+            ]}
+          >
             <Text style={styles.when}>{when}</Text>
-            {`\n${what}`}
-          </Text>
+            <Text style={styles.what}>{what}</Text>
+          </View>
         </View>
       ))}
     </View>
@@ -77,11 +85,40 @@ const styles = StyleSheet.create({
   step: {
     flexDirection: "row",
   },
-  text: {
-    color: GlobalStyles.colors.textColor,
+  rail: {
+    alignItems: "center",
+    width: MARK,
+  },
+  mark: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: MARK,
+    height: MARK,
+    borderRadius: MARK / 2,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.line,
+  },
+  // joins one day of the trial to the next
+  line: {
     flex: 1,
+    width: 2,
+    marginVertical: 4,
+    borderRadius: 1,
+    backgroundColor: Colors.lineStrong,
+  },
+  texts: {
+    flex: 1,
+    gap: 2,
+    // the first line sits on the middle of its mark
+    paddingTop: (MARK - Type.subheadStrong.lineHeight) / 2,
   },
   when: {
-    fontWeight: "700",
+    ...Type.subheadStrong,
+    ...Type.numeric,
+  },
+  what: {
+    ...Type.subhead,
+    color: Colors.ink2,
   },
 });

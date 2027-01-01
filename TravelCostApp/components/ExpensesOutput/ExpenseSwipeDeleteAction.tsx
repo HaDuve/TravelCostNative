@@ -1,21 +1,24 @@
 import { StyleSheet, View } from "react-native";
 
 import IconButton from "../UI/IconButton";
-import { GlobalStyles } from "../../constants/styles";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
+import { Colors, scaled } from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
 
 type ExpenseSwipeDeleteActionProps = {
   onPress: () => void;
 };
 
+/** The red area that a swipe uncovers behind an Expense row. */
 function ExpenseSwipeDeleteAction({ onPress }: ExpenseSwipeDeleteActionProps) {
   return (
     <View testID="expense-swipe-delete-action" style={styles.container}>
       <IconButton
         icon="trash"
-        color={GlobalStyles.colors.backgroundColor}
-        size={constantScale(36, 0.5)}
+        accessibilityLabel={i18n.t("delete")}
+        color={Colors.onBrand}
+        size={scaled(24)}
         onPress={onPress}
+        buttonStyle={styles.button}
       />
     </View>
   );
@@ -25,10 +28,15 @@ export default ExpenseSwipeDeleteAction;
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: dynamicScale(2, true, 0.5),
     alignItems: "center",
     justifyContent: "center",
-    width: dynamicScale(56),
-    backgroundColor: GlobalStyles.colors.error500,
+    width: scaled(76),
+    backgroundColor: Colors.negative,
+  },
+  button: {
+    alignSelf: "stretch",
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

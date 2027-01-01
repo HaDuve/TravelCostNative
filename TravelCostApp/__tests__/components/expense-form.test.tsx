@@ -207,7 +207,7 @@ import ExpenseForm from "../../components/ManageExpense/ExpenseForm";
 import { i18n } from "../../i18n/i18n";
 import { makeExpense } from "../fixtures/expense";
 import { AppProviders, renderWithAppProviders } from "../fixtures/app-providers";
-import { Alert } from "react-native";
+import { Alert, TextInput } from "react-native";
 import { getExpenseDraft } from "../../store/mmkv";
 import type { RenderAPI } from "@testing-library/react-native";
 
@@ -216,7 +216,7 @@ function mockRangedSplitAlert() {
     .spyOn(Alert, "alert")
     .mockImplementation((_title, _message, buttons) => {
       const splitButton = buttons?.find(
-        (button) => button.text === i18n.t("splitUpExpenses")
+        (button) => button.text === i18n.t("rangedInTotal")
       );
       splitButton?.onPress?.();
     });
@@ -237,6 +237,15 @@ function confirmRangedDateSpan(screen: RenderAPI) {
   fireEvent.press(screen.getByText(i18n.t("showMoreOptions")));
   fireEvent.press(screen.getByTestId("open-date-range"));
   fireEvent.press(screen.getByTestId("confirm-ranged-dates"));
+}
+
+/** Opens the options and waits for the currency the form settles on. */
+async function expectExpenseFormCurrencyInputAfterOptions(
+  screen: RenderAPI,
+  currency: string
+) {
+  fireEvent.press(screen.getByText(i18n.t("showMoreOptions")));
+  await expectExpenseFormCurrencyInput(screen, currency);
 }
 
 async function expectExpenseFormCurrencyInput(
@@ -425,13 +434,80 @@ describe("ExpenseForm", () => {
     });
   });
 
-  it("renders add-expense actions for a new expense", async () => {
+  it("renders one commit and the X for a new expense, without a Cancel", async () => {
     const screen = renderNewExpenseForm();
 
     await waitFor(() => {
       expect(screen.getByText(i18n.t("add"))).toBeTruthy();
-      expect(screen.getByText(i18n.t("cancel"))).toBeTruthy();
     });
+    expect(screen.getByTestId("expense-form-submit")).toBeTruthy();
+    expect(screen.getByTestId("expense-form-close")).toBeTruthy();
+    // the X: nothing says otherwise, so the form is the first sheet
+    expect(screen.getByTestId("expense-form-close").props.accessibilityLabel).toBe(
+      i18n.t("close")
+    );
+    expect(screen.queryByText(i18n.t("cancel"))).toBeNull();
+  });
+
+  it("names the kind of Split above the shares once a new Expense is split between all Nomads", async () => {
+    // As ManageExpense opens it for a new Expense: with no values at all.
+    const screen = renderWithAppProviders(
+      <ExpenseForm
+        onCancel={jest.fn()}
+        onSubmit={jest.fn(async () => undefined)}
+        submitButtonLabel={i18n.t("add")}
+        isEditing={false}
+        defaultValues={undefined as unknown as ReturnType<typeof makeExpense>}
+        pickedCat="food"
+        navigation={{ navigate: jest.fn() } as any}
+        editedExpenseId="TEMP_EXPENSE_ID"
+        newCat={false}
+        iconName="food"
+        dateISO=""
+      />,
+      {
+        trip: {
+          tripid: "t1",
+          tripCurrency: "EUR",
+          travellers: [
+            { uid: "u1", userName: "Alice" },
+            { uid: "u2", userName: "Bob" },
+          ],
+          fetchAndSetTravellers: jest.fn(async () => undefined),
+        },
+        user: { userName: "Alice", lastCurrency: "EUR", lastCountry: "DE" },
+      }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(i18n.t("add"))).toBeTruthy();
+    });
+    fireEvent.press(screen.getByText(i18n.t("showMoreOptions")));
+    fireEvent.changeText(screen.UNSAFE_getAllByType(TextInput)[0], "30");
+
+    // Nobody is picked as who paid: the row stands for the signed-in Traveller.
+    expect(screen.getByTestId("expense-form-field-who-paid")).toBeTruthy();
+    expect(screen.queryByTestId("expense-form-field-split")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("expense-form-split-all"));
+
+    // The same rows as for an Expense that is edited: who paid, the kind, the shares.
+    await waitFor(() => {
+      expect(screen.getByTestId("expense-form-field-split")).toBeTruthy();
+    });
+    expect(screen.getAllByText("Alice").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bob").length).toBeGreaterThan(0);
+  });
+
+  it("delivers taps to controls while the keyboard is open, and closes it on scroll", async () => {
+    const screen = renderNewExpenseForm();
+
+    await waitFor(() => {
+      expect(screen.getByText(i18n.t("add"))).toBeTruthy();
+    });
+    const scroll = screen.getByTestId("expense-form-scroll");
+    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+    expect(scroll.props.keyboardDismissMode).toBe("on-drag");
   });
 
   it("defaults new expense currency to latest-used currency instead of trip home currency", async () => {
@@ -690,6 +766,62 @@ describe("ExpenseForm", () => {
 
     expect(onSubmit).toHaveBeenCalled();
     expect(onSubmit.mock.calls[0][0].currency).toBe("USD");
+
+    alertSpy.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it("asks whether the amount of a span of days is one day's or the total, and says what each comes to", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const screen = renderNewExpenseWithDeferredLastLocale();
+    await expectExpenseFormCurrencyInputAfterOptions(screen, "USD");
+
+    // 25 in the form, 15 to 20 January: six days
+    fireEvent.press(screen.getByTestId("open-date-range"));
+    fireEvent.press(screen.getByTestId("confirm-ranged-dates"));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+    const [title, message, buttons] = alertSpy.mock.calls[0];
+    expect(title).toBe("$25 per day or in total?");
+    expect(message).toBe(
+      "Per day: $25 on each of 6 days, $150 in total.\n\n" +
+        "In total: $25 spread over 6 days, $4.17 per day."
+    );
+    expect(buttons?.map((button) => button.text)).toEqual([
+      i18n.t("rangedPerDay"),
+      i18n.t("rangedInTotal"),
+      i18n.t("cancel"),
+    ]);
+    expect(buttons?.[2].style).toBe("cancel");
+
+    alertSpy.mockRestore();
+  });
+
+  it("keeps the single day when the question about a span is cancelled", async () => {
+    jest.useFakeTimers();
+    const alertSpy = jest
+      .spyOn(Alert, "alert")
+      .mockImplementation((_title, _message, buttons) => {
+        buttons?.find((button) => button.style === "cancel")?.onPress?.();
+      });
+    const onSubmit: jest.Mock = jest.fn(async () => undefined);
+    const screen = renderNewExpenseWithDeferredLastLocale(onSubmit);
+
+    confirmRangedDateSpan(screen);
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+
+    await act(async () => {
+      fireEvent.press(screen.getAllByText(i18n.t("add")).pop()!);
+      jest.advanceTimersByTime(600);
+    });
+
+    expect(onSubmit).toHaveBeenCalled();
+    const saved = onSubmit.mock.calls[0][0];
+    // not the 15th to the 20th, and neither per day nor in total
+    expect(new Date(saved.startDate).toDateString()).toBe(
+      new Date(saved.endDate).toDateString()
+    );
+    expect(Number(saved.duplOrSplit)).toBe(0);
 
     alertSpy.mockRestore();
     jest.useRealTimers();

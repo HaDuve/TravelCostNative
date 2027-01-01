@@ -1,22 +1,40 @@
 import { StyleSheet, Text, View } from "react-native";
 import React from "react";
-import { GlobalStyles } from "../../constants/styles";
-import ActionRow from "./ActionRow";
+import { Ionicons } from "@expo/vector-icons";
 import PropTypes from "prop-types";
 
+import { Colors, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
+import { useLayoutProfile } from "../../store/layout-context";
+import { ControlFrame } from "../layout/ContentFrame";
+import ActionRow from "./ActionRow";
 
+const MARK = scaled(64);
+
+/** Fills its place when the content could not be loaded: what happened and one way on. */
 const ErrorOverlay = ({ message, onConfirm }) => {
+  const layout = useLayoutProfile();
   return (
     <View style={styles.container}>
-      <Text style={[styles.text, styles.title]}>{i18n.t("anErrorOccurred")}</Text>
+      <View style={styles.mark}>
+        <Ionicons
+          name="alert-circle-outline"
+          size={scaled(30)}
+          color={Colors.negativeText}
+        />
+      </View>
+      <Text accessibilityRole="header" style={styles.title}>
+        {i18n.t("anErrorOccurred")}
+      </Text>
       <Text style={styles.text}>{message}</Text>
-      <ActionRow
-        tier="primary"
-        label={i18n.t("okay")}
-        onPress={onConfirm}
-        showChevron={false}
-      />
+      <ControlFrame layout={layout}>
+        <ActionRow
+          tier="primary"
+          label={i18n.t("okay")}
+          onPress={onConfirm}
+          showChevron={false}
+        />
+      </ControlFrame>
     </View>
   );
 };
@@ -33,15 +51,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
-  text: {
-    color: GlobalStyles.colors.textColor,
-    textAlign: "center",
-    marginBottom: 8,
+  mark: {
+    width: MARK,
+    height: MARK,
+    borderRadius: MARK / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+    backgroundColor: Colors.negativeTint,
   },
   title: {
-    fontSize: 20,
-    fontWeight: "bold",
+    ...Type.title3,
+    textAlign: "center",
+    marginBottom: 6,
+  },
+  text: {
+    ...Type.subhead,
+    color: Colors.ink2,
+    textAlign: "center",
+    marginBottom: 24,
   },
 });

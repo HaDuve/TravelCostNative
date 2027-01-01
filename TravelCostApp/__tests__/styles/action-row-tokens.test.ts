@@ -13,8 +13,10 @@ describe("action-row-tokens", () => {
     expect(actionRowCardShell.borderColor).toBe(ActionRowTokens.borderColor);
   });
 
-  it("uses the same subtle press scale as trip list items", () => {
-    expect(ActionRowTokens.press).toBe(GlobalStyles.pressedActionRow);
-    expect(ActionRowTokens.press.transform).toEqual([{ scale: 0.975 }]);
+  it("dims and shrinks a little while pressed", () => {
+    expect(ActionRowTokens.press).toEqual({
+      opacity: 0.72,
+      transform: [{ scale: 0.985 }],
+    });
   });
 });

@@ -2,20 +2,23 @@ import React from "react";
 import { countryToAlpha2 } from "country-to-iso";
 import CountryFlag from "react-native-country-flag";
 import PropTypes from "prop-types";
-import { View, StyleSheet } from "react-native";
-import { dynamicScale } from "../../util/scalingUtil";
+import { View } from "react-native";
 
-const ExpenseCountryFlag = ({ countryName, style, containerStyle }) => {
+import { scaled } from "../../constants/theme";
+
+/** Flag of the country an Expense was made in; nothing for an unknown country. */
+const ExpenseCountryFlag = ({
+  countryName,
+  style = undefined,
+  containerStyle = undefined,
+  size = 20,
+}) => {
   if (!countryName) return <></>;
   const countryCode = countryToAlpha2(countryName);
   if (!countryCode) return <></>;
   return (
-    <View style={[styles.container, containerStyle]}>
-      <CountryFlag
-        isoCode={countryCode}
-        size={dynamicScale(20, false, 0.5)}
-        style={style}
-      />
+    <View style={containerStyle}>
+      <CountryFlag isoCode={countryCode} size={scaled(size)} style={style} />
     </View>
   );
 };
@@ -25,10 +28,6 @@ ExpenseCountryFlag.propTypes = {
   countryName: PropTypes.string,
   style: PropTypes.object,
   containerStyle: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
+  /** Height of the flag in points, before the iPad and Mac scale. */
+  size: PropTypes.number,
 };
-
-const styles = StyleSheet.create({
-  container: {
-    // backgroundColor: GlobalStyles.colors.backgroundColor,
-  },
-});

@@ -25,7 +25,8 @@ import ExpenseListRow from "../../components/ExpensesOutput/ExpenseListRow";
 import LayoutContextProvider from "../../store/layout-context";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
-import { dynamicScale } from "../../util/scalingUtil";
+import { expenseListMetrics } from "../../styles/expense-list-row-layout-tokens";
+import { layoutFor } from "../../util/layout";
 
 const expense = makeExpense({
   country: "Japan",
@@ -79,33 +80,35 @@ describe("ExpenseListRow layout", () => {
     jest.restoreAllMocks();
   });
 
-  it("groups wide ledger columns without the landscape height hack", () => {
-    const screen = renderExpenseListRow("ledger", 1194, 834);
-    const row = flattenRow(screen);
+  it.each([
+    [390, 844],
+    [736, 414],
+    [1194, 834],
+  ])("draws a ledger row at the fixed height of the list at %dx%d", (width, height) => {
+    const row = flattenRow(renderExpenseListRow("ledger", width, height));
+    const { rowHeight } = expenseListMetrics(layoutFor({ width, height }));
 
-    expect(row.height).toBeUndefined();
-    expect(row.justifyContent).toBe("flex-start");
-    expect(row.minHeight).not.toBe(dynamicScale(100, true));
+    expect(row.height).toBe(rowHeight);
+    expect(row.flexDirection).toBe("row");
+    expect(row.alignItems).toBe("center");
   });
 
-  it("keeps template picker and ledger rows on the same grouped shell on wide", () => {
-    const ledger = flattenRow(renderExpenseListRow("ledger", 1194, 834));
-    const templatePicker = flattenRow(
-      renderExpenseListRow("templatePicker", 1194, 834)
-    );
-
-    expect(ledger.justifyContent).toBe("flex-start");
-    expect(templatePicker.justifyContent).toBe("flex-start");
-    expect(ledger.height).toBeUndefined();
-    expect(templatePicker.height).toBeUndefined();
-  });
-
-  it("groups medium tablet landscape ledger rows without the height hack", () => {
-    const screen = renderExpenseListRow("ledger", 736, 414);
-    const row = flattenRow(screen);
+  it("lets a template picker row grow with its Description", () => {
+    const row = flattenRow(renderExpenseListRow("templatePicker", 390, 844));
 
     expect(row.height).toBeUndefined();
-    expect(row.justifyContent).toBe("flex-start");
-    expect(row.minHeight).not.toBe(dynamicScale(100, true));
+    expect(row.minHeight).toBe(68);
+    expect(row.flexDirection).toBe("row");
+    expect(row.alignItems).toBe("center");
+  });
+
+  it("shows up to two lines of a template's Description and one in the ledger", () => {
+    const lines = (variant: "ledger" | "templatePicker") =>
+      renderExpenseListRow(variant, 390, 844).getByTestId(
+        "expense-item-description"
+      ).props.numberOfLines;
+
+    expect(lines("ledger")).toBe(1);
+    expect(lines("templatePicker")).toBe(2);
   });
 });

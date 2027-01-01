@@ -11,6 +11,7 @@ jest.mock("expo-haptics", () => ({
 
 import ActionRow from "../../components/UI/ActionRow";
 import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 import { ActionRowTokens } from "../../styles/action-row-tokens";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { renderWithAppProviders } from "../fixtures/app-providers";
@@ -30,7 +31,7 @@ describe("ActionRow", () => {
     jest.mocked(Haptics.impactAsync).mockClear();
   });
 
-  it("renders a gradient accent strip for primary tier", () => {
+  it("fills the primary tier in the brand color", () => {
     const screen = renderWithAppProviders(
       <ActionRow
         testID="action-row-primary"
@@ -43,11 +44,39 @@ describe("ActionRow", () => {
       { wrapNavigation: false }
     );
 
-    const gradients = screen.UNSAFE_queryAllByType(LinearGradient);
-    expect(gradients.length).toBe(1);
-    expect(gradients[0].props.colors).toEqual(
-      ActionRowTokens.gradients.primary
+    const rawStyle = screen.getByTestId("action-row-primary").props.style;
+    const rowStyle = StyleSheet.flatten(
+      typeof rawStyle === "function" ? rawStyle({ pressed: false }) : rawStyle
+    ) as Record<string, unknown>;
+    expect(rowStyle.backgroundColor).toBe(Colors.brand);
+    expect(
+      StyleSheet.flatten(screen.getByText("Add another budget").props.style)
+        .color
+    ).toBe(Colors.onBrand);
+    expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
+  });
+
+  it("keeps the lime gradient for the Premium tier", () => {
+    const screen = renderWithAppProviders(
+      <ActionRow
+        testID="action-row-premium"
+        tier="gradient"
+        label="Become a Premium Nomad"
+        icon="diamond-outline"
+        onPress={jest.fn()}
+      />,
+      { wrapNavigation: false }
     );
+
+    const gradients = screen.UNSAFE_queryAllByType(LinearGradient);
+    expect(gradients).toHaveLength(1);
+    expect(gradients[0].props.colors).toEqual(
+      ActionRowTokens.gradients.promotional
+    );
+    expect(
+      StyleSheet.flatten(screen.getByText("Become a Premium Nomad").props.style)
+        .color
+    ).toBe(Colors.onLime);
   });
 
   it("renders no accent strip for secondary tier", () => {
@@ -65,7 +94,7 @@ describe("ActionRow", () => {
     expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
   });
 
-  it("applies subtle pressed scale matching trip list items", () => {
+  it("dims and shrinks a little while pressed", () => {
     const screen = renderWithAppProviders(
       <ActionRow
         testID="action-row-pressed"
@@ -76,10 +105,8 @@ describe("ActionRow", () => {
     );
 
     const pressedStyle = getPressedPressableStyle(screen);
-    expect(pressedStyle.transform).toEqual(
-      GlobalStyles.pressedActionRow.transform
-    );
-    expect(pressedStyle.opacity).toBe(GlobalStyles.pressedActionRow.opacity);
+    expect(pressedStyle.transform).toEqual(ActionRowTokens.press.transform);
+    expect(pressedStyle.opacity).toBe(ActionRowTokens.press.opacity);
   });
 
   it("co-locates shadow, border, and background on the row shell", () => {

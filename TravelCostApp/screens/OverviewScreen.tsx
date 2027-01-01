@@ -7,19 +7,18 @@ import React, {
 } from "react";
 import { ExpensesContext } from "../store/expenses-context";
 import { UserContext } from "../store/user-context";
-import { StyleSheet, View, RefreshControl, Pressable } from "react-native";
-import { GlobalStyles } from "../constants/styles";
-import { shadowRegressionStyles } from "../styles/shadow-regression-styles";
+import { StyleSheet, View, RefreshControl } from "react-native";
+import { Colors } from "../constants/theme";
 import TripPeriodChrome from "../components/layout/TripPeriodChrome";
-import ContentFrame from "../components/layout/ContentFrame";
-import PaneFrame from "../components/layout/PaneFrame";
+import TabPage from "../components/layout/TabPage";
 import { MemoizedExpensesOverview } from "../components/ExpensesOutput/ExpensesOverview";
-import ToggleButton from "../assets/SVG/toggleButton";
+import ExpensesSummary from "../components/ExpensesOutput/ExpensesSummary";
+import SegmentedControl from "../components/UI/SegmentedControl";
 
 import { i18n } from "../i18n/i18n";
 
 import { DateTime } from "luxon";
-import { _toShortFormat } from "../util/dateTime";
+import { toWeekdayDateLabel } from "../util/dateTime";
 import PropTypes from "prop-types";
 import { NetworkContext } from "../store/network-context";
 import { useInterval } from "../components/Hooks/useInterval";
@@ -27,15 +26,11 @@ import { DEBUG_POLLING_INTERVAL } from "../confAppConstants";
 import { ExpenseData } from "../util/expense";
 import * as Haptics from "expo-haptics";
 import { SettingsContext } from "../store/settings-context";
-import { truncateString } from "../util/string";
 import { TripContext } from "../store/trip-context";
 import { useFocusEffect } from "@react-navigation/native";
-import { Toast } from "react-native-toast-message/lib/src/Toast";
 import { showBanner } from "../components/UI/ToastComponent";
-import { constantScale, dynamicScale } from "../util/scalingUtil";
-import { OrientationContext } from "../store/orientation-context";
 import { useLayoutProfile } from "../store/layout-context";
-import { DESKTOP_CONTENT_MAX_WIDTH } from "../util/layout";
+import { PINNED_HEADER_FADE_HEIGHT } from "../styles/trip-period-layout-tokens";
 import { OnboardingFlags } from "../types/onboarding";
 import { refreshWithToast } from "../util/refreshWithToast";
 import { getOfflineQueue } from "../util/offline-queue";
@@ -45,6 +40,7 @@ import {
   isSamePeriodStart,
   periodCardLabel,
 } from "../util/period-cards";
+import { tripHeaderName } from "../util/trip-display-name";
 import { AuthContext } from "../store/auth-context";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
@@ -59,20 +55,19 @@ const OverviewScreen = ({ navigation }) => {
   const uid = authCtx.uid;
   const tripid = tripCtx.tripid;
 
-  const [open, setOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
 
-  const [dateTimeString, setDateTimeString] = useState("");
+  const [dateTimeString, setDateTimeString] = useState(() =>
+    toWeekdayDateLabel(DateTime.now()),
+  );
   // strong connection state
 
-  async function toggleContent() {
+  function showContent(showGraph: boolean) {
+    if (showGraph === userCtx.isShowingGraph) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newState = !userCtx.isShowingGraph;
-    userCtx.setIsShowingGraph(newState);
-    trackEvent(VexoEvents.GRAPH_CHART_VIEW_TOGGLED, {
-      showGraph: newState,
-    });
+    userCtx.setIsShowingGraph(showGraph);
+    trackEvent(VexoEvents.GRAPH_CHART_VIEW_TOGGLED, { showGraph });
   }
   const [offlineString, setOfflineString] = useState("");
   const PeriodValue = userCtx.periodName;
@@ -81,11 +76,11 @@ const OverviewScreen = ({ navigation }) => {
   const showInternetSpeed = settings.showInternetSpeed;
   const lastConnectionSpeedInMbps = netCtx.lastConnectionSpeedInMbps ?? 0;
   const connectionSpeedString = showInternetSpeed
-    ? " - " +
-      lastConnectionSpeedInMbps?.toFixed(2) +
+    ? lastConnectionSpeedInMbps?.toFixed(2) +
       ` ${i18n.t("megaBytePerSecond")}`
     : "";
   const isOnline = netCtx.isConnected && netCtx.strongConnection;
+  const isOffline = !isOnline && !netCtx.isConnected;
 
   useFocusEffect(
     React.useCallback(() => {
@@ -101,8 +96,8 @@ const OverviewScreen = ({ navigation }) => {
       setOfflineString(connectionSpeedString);
     } else {
       if (netCtx.isConnected && !netCtx.strongConnection) {
-        setOfflineString(`` + connectionSpeedString);
-      } else setOfflineString(` - ${i18n.t("offlineMode")}`);
+        setOfflineString(connectionSpeedString);
+      } else setOfflineString(i18n.t("offlineMode"));
     }
   }, [
     isOnline,
@@ -113,19 +108,22 @@ const OverviewScreen = ({ navigation }) => {
 
   useInterval(
     React.useCallback(() => {
-      setDateTimeString(_toShortFormat(DateTime.now()));
+      setDateTimeString(toWeekdayDateLabel(DateTime.now()));
     }, []),
     DEBUG_POLLING_INTERVAL * 13,
     true,
   );
 
-  const [items, setItems] = useState([
-    { label: i18n.t("todayLabel"), value: "day" },
-    { label: i18n.t("weekLabel"), value: "week" },
-    { label: i18n.t("monthLabel"), value: "month" },
-    { label: i18n.t("yearLabel"), value: "year" },
-    { label: i18n.t("totalLabel"), value: "total" },
-  ]);
+  const items = useMemo(
+    () => [
+      { label: i18n.t("todayLabel"), value: "day" },
+      { label: i18n.t("weekLabel"), value: "week" },
+      { label: i18n.t("monthLabel"), value: "month" },
+      { label: i18n.t("yearLabel"), value: "year" },
+      { label: i18n.t("totalLabel"), value: "total" },
+    ],
+    [],
+  );
 
   const onRefresh = useCallback(async () => {
     // Track refresh
@@ -166,7 +164,6 @@ const OverviewScreen = ({ navigation }) => {
   //   expensesSum,
   //   tripCtx.tripCurrency
   // );
-  const { isTablet } = useContext(OrientationContext);
   const layout = useLayoutProfile();
 
   // Desktop shows the period list and the breakdown side by side: a pressed
@@ -226,116 +223,114 @@ const OverviewScreen = ({ navigation }) => {
         : shownExpenses,
     [settings.hideSpecialExpenses, shownExpenses],
   );
-  const compactFab = layout.breakpoint === "wide";
   const refreshControl = (
     <RefreshControl
       refreshing={refreshing || isFetching}
       onRefresh={onRefresh}
-      tintColor={GlobalStyles.colors.textColor}
-      colors={[GlobalStyles.colors.textColor]}
-      style={{
-        backgroundColor: "transparent",
-      }}
+      tintColor={Colors.brand2}
+      colors={[Colors.brand2]}
     />
   );
 
+  // The budget card scrolls with the content below it.
+  const gutter = layout.space(3);
+  const summary = useMemo(
+    () => (
+      <View style={{ paddingHorizontal: gutter }}>
+        <ExpensesSummary
+          expenses={shownExpenses}
+          periodName={PeriodValue}
+          isPickedPeriod={!!pickedStart}
+        />
+      </View>
+    ),
+    [PeriodValue, gutter, pickedStart, shownExpenses],
+  );
+
   return (
-    <View style={[styles.container, isTablet && styles.tabletPaddingTop]}>
-      <ContentFrame
-        layout={layout}
-        style={[styles.contentFrame, layout.isDesktop && styles.desktopFrame]}
-        testID="overview-content-frame"
-      >
+    <TabPage layout={layout} testID="overview-page">
         <TripPeriodChrome
-          tripLabel={`${truncateString(tripCtx.tripName, dynamicScale(23, false, 0.5))} - ${dateTimeString}${offlineString}`}
+          tripLabel={tripHeaderName(tripCtx)}
+          metaLabel={dateTimeString}
+          statusLabel={offlineString}
+          statusTone={isOffline ? "warning" : "neutral"}
+          headerAction={
+            // desktop shows both views at once
+            layout.isDesktop ? undefined : (
+              <SegmentedControl
+                testID="overview-view-switch"
+                width="hug"
+                options={[
+                  {
+                    value: "graph",
+                    icon: "stats-chart",
+                    accessibilityLabel: i18n.t("overviewTrend"),
+                    testID: "overview-view-graph",
+                  },
+                  {
+                    value: "breakdown",
+                    icon: "pie-chart",
+                    accessibilityLabel: i18n.t("overviewBreakdown"),
+                    testID: "overview-view-breakdown",
+                  },
+                ]}
+                value={userCtx.isShowingGraph ? "graph" : "breakdown"}
+                onChange={(value) => showContent(value === "graph")}
+              />
+            )
+          }
           periodValue={PeriodValue}
           periodItems={pickedStart ? pickedItems : items}
-          periodOpen={open}
-          onPeriodOpenChange={(nextOpen) => {
-            requestAnimationFrame(() => {
-              setOpen(nextOpen);
-              Toast.hide();
-            });
+          onPeriodValueChange={(value) => {
+            trackEvent(VexoEvents.PERIOD_SELECTOR_CHANGED, { period: value });
+            userCtx.setPeriodString(value);
           }}
-          onPeriodValueChange={(callback) => {
-            userCtx.setPeriodString(callback(PeriodValue));
-          }}
-          onPeriodItemsChange={setItems}
-          periodModalProps={{
-            animationType: "slide",
-          }}
-          onPeriodOpen={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          }}
-          onPeriodClose={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          }}
-          onPeriodSelectItem={(item) => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            trackEvent(VexoEvents.PERIOD_SELECTOR_CHANGED, {
-              period: item?.value,
-            });
-          }}
-          expenses={shownExpenses}
-          isPickedPeriod={!!pickedStart}
-          summaryStyle={styles.customSummaryStyle}
         />
 
         {layout.isDesktop ? (
           <View testID="overview-desktop-columns" style={styles.columns}>
-            <PaneFrame style={styles.column}>
+            <View style={styles.column}>
               <MemoizedExpensesOverview
                 navigation={navigation}
                 expenses={recentExpenses}
                 periodName={PeriodValue}
                 refreshControl={refreshControl}
+                topSpace={PINNED_HEADER_FADE_HEIGHT}
                 view="graph"
                 selectedPeriodStart={shownStart}
                 onSelectPeriod={pickPeriod}
               />
-            </PaneFrame>
-            <PaneFrame style={styles.column}>
+            </View>
+            <View style={styles.column}>
               <MemoizedExpensesOverview
                 navigation={navigation}
                 expenses={breakdownExpenses}
                 periodName={PeriodValue}
                 refreshControl={refreshControl}
+                topSpace={PINNED_HEADER_FADE_HEIGHT}
                 view="breakdown"
+                header={summary}
                 periodLabel={
                   shownStart
                     ? periodCardLabel(PeriodValue, shownStart)
                     : i18n.t("totalLabel")
                 }
               />
-            </PaneFrame>
+            </View>
           </View>
         ) : (
-          <View style={{ flex: 1 }}>
+          <View style={styles.body}>
             <MemoizedExpensesOverview
               navigation={navigation}
               expenses={recentExpenses}
               periodName={PeriodValue}
               refreshControl={refreshControl}
+              topSpace={PINNED_HEADER_FADE_HEIGHT}
+              header={summary}
             />
           </View>
         )}
-      </ContentFrame>
-
-      {/* FAB Toggle Button; desktop shows both views at once */}
-      {!layout.isDesktop && (
-        <Pressable
-          testID="overview-graph-toggle"
-          onPress={toggleContent}
-          style={({ pressed }) => [
-            styles.fabToggleButton,
-            compactFab && styles.fabToggleButtonCompact,
-            pressed && GlobalStyles.pressedWithShadow,
-          ]}
-        >
-          <ToggleButton toggled={userCtx.isShowingGraph} compact={compactFab} />
-        </Pressable>
-      )}
-    </View>
+    </TabPage>
   );
 };
 
@@ -346,19 +341,8 @@ OverviewScreen.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  container: {
+  body: {
     flex: 1,
-  },
-  tabletPaddingTop: {
-    paddingTop: constantScale(12, 0.5),
-  },
-  contentFrame: {
-    flex: 1,
-    paddingHorizontal: 0,
-  },
-  desktopFrame: {
-    maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
-    paddingHorizontal: 24,
   },
   columns: {
     flex: 1,
@@ -367,15 +351,5 @@ const styles = StyleSheet.create({
   },
   column: {
     flex: 1,
-  },
-  customSummaryStyle: {
-    marginTop: dynamicScale(2, true),
-  },
-  fabToggleButton: {
-    ...shadowRegressionStyles.overviewFabToggleButton,
-  },
-  fabToggleButtonCompact: {
-    marginLeft: constantScale(-39, 0.06),
-    bottom: constantScale(16, 0.5),
   },
 });

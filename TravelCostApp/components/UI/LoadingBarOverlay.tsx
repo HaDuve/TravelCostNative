@@ -1,17 +1,14 @@
-import { StyleSheet, Text, View } from "react-native";
-import { ActivityIndicator } from "react-native-paper";
-
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import React from "react";
-import { GlobalStyles } from "../../constants/styles";
-
-import { i18n } from "../../i18n/i18n";
 import PropTypes from "prop-types";
-import * as Progress from "react-native-progress";
-import LoadingOverlay from "./LoadingOverlay";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
 
-const loadingColor = GlobalStyles.colors.primary500;
-const unfilledColor = GlobalStyles.colors.gray600;
+import { Colors, Type } from "../../constants/theme";
+import MeterBar from "../charts/MeterBar";
+import LoadingOverlay from "./LoadingOverlay";
+
+const BAR_WIDTH = 200;
+
+/** A spinner with a bar for work that knows how far it is. */
 const LoadingBarOverlay = (props) => {
   const {
     containerStyle,
@@ -19,7 +16,7 @@ const LoadingBarOverlay = (props) => {
     progressMax,
     customText,
     noText,
-    barWidth = dynamicScale(100),
+    barWidth = BAR_WIDTH,
   } = props;
   let { progress, size } = props;
   const renderedText = customText ?? "Uploading your Expenses ... "; //i18n.t("uploadingExpenses");
@@ -49,21 +46,13 @@ const LoadingBarOverlay = (props) => {
   const validProgress = progressMaxIsBiggerThanProgressAt;
   return (
     <View style={[styles.container, containerStyle]}>
-      <View style={styles.headerContainer}>
-        <ActivityIndicator size={size} color={loadingColor} />
-        {!noText && <Text style={styles.text}>{renderedText}</Text>}
+      <ActivityIndicator size={size} color={Colors.brand2} />
+      {!noText && <Text style={styles.text}>{renderedText}</Text>}
+      <View style={[styles.bar, { width: barWidth }]}>
+        <MeterBar progress={progress} color={Colors.brand2} />
       </View>
-      <Progress.Bar
-        color={loadingColor}
-        unfilledColor={unfilledColor}
-        borderWidth={0}
-        borderRadius={dynamicScale(8, false, 0.5)}
-        progress={progress}
-        height={constantScale(14, 0.5)}
-        width={barWidth}
-      />
       {validProgress && (
-        <Text style={styles.text}>
+        <Text style={styles.count}>
           {progressAt}/{progressMax}
         </Text>
       )}
@@ -89,19 +78,22 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: dynamicScale(5),
-    paddingTop: dynamicScale(5, true),
-    margin: dynamicScale(5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-  },
-  headerContainer: {
-    alignItems: "center",
-    marginBottom: dynamicScale(5, true),
+    gap: 12,
+    padding: 24,
+    backgroundColor: Colors.canvas,
   },
   text: {
-    color: loadingColor,
-    fontSize: dynamicScale(18, false, 0.5),
-    fontWeight: "300",
-    marginTop: dynamicScale(12, true),
+    ...Type.subhead,
+    color: Colors.ink2,
+    textAlign: "center",
+  },
+  bar: {
+    flexDirection: "row",
+    maxWidth: "100%",
+  },
+  count: {
+    ...Type.footnote,
+    ...Type.numeric,
+    color: Colors.ink3,
   },
 });

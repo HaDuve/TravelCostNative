@@ -13,10 +13,9 @@ import { i18n } from "../../i18n/i18n";
 import PropTypes from "prop-types";
 import ActionRow from "../UI/ActionRow";
 import AppModal from "../UI/AppModal";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Radius, scaled, Type } from "../../constants/theme";
 import { UserContext } from "../../store/user-context";
 import { storeFeedback, FeedbackData } from "../../util/http";
-import { dynamicScale } from "../../util/scalingUtil";
 import safeLogError from "../../util/error";
 import Toast from "react-native-toast-message";
 import Constants from "expo-constants";
@@ -34,6 +33,7 @@ const FeedbackForm: React.FC<FeedbackFormProps> = ({ isVisible, onClose }) => {
   const [feedbackText, setFeedbackText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const userCtx = useContext(UserContext);
 
   const handleSubmit = async () => {
@@ -98,10 +98,14 @@ const FeedbackForm: React.FC<FeedbackFormProps> = ({ isVisible, onClose }) => {
         <Text style={styles.subtitle}>{i18n.t("feedbackSubtitle")}</Text>
 
         <TextInput
-          style={styles.textInput}
+          style={[styles.textInput, isFocused && styles.textInputFocused]}
           accessibilityLabel={i18n.t("feedbackTitle")}
           placeholder={i18n.t("feedbackPlaceholder")}
-          placeholderTextColor={GlobalStyles.colors.gray700}
+          placeholderTextColor={Colors.ink3}
+          cursorColor={Colors.brand2}
+          selectionColor={Colors.brand2}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           value={feedbackText}
           onChangeText={setFeedbackText}
           multiline
@@ -148,34 +152,39 @@ FeedbackForm.propTypes = {
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 1 },
   subtitle: {
-    fontSize: dynamicScale(16, false, 0.3),
-    lineHeight: dynamicScale(22, true),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(12, true),
+    ...Type.subhead,
+    color: Colors.ink2,
+    marginBottom: 12,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: GlobalStyles.colors.primaryGrayed,
-    borderRadius: dynamicScale(12, false, 0.5),
-    padding: dynamicScale(16, false, 0.5),
-    fontSize: dynamicScale(16, false, 0.3),
-    color: GlobalStyles.colors.textColor,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    minHeight: dynamicScale(120, false, 0.5),
+    borderColor: Colors.lineStrong,
+    borderRadius: Radius.md,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 12,
+    fontSize: scaled(17),
+    color: Colors.ink,
+    backgroundColor: Colors.surface,
+    minHeight: scaled(132),
+  },
+  textInputFocused: {
+    borderColor: Colors.brand2,
   },
   characterCount: {
-    fontSize: dynamicScale(12, false, 0.5),
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    ...Type.numeric,
+    color: Colors.ink3,
     textAlign: "right",
-    marginTop: dynamicScale(4),
+    marginTop: 4,
   },
   error: {
-    fontSize: dynamicScale(14, false, 0.5),
-    color: GlobalStyles.colors.error500,
-    marginTop: dynamicScale(8, true),
+    ...Type.footnote,
+    color: Colors.negativeText,
+    marginTop: 8,
   },
   submit: {
-    marginTop: dynamicScale(16, true),
+    marginTop: 16,
     marginBottom: 0,
   },
 });

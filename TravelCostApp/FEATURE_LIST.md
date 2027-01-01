@@ -9,8 +9,8 @@ This document contains a comprehensive list of all user-facing buttons, switches
 1. **Add Expense Button** - Floating action button to create new expense (`components/ManageExpense/AddExpenseButton.tsx`)
 2. **Add Expense Button (Long Press)** - Long press to show template expenses (`components/ManageExpense/AddExpenseButton.tsx`)
 3. **Confirm Expense Button** - Save/confirm expense creation or edit (`components/ManageExpense/ExpenseForm.tsx`)
-4. **Cancel Expense Button** - Cancel expense creation/edit (`components/ManageExpense/ExpenseForm.tsx`)
-5. **Delete Expense Button** - Delete an expense (trash icon) (`screens/ManageExpense.tsx`)
+4. **Close Expense Form Button** - Leave expense creation/edit without saving, the X in the header (`components/ManageExpense/ExpenseForm.tsx`)
+5. **Delete Expense Button** - Delete an expense, the trash icon in the header of the form (`components/ManageExpense/ExpenseForm.tsx`, handled in `screens/ManageExpense.tsx`)
 6. **Get Local Price Button** - ChatGPT integration to get local price recommendations (`components/ManageExpense/ExpenseForm.tsx`)
 
 ### Expense Form Controls
@@ -61,45 +61,38 @@ This document contains a comprehensive list of all user-facing buttons, switches
 
 32. **Join Trip Button** - Join an existing trip via invite (`screens/JoinTrip.tsx`)
 
-## Financial & Split Management (8 features)
+## Financial & Split Management (5 features)
 
 ### Split Calculations
 
-33. **Simplify Splits Button** - Simplify split calculations (`screens/SplitSummaryScreen.tsx`)
+33. **All / Simplified Switch** - Switch between all balances and Balance simplification (`screens/SplitSummaryScreen.tsx`)
 34. **Settle All Splits Button** - Mark all splits as settled (`screens/SplitSummaryScreen.tsx`)
-35. **Back Button (Split Summary)** - Return from split summary (`screens/SplitSummaryScreen.tsx`)
 36. **Mark Payment Button** - Mark individual payment as completed (`screens/SplitSummaryScreen.tsx`)
 
 ### Financial Overview
 
-37. **Open Splits Summary Button** - Navigate to splits summary (`screens/FinancialScreen.tsx`)
-38. **Financial Overview Toggle** - View financial overview (`screens/FinancialScreen.tsx`)
 39. **Export Triggered** - Export financial data (if implemented)
 40. **Payment Marked** - Mark payment as completed (if implemented)
 
-## Finder & Search (6 features)
+## Finder & Search (4 features)
 
 41. **Search Expenses Input** - Search expenses by description, category, currency, country, or traveler (`screens/FinderScreen.tsx`)
-42. **Date Filter Toggle** - Enable/disable date filtering (`screens/FinderScreen.tsx`)
+42. **Date Filter** - On with the first picked days, off with the X of the date row (`screens/FinderScreen.tsx`)
 43. **Date Range Selector** - Select date range for filtering (`screens/FinderScreen.tsx`)
-44. **Find Button** - Execute search with filters (`screens/FinderScreen.tsx`)
 45. **Clear Search Button** - Clear search query and filters (`screens/FinderScreen.tsx`)
-46. **Search Query Checkbox** - Toggle search query filter (`screens/FinderScreen.tsx`)
 
 ## Overview & Charts (5 features)
 
-47. **Toggle Graph/Chart View** - Switch between bar chart and pie chart (`screens/OverviewScreen.tsx`)
+47. **Toggle Graph/Chart View** - Switch between the bar chart and the breakdown (`screens/OverviewScreen.tsx`)
 48. **Period Selector** - Select time period (Today, Week, Month, Year, Total) (`screens/OverviewScreen.tsx`)
 49. **Refresh Expenses** - Pull to refresh expense list (`screens/OverviewScreen.tsx`)
 50. **Expense Item Press** - View/edit expense on press (`screens/OverviewScreen.tsx`)
-51. **Category Chart Toggle** - Toggle category breakdown view (`screens/OverviewScreen.tsx`)
+51. **Breakdown Switch** - Switch the breakdown between categories, nomads, countries and currencies (`components/ExpensesOutput/ExpensesOverview.tsx`)
 
 ## Profile & Settings (15 features)
 
 ### Profile Management
 
-52. **Edit Profile Button** - Edit user profile (`components/ManageProfile/ProfileIdentity.tsx`)
-53. **Save Profile Button** - Save profile changes (`components/ManageProfile/ProfileIdentity.tsx`)
 54. **Logout Button** - Log out of account (`components/ManageProfile/ProfileToolbar.tsx`)
 55. **Delete Account Button** - Delete user account (`screens/SettingsScreen.tsx`)
 
@@ -155,7 +148,7 @@ This document contains a comprehensive list of all user-facing buttons, switches
 85. **Edit Category Button** - Edit existing category (`screens/ManageCategoryScreen.tsx`)
 86. **Delete Category Button** - Delete custom category (`screens/ManageCategoryScreen.tsx`)
 
-## Bulk Actions (8 features)
+## Bulk Actions (9 features)
 
 87. **Multi-Select Mode Toggle** - Enable/disable multi-select mode for expenses (`components/ExpensesOutput/ExpensesList.tsx`)
 88. **Select Expense** - Select individual expense in multi-select mode (`components/ExpensesOutput/ExpensesList.tsx`)
@@ -174,7 +167,7 @@ This document contains a comprehensive list of all user-facing buttons, switches
 
 ---
 
-**Total Features: 99**
+**Total Features: 92**
 
 ## Notes
 
@@ -182,3 +175,4 @@ This document contains a comprehensive list of all user-facing buttons, switches
 - Some features may be conditional based on premium status or user state
 - Features marked "if implemented" should be verified in codebase
 - This list should be reviewed and updated as new features are added
+- Numbers of removed features are not reused

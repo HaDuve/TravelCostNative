@@ -9,21 +9,35 @@ import React, {
 
 import { i18n } from "../i18n/i18n";
 
-import { shadowRegressionStyles } from "../styles/shadow-regression-styles";
 import {
   Alert,
   FlatList,
-  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import Toast from "react-native-toast-message";
 import ErrorOverlay from "../components/UI/ErrorOverlay";
-import ActionRowStack from "../components/UI/ActionRowStack";
+import ActionRow from "../components/UI/ActionRow";
+import Avatar from "../components/UI/Avatar";
+import EmptyState from "../components/UI/EmptyState";
 import MiniSyncIndicator from "../components/UI/MiniSyncIndicator";
-import { GlobalStyles } from "../constants/styles";
+import RoundIconButton from "../components/UI/RoundIconButton";
+import RowCard, { rowPosition } from "../components/UI/RowCard";
+import SegmentedControl from "../components/UI/SegmentedControl";
+import {
+  cardStyle,
+  Colors,
+  Pressed,
+  Radius,
+  scaled,
+  Type,
+  withAlpha,
+} from "../constants/theme";
 import { TripContext } from "../store/trip-context";
 import {
   areSplitListsEqual,
@@ -46,20 +60,29 @@ import {
   getEffectivePaidBack,
 } from "../util/expense";
 import { toExpenseNavigationDtos } from "../util/expense-navigation-dto";
-import Animated from "react-native-reanimated";
 import { formatExpenseWithCurrency } from "../util/string";
+import { tripHeaderName } from "../util/trip-display-name";
 import * as Haptics from "expo-haptics";
-import { dynamicScale } from "../util/scalingUtil";
-import { OrientationContext } from "../store/orientation-context";
 import safeLogError from "../util/error";
 import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
-import ContentFrame from "../components/layout/ContentFrame";
+import TabPage from "../components/layout/TabPage";
+import TabScreenHeader from "../components/layout/TabScreenHeader";
 import { useLayoutProfile } from "../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../styles/trip-period-layout-tokens";
+
+type BalanceView = "all" | "simplified";
+
+/** Width of the column with the totals and the actions when the list stands beside it. */
+const SIDE_COLUMN_WIDTH = scaled(340);
+const AVATAR_SIZE = 40;
+const FOOTER_FADE = 20;
 
 const SplitSummaryScreen = ({ navigation }) => {
   const {
     tripid,
+    tripName,
+    isImplicitDefault,
     tripCurrency,
     fetchAndSettleCurrentTrip,
     isPaid,
@@ -72,70 +95,32 @@ const SplitSummaryScreen = ({ navigation }) => {
   // avoid rerenders
   const [isFetching, setIsFetching] = useState(false);
   const [error, setError] = useState();
-  const { isPortrait } = useContext(OrientationContext);
   const layout = useLayoutProfile();
+  const gutter = layout.space(3);
 
   const [splits, setSplits] = useState<Split[]>([]);
-  const hasOpenSplits = splits?.length > 0;
-  const [showSimplify, setShowSimplify] = useState(true);
+  const [view, setView] = useState<BalanceView>("all");
   const isTripSettled = isPaid === isPaidString.paid;
-
-  const titleTextOriginal = i18n.t("splitSummaryTitle");
-  const titleTextSimplified = i18n.t("splitSummaryTitleSimplified");
-
-  const [titleText, setTitleText] = useState(titleTextOriginal);
-
-  const totalPaidBackTextOriginal = i18n.t("yourMoneyBackWithColon");
-  const [totalPaidBackText, setTotalPaidBackText] = useState(
-    totalPaidBackTextOriginal
-  );
-  const totalPayBackTextOriginal = i18n.t("youStillOweWithColon");
-  const [totalPayBackText, setTotalPayBackText] = useState(
-    totalPayBackTextOriginal
-  );
 
   const getOpenSplits = useCallback(() => {
     if (!tripid || expenses?.length === 0) return;
     setIsFetching(true);
     try {
-      const response = rollupOpenBalances(expenses, tripCurrency, isPaidTimestamp);
+      const response = rollupOpenBalances(
+        expenses,
+        tripCurrency,
+        isPaidTimestamp
+      );
       const formattedSplits = [];
-      let userGetsBack = 0;
-      let userHasToPay = 0;
       for (let i = 0; i < response?.length; i++) {
         const split: Split = response[i];
-        const tempObj = {
+        formattedSplits.push({
           userName: split.userName,
           whoPaid: split.whoPaid,
           amount: Number(split.amount).toFixed(2),
-        };
-        formattedSplits.push(tempObj);
-        userGetsBack +=
-          split.whoPaid === userName ? Number(split.amount) : Number(0);
-        userHasToPay +=
-          split.userName === userName ? Number(split.amount) : Number(0);
+        });
       }
       setSplits(formattedSplits);
-      // When trip is settled, all expenses are paid, so clear totals
-      // Otherwise show calculated totals
-      const isSettled = isPaid === isPaidString.paid;
-      if (isSettled) {
-        setTotalPaidBackText(
-          totalPaidBackTextOriginal + formatExpenseWithCurrency(0, tripCurrency)
-        );
-        setTotalPayBackText(
-          totalPayBackTextOriginal + formatExpenseWithCurrency(0, tripCurrency)
-        );
-      } else {
-        setTotalPaidBackText(
-          totalPaidBackTextOriginal +
-            formatExpenseWithCurrency(userGetsBack, tripCurrency)
-        );
-        setTotalPayBackText(
-          totalPayBackTextOriginal +
-            formatExpenseWithCurrency(userHasToPay, tripCurrency)
-        );
-      }
     } catch (error) {
       Toast.show({
         type: "error",
@@ -146,33 +131,39 @@ const SplitSummaryScreen = ({ navigation }) => {
       safeLogError("Could not fetch splits from the web database! " + error);
     }
     setIsFetching(false);
-  }, [
-    totalPaidBackTextOriginal,
-    totalPayBackTextOriginal,
-    isPaid,
-    isPaidTimestamp,
-    tripCurrency,
-    tripid,
-    userName,
-    expenses,
-  ]);
+  }, [isPaidTimestamp, tripCurrency, tripid, expenses]);
+
   const simpleSplits = useMemo(() => simplifySplits(splits), [splits]);
-  const sameList = useMemo(
-    () => areSplitListsEqual(splits, simpleSplits),
+  /** Balance simplification is offered only when it changes the list. */
+  const canSimplify = useMemo(
+    () => splits.length > 0 && !areSplitListsEqual(splits, simpleSplits),
     [splits, simpleSplits]
   );
-  const noSimpleSplits = splits.length < 1 || sameList;
+  const isSimplified = view === "simplified" && canSimplify;
+  const shownSplits = isSimplified ? simpleSplits : splits;
+  const hasOpenSplits = splits.length > 0;
+
+  /** What the signed-in Traveller gets back and owes, added up from the rows shown. */
+  const totals = useMemo(() => {
+    let back = 0;
+    let owe = 0;
+    for (const split of shownSplits) {
+      if (split.whoPaid === userName) back += Number(split.amount);
+      if (split.userName === userName) owe += Number(split.amount);
+    }
+    return { back, owe };
+  }, [shownSplits, userName]);
 
   // Pre-compute filtered expenses for each split to avoid O(N*M) filtering on every render
   const splitExpensesMap = useMemo(() => {
     const map = new Map<string, ExpenseData[]>();
 
-    if (!splits || splits.length === 0) {
+    if (!shownSplits || shownSplits.length === 0) {
       return map;
     }
 
     // Create a key for each split and pre-filter expenses
-    splits.forEach((split) => {
+    shownSplits.forEach((split) => {
       const key = `${split.userName}-${split.whoPaid}`;
 
       // Only compute if not already computed
@@ -206,7 +197,7 @@ const SplitSummaryScreen = ({ navigation }) => {
     });
 
     return map;
-  }, [splits, expenses, isPaidTimestamp]);
+  }, [shownSplits, expenses, isPaidTimestamp]);
 
   useEffect(() => {
     // isFetching intentionally omitted from deps — it's a re-entrancy guard,
@@ -216,25 +207,16 @@ const SplitSummaryScreen = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getOpenSplits, tripid]);
 
-  const handleSimpflifySplits = useCallback(async () => {
-    try {
-      // Track simplify splits
+  const changeView = useCallback(
+    (next: BalanceView) => {
+      if (next === "all") {
+        setView("all");
+        return;
+      }
       trackEvent(VexoEvents.SIMPLIFY_SPLITS_PRESSED, {
         splitsCount: splits?.length || 0,
       });
-
-      if (noSimpleSplits) {
-        // Alert.alert("No Splits to Simplify");
-        Toast.show({
-          type: "error",
-          text1: i18n.t("noSplitsToSimplify"),
-          visibilityTime: 2000,
-        });
-        navigation.pop();
-      }
       if (simpleSplits.some((split) => split.whoPaid === "Error")) {
-        setTitleText(titleTextSimplified);
-        setShowSimplify(false);
         Toast.show({
           type: "error",
           text1: i18n.t("couldNotSimplifySplits"),
@@ -243,19 +225,10 @@ const SplitSummaryScreen = ({ navigation }) => {
         });
         return;
       }
-      setSplits(simpleSplits);
-      setShowSimplify(false);
-      setTitleText(titleTextSimplified);
-    } catch (error) {
-      safeLogError(error, "SplitSummaryScreen.tsx", 204);
-    }
-  }, [
-    navigation,
-    noSimpleSplits,
-    simpleSplits,
-    splits?.length,
-    titleTextSimplified,
-  ]);
+      setView("simplified");
+    },
+    [simpleSplits, splits?.length]
+  );
 
   function errorHandler() {
     setError(null);
@@ -286,10 +259,7 @@ const SplitSummaryScreen = ({ navigation }) => {
         }
       }
       setSplits([]);
-      setShowSimplify(false);
-      setTitleText(titleTextOriginal);
-      setTotalPaidBackText("");
-      setTotalPayBackText("");
+      setView("all");
       Toast.show({
         type: "success",
         text1: i18n.t("toastSettleSuccessTitle"),
@@ -310,7 +280,6 @@ const SplitSummaryScreen = ({ navigation }) => {
   }, [
     fetchAndSettleCurrentTrip,
     navigation,
-    titleTextOriginal,
     expenses,
     tripCurrency,
     isPaidTimestamp,
@@ -319,229 +288,293 @@ const SplitSummaryScreen = ({ navigation }) => {
     tripid,
   ]);
 
-  const renderSplitItem = useCallback(
-    (itemData) => {
-      // Use pre-computed filtered expenses from memoized map instead of filtering on every render
-      const key = `${itemData.item.userName}-${itemData.item.whoPaid}`;
-      const expensesList = splitExpensesMap.get(key) || [];
-
-      const item = itemData.item;
-      return (
-        <Pressable
-          testID={`split-balance-row-${item.userName}-${item.whoPaid}`}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            navigation.navigate("FilteredExpenses", {
-              expenses: toExpenseNavigationDtos(expensesList),
-              dayString: `${item.userName} ${i18n.t("owes")} ${
-                item.whoPaid
-              } ${formatExpenseWithCurrency(item.amount, tripCurrency)}`,
+  const confirmSettle = useCallback(() => {
+    Alert.alert(
+      i18n.t("settleSplits"),
+      i18n.t("sureSettleSplitsFullMessage"),
+      [
+        { text: i18n.t("cancel"), style: "cancel" },
+        {
+          text: i18n.t("confirmSettle"),
+          onPress: async () => {
+            trackEvent(VexoEvents.SETTLE_ALL_PRESSED, {
+              splitsCount: shownSplits?.length || 0,
             });
-          }}
-          style={({ pressed }) => [
-            styles.splitContainer,
-            shadowRegressionStyles.splitBalanceRow,
-            pressed && GlobalStyles.pressedWithShadow,
-          ]}
+            await settleSplitsHandler();
+          },
+        },
+      ]
+    );
+  }, [settleSplitsHandler, shownSplits?.length]);
+
+  const renderSplitItem = useCallback(
+    ({ item, index }: { item: Split; index: number }) => {
+      // Use pre-computed filtered expenses from memoized map instead of filtering on every render
+      const key = `${item.userName}-${item.whoPaid}`;
+      const expensesList = splitExpensesMap.get(key) || [];
+      const amount = formatExpenseWithCurrency(
+        Number(item.amount),
+        tripCurrency
+      );
+      const userOwes = item.userName === userName;
+      const userIsOwed = item.whoPaid === userName;
+
+      return (
+        <RowCard
+          position={rowPosition(index, shownSplits.length)}
+          separatorInset={14 + scaled(AVATAR_SIZE) + 12}
         >
-          <Text style={styles.splitText}>
-            <Text style={styles.userText}>{item.userName} </Text>
-            <Text style={styles.normalText}>{i18n.t("owes")} </Text>
-            <Text style={styles.userText}>{item.whoPaid} </Text>
-            <Text style={styles.amountText}>
-              {formatExpenseWithCurrency(item.amount, tripCurrency)}
+          <Pressable
+            testID={`split-balance-row-${item.userName}-${item.whoPaid}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.userName} ${i18n.t("owes")} ${
+              item.whoPaid
+            } ${amount}`}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              navigation.navigate("FilteredExpenses", {
+                expenses: toExpenseNavigationDtos(expensesList),
+                dayString: `${item.userName} ${i18n.t("owes")} ${
+                  item.whoPaid
+                } ${amount}`,
+              });
+            }}
+            style={({ pressed }) => [styles.row, pressed && Pressed.dim]}
+          >
+            <Avatar
+              name={item.userName}
+              size={AVATAR_SIZE}
+              filled={userOwes}
+            />
+            <View style={styles.rowText}>
+              <Text style={styles.rowName} numberOfLines={1}>
+                {item.userName}
+              </Text>
+              <Text style={styles.rowOwes} numberOfLines={1}>
+                {i18n.t("owes")}{" "}
+                <Text style={styles.rowCreditor}>{item.whoPaid}</Text>
+              </Text>
+            </View>
+            <Text
+              style={[
+                styles.rowAmount,
+                userOwes && styles.amountOwed,
+                userIsOwed && styles.amountBack,
+              ]}
+              numberOfLines={1}
+            >
+              {amount}
             </Text>
-          </Text>
-        </Pressable>
+            <Ionicons
+              name="chevron-forward"
+              size={scaled(18)}
+              color={Colors.ink4}
+            />
+          </Pressable>
+        </RowCard>
       );
     },
-    [tripCurrency, splitExpensesMap, navigation]
-  );
-
-  const ButtonContainerJSX = (
-    <View style={isPortrait && styles.buttonContainer}>
-      <ActionRowStack
-        showChevron={false}
-        actions={[
-          ...(showSimplify && !noSimpleSplits
-            ? [
-                {
-                  testID: "split-summary-simplify",
-                  tier: "secondary" as const,
-                  label: i18n.t("simplifySplits"),
-                  hint: i18n.t("balanceSimplificationHelper"),
-                  icon: "git-merge-outline",
-                  onPress: handleSimpflifySplits,
-                },
-              ]
-            : []),
-          ...(hasOpenSplits && !isTripSettled
-            ? [
-                {
-                  testID: "split-summary-settle",
-                  tier: "primary" as const,
-                  label: i18n.t("settleSplits"),
-                  hint: i18n.t("settlementHelper"),
-                  icon: "checkmark-done-outline",
-                  onPress: async () => {
-                    Alert.alert(
-                      i18n.t("settleSplits"),
-                      i18n.t("sureSettleSplitsFullMessage"),
-                      [
-                        { text: i18n.t("cancel"), style: "cancel" },
-                        {
-                          text: i18n.t("confirmSettle"),
-                          onPress: async () => {
-                            trackEvent(VexoEvents.SETTLE_ALL_PRESSED, {
-                              splitsCount: splits?.length || 0,
-                            });
-                            await settleSplitsHandler();
-                          },
-                        },
-                      ]
-                    );
-                  },
-                },
-              ]
-            : []),
-          {
-            testID: "split-summary-history",
-            tier: "secondary" as const,
-            label: i18n.t("splitHistoryButton"),
-            icon: "time-outline",
-            onPress: () => historyHostRef.current?.open(),
-          },
-          ...(!showSimplify
-            ? [
-                {
-                  testID: "split-summary-back",
-                  tier: "secondary" as const,
-                  label: i18n.t("back"),
-                  icon: "arrow-back-outline",
-                  onPress: async () => {
-                    if (showSimplify) {
-                      trackEvent(VexoEvents.SPLIT_SUMMARY_BACK_PRESSED);
-                      navigation.goBack();
-                    } else {
-                      getOpenSplits();
-                      setShowSimplify(true);
-                      setTitleText(titleTextOriginal);
-                    }
-                  },
-                },
-              ]
-            : []),
-        ]}
-      />
-    </View>
+    [tripCurrency, splitExpensesMap, navigation, shownSplits.length, userName]
   );
 
   if (error && !isFetching) {
     return <ErrorOverlay message={error} onConfirm={errorHandler} />;
   }
 
-  const splitSummaryContent = (
-    <Animated.View
-      testID="split-summary-card"
-      style={[
-        shadowRegressionStyles.splitSummaryCard,
-        styles.cardContainer,
-        // the content frame already sets the side margin on tablets
-        layout.breakpoint !== "narrow" && styles.cardInFrame,
-        !isPortrait && styles.row,
-      ]}
-    >
-      <View style={styles.cardContent}>
-        <View>
-          <View style={styles.titleContainer}>
-            <Text style={styles.titleText}> {titleText}</Text>
-            <View style={styles.syncIndicatorContainer}>
-              <MiniSyncIndicator
-                isVisible={isFetching}
-                size={dynamicScale(16, false, 0.5)}
-              />
-            </View>
-          </View>
-          {isTripSettled && (
-            <View style={styles.subTitleContainer}>
-              <Text
-                style={[
-                  styles.subTitleText,
-                  {
-                    color: GlobalStyles.colors.primary500,
-                    fontWeight: "600",
-                  },
-                ]}
-              >
-                {i18n.t("tripSettledAllExpensesPaid")}
-              </Text>
-            </View>
-          )}
-          {!isTripSettled && (
-            <>
-              <View style={styles.subTitleContainer}>
-                <Text style={styles.subTitleText}> {totalPaidBackText}</Text>
-              </View>
-              <View style={styles.subTitleContainer}>
-                <Text style={styles.subTitleText}> {totalPayBackText}</Text>
-              </View>
-            </>
-          )}
-          {!isPortrait && ButtonContainerJSX}
-        </View>
+  // Phones on their side and iPads in landscape: totals left, Balances right.
+  const twoColumns =
+    layout.orientation === "landscape" && layout.breakpoint !== "narrow";
 
-        <FlatList
-          testID="split-summary-balance-list"
-          style={{
-            paddingHorizontal: layout.space(3),
-            flex: 1,
-          }}
-          contentContainerStyle={{
-            paddingBottom: dynamicScale(18, false, 0.5),
-          }}
-          data={splits}
-          keyExtractor={(item) => `${item.userName}-${item.whoPaid}`}
-          ListHeaderComponent={
-            <View style={{ height: dynamicScale(20, false, 0.5) }}></View>
-          }
-          ListEmptyComponent={
-            isTripSettled ? (
-              <View style={{ padding: 20, alignItems: "center" }}>
-                <Text
-                  style={[
-                    styles.subTitleText,
-                    { color: GlobalStyles.colors.primary500 },
-                  ]}
-                >
-                  {i18n.t("noOpenSplitsAllSettled")}
-                </Text>
-              </View>
-            ) : splits.length === 0 && !isFetching ? (
-              <View style={{ padding: 20, alignItems: "center" }}>
-                <Text style={styles.subTitleText}>
-                  {i18n.t("noOpenSplits")}
-                </Text>
-              </View>
-            ) : null
-          }
-          renderItem={renderSplitItem}
-        />
+  // A settled Trip shows its totals only while something is open again.
+  const totalsCard = isTripSettled && !hasOpenSplits ? null : (
+    <View testID="split-summary-totals" style={[styles.card, styles.totals]}>
+      <View style={styles.total}>
+        <Text style={styles.totalLabel} numberOfLines={2}>
+          {i18n.t("yourMoneyBack")}
+        </Text>
+        <Text
+          testID="split-summary-total-back"
+          style={[styles.totalAmount, totals.back > 0 && styles.amountBack]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
+          {formatExpenseWithCurrency(totals.back, tripCurrency)}
+        </Text>
       </View>
-      {isPortrait && ButtonContainerJSX}
-    </Animated.View>
+      <View style={styles.totalDivider} />
+      <View style={styles.total}>
+        <Text style={styles.totalLabel} numberOfLines={2}>
+          {i18n.t("youStillOwe")}
+        </Text>
+        <Text
+          testID="split-summary-total-owe"
+          style={[styles.totalAmount, totals.owe > 0 && styles.amountOwed]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
+          {formatExpenseWithCurrency(totals.owe, tripCurrency)}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const viewSwitch = canSimplify && (
+    <View style={styles.viewSwitch}>
+      <SegmentedControl
+        testID="split-summary-view"
+        options={[
+          {
+            value: "all",
+            label: i18n.t("balancesViewAll"),
+            testID: "split-summary-view-all",
+          },
+          {
+            value: "simplified",
+            label: i18n.t("balancesViewSimplified"),
+            testID: "split-summary-simplify",
+          },
+        ]}
+        value={isSimplified ? "simplified" : "all"}
+        onChange={changeView}
+      />
+      <Text style={styles.helper}>{i18n.t("balanceSimplificationHelper")}</Text>
+    </View>
+  );
+
+  const settleAction = hasOpenSplits && !isTripSettled && (
+    <ActionRow
+      testID="split-summary-settle"
+      tier="primary"
+      label={i18n.t("settleSplits")}
+      hint={i18n.t("settlementHelper")}
+      icon="checkmark-done-outline"
+      showChevron={false}
+      onPress={confirmSettle}
+    />
+  );
+
+  const emptyList = isFetching ? null : isTripSettled ? (
+    <EmptyState
+      testID="split-summary-settled"
+      icon="checkmark-done-outline"
+      title={i18n.t("budgetSettledTitle")}
+      text={i18n.t("budgetSettledText")}
+    />
+  ) : isSimplified ? (
+    // Balances are open, but simplified nobody has to pay anybody.
+    <EmptyState
+      testID="split-summary-cancel-out"
+      icon="swap-horizontal-outline"
+      title={i18n.t("balancesCancelOutTitle")}
+      text={i18n.t("balancesCancelOutText")}
+    />
+  ) : (
+    <EmptyState
+      testID="split-summary-empty"
+      icon="checkmark-done-outline"
+      title={i18n.t("noOpenSplits")}
+    />
+  );
+
+  const balanceList = (
+    <FlatList
+      testID="split-summary-balance-list"
+      style={styles.list}
+      contentContainerStyle={{
+        // with the free room under the fade of the pinned header
+        paddingTop:
+          (twoColumns ? 0 : layout.space(1)) + PINNED_HEADER_FADE_HEIGHT,
+        paddingBottom: layout.space(5),
+      }}
+      data={shownSplits}
+      keyExtractor={(item) => `${item.userName}-${item.whoPaid}`}
+      ListHeaderComponent={
+        twoColumns || (!totalsCard && !viewSwitch) ? null : (
+          <View
+            style={[
+              styles.summary,
+              { paddingHorizontal: gutter, gap: layout.space(3) },
+            ]}
+          >
+            {totalsCard}
+            {viewSwitch}
+          </View>
+        )
+      }
+      ListEmptyComponent={emptyList}
+      renderItem={renderSplitItem}
+      showsVerticalScrollIndicator={false}
+    />
   );
 
   return (
-    <View style={styles.container}>
-      <ContentFrame
-        layout={layout}
+    <TabPage layout={layout} testID="split-summary-page">
+      <TabScreenHeader
+        testID="split-summary-header"
+        title={i18n.t("balancesTab")}
+        metaLabel={tripHeaderName({ tripName, isImplicitDefault })}
+        metaSlot={<MiniSyncIndicator isVisible={isFetching} />}
+        trailing={
+          <RoundIconButton
+            testID="split-summary-history"
+            icon="time-outline"
+            accessibilityLabel={i18n.t("splitHistoryButton")}
+            onPress={() => historyHostRef.current?.open()}
+          />
+        }
+      />
+      <View
         testID="split-summary-content-frame"
-        style={styles.contentFrame}
+        style={[styles.contentFrame, twoColumns && styles.columns]}
       >
-        {splitSummaryContent}
-      </ContentFrame>
+        {twoColumns ? (
+          <>
+            <ScrollView
+              testID="split-summary-side-column"
+              style={styles.sideColumn}
+              contentContainerStyle={{
+                paddingTop: PINNED_HEADER_FADE_HEIGHT,
+                paddingLeft: gutter,
+                paddingBottom: layout.space(5),
+                gap: layout.space(3),
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              {totalsCard}
+              {viewSwitch}
+              {settleAction}
+            </ScrollView>
+            {balanceList}
+          </>
+        ) : (
+          <>
+            {balanceList}
+            {!!settleAction && (
+              <View
+                testID="split-summary-footer"
+                style={[
+                  styles.footer,
+                  {
+                    paddingHorizontal: gutter,
+                    paddingBottom: layout.space(2),
+                  },
+                ]}
+              >
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={[withAlpha(Colors.canvas, 0), Colors.canvas]}
+                  style={styles.footerFade}
+                />
+                {settleAction}
+              </View>
+            )}
+          </>
+        )}
+      </View>
       <SplitHistoryHost ref={historyHostRef} tripid={tripid} />
-    </View>
+    </TabPage>
   );
 };
 
@@ -553,167 +586,104 @@ SplitSummaryScreen.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  syncIndicatorContainer: {
-    position: "absolute",
-    right: 0,
-    top: dynamicScale(8, false, 0.5),
-  },
-  buttonText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "500",
-    color: GlobalStyles.colors.textColor,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-  },
+  /** Rows and cards bring the page gutter themselves. */
   contentFrame: {
     flex: 1,
   },
-  cardContainer: {
+  columns: {
+    flexDirection: "row",
+  },
+  sideColumn: {
+    flexGrow: 0,
+    width: SIDE_COLUMN_WIDTH,
+  },
+  list: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.gray300,
-    alignItems: "center",
-    flexDirection: "column",
+  },
+  summary: {
+    paddingBottom: 16,
+  },
+  card: {
+    ...cardStyle,
+    borderRadius: Radius.xl,
+  },
+  totals: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    paddingVertical: 18,
+  },
+  total: {
+    flex: 1,
     justifyContent: "space-between",
-    margin: dynamicScale(20, false, 0.5),
-    paddingBottom: dynamicScale(18, false, 0.5),
-    paddingHorizontal: dynamicScale(8, false, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColorLight,
-    borderRadius: dynamicScale(20, false, 0.5),
-    ...Platform.select({
-      android: {
-        margin: dynamicScale(8),
-        marginTop: dynamicScale(2, true),
-        minWidth: dynamicScale(300),
-      },
-    }),
+    paddingHorizontal: 20,
+    gap: 4,
   },
-  cardInFrame: {
-    marginHorizontal: 0,
+  totalDivider: {
+    width: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.line,
   },
-  cardContent: {
-    flex: 1,
-    width: "100%",
-    flexDirection: "column",
+  totalLabel: {
+    ...Type.footnote,
+    color: Colors.ink2,
   },
-  button: {
-    ...Platform.select({
-      ios: {
-        borderRadius: 12,
-        minHeight: dynamicScale(48, false, 0.5),
-      },
-      android: {
-        elevation: 0,
-      },
-    }),
+  totalAmount: {
+    ...Type.title2,
+    ...Type.numeric,
+    color: Colors.ink3,
   },
-  splitContainer: {
-    alignSelf: "stretch",
-    flexDirection: "row",
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    paddingVertical: dynamicScale(8, false, 0.5),
-    marginVertical: dynamicScale(8, false, 0.5),
-    borderWidth: 2,
-    borderColor: GlobalStyles.colors.gray300,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(44, false, 0.5),
-    alignItems: "center",
-    justifyContent: "center",
-    // android styles
-    ...Platform.select({
-      android: {
-        margin: dynamicScale(8),
-        minHeight: dynamicScale(55, true),
-      },
-    }),
+  amountBack: {
+    color: Colors.positive,
   },
-  actionWithHelper: {
-    flex: 1,
-    maxWidth: "48%",
-    paddingHorizontal: dynamicScale(4, false, 0.5),
+  amountOwed: {
+    color: Colors.negativeText,
   },
-  buttonHelperText: {
-    fontSize: dynamicScale(12, false, 0.5),
-    color: GlobalStyles.colors.gray700,
-    textAlign: "center",
-    marginTop: dynamicScale(6, false, 0.5),
-    paddingHorizontal: dynamicScale(4, false, 0.5),
+  viewSwitch: {
+    gap: 8,
   },
-  buttonContainer: {
-    flexDirection: "row",
-    alignSelf: "center",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    ...Platform.select({
-      ios: { marginTop: 0 },
-      android: {
-        marginVertical: dynamicScale(18),
-        minHeight: dynamicScale(100, true),
-      },
-    }),
-  },
-  splitText: {
-    maxWidth: "100%",
-    textAlign: "center",
-  },
-  userText: {
-    fontSize: dynamicScale(18, false, 0.5),
-    fontWeight: "500",
-    fontStyle: "italic",
-    color: GlobalStyles.colors.textColor,
-    alignItems: "center",
-    alignContent: "center",
-  },
-  normalText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
-    alignItems: "center",
-    alignContent: "center",
-    fontStyle: "italic",
-  },
-  amountText: {
-    fontSize: dynamicScale(18, false, 0.5),
-    fontWeight: "500",
-    fontStyle: "italic",
-    color: GlobalStyles.colors.errorGrayed,
-    alignItems: "center",
-  },
-
-  titleContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    marginTop: dynamicScale(18, false, 0.5),
-  },
-  titleText: {
-    fontSize: dynamicScale(32, false, 0.5),
-    fontWeight: "bold",
-    paddingBottom: dynamicScale(12, true),
-    color: GlobalStyles.colors.textColor,
-    alignItems: "center",
-    alignContent: "center",
-  },
-  subTitleContainer: {
-    marginVertical: dynamicScale(4, false, 0.5),
-    alignItems: "center",
-    alignContent: "center",
-  },
-  subTitleText: {
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "300",
-    fontStyle: "italic",
-    color: GlobalStyles.colors.textColor,
-    alignItems: "flex-start",
-    alignContent: "flex-start",
+  helper: {
+    ...Type.footnote,
+    color: Colors.ink3,
+    paddingHorizontal: 4,
   },
   row: {
     flexDirection: "row",
-    justifyContent: "flex-start",
-    alignContent: "flex-start",
-    alignItems: "flex-start",
+    alignItems: "center",
+    gap: 12,
+    minHeight: scaled(64),
+    paddingVertical: 10,
+    paddingLeft: 14,
+    paddingRight: 12,
+  },
+  rowText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  rowName: {
+    ...Type.calloutStrong,
+  },
+  rowOwes: {
+    ...Type.footnote,
+    color: Colors.ink2,
+    marginTop: 1,
+  },
+  rowCreditor: {
+    ...Type.footnoteStrong,
+    color: Colors.ink,
+  },
+  rowAmount: {
+    ...Type.calloutStrong,
+    ...Type.numeric,
+    flexShrink: 0,
+  },
+  footer: {
+    backgroundColor: Colors.canvas,
+  },
+  /** Rows fade out above the button instead of being cut by it. */
+  footerFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: -FOOTER_FADE,
+    height: FOOTER_FADE,
   },
 });

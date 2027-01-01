@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Badge } from "react-native-paper";
 import { useEffect, useState } from "react";
 import { getCatSymbolMMKV } from "../../util/category";
+import { TOUCH_TARGET } from "../../constants/theme";
 
 export type IconButtonProps = {
   icon: string;
@@ -20,6 +21,7 @@ export type IconButtonProps = {
   category?: string;
   /** What the button does, for VoiceOver. */
   accessibilityLabel?: string;
+  testID?: string;
 };
 
 const IconButton = ({
@@ -37,6 +39,7 @@ const IconButton = ({
   onPressStyle = {},
   category,
   accessibilityLabel,
+  testID,
 }: IconButtonProps) => {
   const [overrideIcon, setCatSymbol] = useState(null);
   useEffect(() => {
@@ -59,8 +62,14 @@ const IconButton = ({
     <></>
   );
 
+  // The glyph may be small; a finger still gets 44 points.
+  const drawn = (size ?? 0) + 2 * BUTTON_PADDING;
+  const slop = Math.max(0, Math.ceil((TOUCH_TARGET - drawn) / 2));
+
   return (
     <Pressable
+      testID={testID}
+      hitSlop={slop}
       accessibilityRole={accessibilityLabel ? "button" : undefined}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
@@ -82,13 +91,14 @@ const IconButton = ({
 
 export default IconButton;
 
+const BUTTON_PADDING = 8;
+
 const styles = StyleSheet.create({
   buttonContainer: {
     borderRadius: 24,
-    padding: 8,
+    padding: BUTTON_PADDING,
   },
   pressed: {
-    opacity: 0.75,
-    // transform: [{ scale: 0.8 }],
+    opacity: 0.55,
   },
 });

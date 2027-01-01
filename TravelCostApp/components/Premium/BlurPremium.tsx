@@ -1,4 +1,4 @@
-import { Alert, Platform } from "react-native";
+import { Alert, Platform, View } from "react-native";
 import React, { useContext, useEffect, useState } from "react";
 import { BlurView } from "expo-blur";
 import ActionRow from "../UI/ActionRow";
@@ -7,7 +7,6 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { i18n } from "../../i18n/i18n";
 
 import Animated, { SlideInDown } from "react-native-reanimated";
-import { Card } from "react-native-paper";
 import { sleep } from "../../util/appState";
 import { NetworkContext } from "../../store/network-context";
 import { UserContext } from "../../store/user-context";
@@ -53,7 +52,7 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
         setBlurIntensity(0);
         setFocused(false);
       };
-    }, [])
+    }, []),
   );
 
   const showBlurredCardJSX = (
@@ -66,7 +65,7 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
           entering={SlideInDown.delay(600).springify().damping(11)}
           style={styles.overlayCardWrap}
         >
-          <Card elevation={1} style={styles.overlayCard}>
+          <View style={styles.overlayCard}>
             <ActionRow
               tier="gradient"
               label={i18n.t("becomePremium")}
@@ -77,7 +76,7 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
                 if (!isConnected) {
                   Alert.alert(
                     i18n.t("noConnection"),
-                    i18n.t("checkConnectionError")
+                    i18n.t("checkConnectionError"),
                   );
                   return;
                 }
@@ -95,7 +94,7 @@ const BlurPremium = ({ canBack = false, featureHintKey }) => {
                 style={{ marginBottom: 0 }}
               />
             )}
-          </Card>
+          </View>
         </Animated.View>
       )}
     </BlurView>

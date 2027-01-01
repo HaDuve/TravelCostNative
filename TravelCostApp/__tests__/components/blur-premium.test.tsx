@@ -49,8 +49,10 @@ jest.mock("../../util/appState", () => ({
 }));
 
 import BlurPremium from "../../components/Premium/BlurPremium";
-import { blurPremiumLayoutStyles } from "../../styles/blur-premium-layout";
-import { dynamicScale } from "../../util/scalingUtil";
+import {
+  BLUR_PREMIUM_CARD_MAX_WIDTH,
+  blurPremiumLayoutStyles,
+} from "../../styles/blur-premium-layout";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { i18n } from "../../i18n/i18n";
 
@@ -64,13 +66,14 @@ describe("blur premium layout styles", () => {
     expect(flat.paddingHorizontal).toBe("5%");
   });
 
-  it("gives the card wrapper full width with a scaled max width", () => {
+  it("gives the card wrapper full width up to a fixed max width", () => {
     const flat = StyleSheet.flatten(
       blurPremiumLayoutStyles.overlayCardWrap
     ) as Record<string, unknown>;
 
     expect(flat.width).toBe("100%");
-    expect(flat.maxWidth).toBe(dynamicScale(420, false, 0.5));
+    expect(flat.maxWidth).toBe(BLUR_PREMIUM_CARD_MAX_WIDTH);
+    expect(BLUR_PREMIUM_CARD_MAX_WIDTH).toBe(420);
   });
 
   it("stretches the card to the wrapper width", () => {

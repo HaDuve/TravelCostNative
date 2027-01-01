@@ -94,6 +94,7 @@ jest.mock("../../components/UI/DatePickerModal", () => {
 });
 
 import GetLocalPriceButton from "../../components/Settings/GetLocalPriceButton";
+import { i18n } from "../../i18n/i18n";
 import { renderWithAppProviders, AppProviders } from "../fixtures/app-providers";
 
 const CHEVRON = "›";
@@ -203,7 +204,7 @@ describe("GetLocalPriceButton", () => {
 
     fireEvent.press(screen.getByTestId("profile-get-local-price"));
 
-    expect(screen.getByText("Show more options")).toBeTruthy();
+    expect(screen.getByText(i18n.t("showMoreOptions"))).toBeTruthy();
     expect(screen.queryByTestId("get-local-price-advanced-options")).toBeNull();
   });
 
@@ -241,7 +242,7 @@ describe("GetLocalPriceButton", () => {
     fireEvent.press(screen.getByTestId("profile-get-local-price"));
     fireEvent.changeText(
       screen.getByPlaceholderText(
-        "e.g., Coffee, Coworking space, Apartment rental...",
+        i18n.t("getLocalPricePlaceholder"),
       ),
       "Coffee",
     );
@@ -287,7 +288,7 @@ describe("GetLocalPriceButton", () => {
     fireEvent.press(screen.getByTestId("profile-get-local-price"));
     fireEvent.changeText(
       screen.getByPlaceholderText(
-        "e.g., Coffee, Coworking space, Apartment rental...",
+        i18n.t("getLocalPricePlaceholder"),
       ),
       "Coworking",
     );
@@ -317,7 +318,7 @@ describe("GetLocalPriceButton", () => {
     fireEvent.press(screen.getByTestId("profile-get-local-price"));
     fireEvent.changeText(
       screen.getByPlaceholderText(
-        "e.g., Coffee, Coworking space, Apartment rental...",
+        i18n.t("getLocalPricePlaceholder"),
       ),
       "Apartment rental",
     );

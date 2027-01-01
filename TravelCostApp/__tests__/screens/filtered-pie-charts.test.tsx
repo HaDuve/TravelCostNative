@@ -1,30 +1,38 @@
 import * as React from "react";
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(async () => {}),
   ImpactFeedbackStyle: { Light: "Light" },
 }));
 
-// Stub the heavy chart contents so this test isolates the navigation-arrow
-// behavior of the FilteredPieCharts screen (each chart is its own unit).
+// Stub the heavy chart contents so this test isolates how the screen switches
+// between its views (each chart is its own unit). Every stub leaves a mark that
+// says which view is on screen.
+function mockView(name: string) {
+  return function MockView() {
+    const { View } = jest.requireActual("react-native");
+    const ReactActual = jest.requireActual("react");
+    return ReactActual.createElement(View, { testID: `view-${name}` });
+  };
+}
 jest.mock(
   "../../components/ExpensesOutput/ExpenseStatistics/ExpenseCategories",
-  () => () => null
+  () => mockView("categories")
 );
 jest.mock(
   "../../components/ExpensesOutput/ExpenseStatistics/ExpenseTravellers",
-  () => () => null
+  () => mockView("travellers")
 );
 jest.mock(
   "../../components/ExpensesOutput/ExpenseStatistics/ExpenseCountries",
-  () => () => null
+  () => mockView("countries")
 );
 jest.mock(
   "../../components/ExpensesOutput/ExpenseStatistics/ExpenseCurrencies",
-  () => () => null
+  () => mockView("currencies")
 );
-jest.mock("../../screens/FilteredExpenses", () => () => null);
+jest.mock("../../screens/FilteredExpenses", () => mockView("expenses"));
 
 import FilteredPieCharts from "../../screens/FilteredPieCharts";
 import { renderWithAppProviders } from "../fixtures/app-providers";
@@ -32,15 +40,23 @@ import { makeExpense } from "../fixtures/expense";
 import { toExpenseNavigationDtos } from "../../util/expense-navigation-dto";
 import { i18n } from "../../i18n/i18n";
 
-const CATEGORIES = i18n.t("categories");
-const TRAVELLERS = i18n.t("travellers");
-const COUNTRIES = i18n.t("countries");
-const CURRENCIES = i18n.t("currencies");
-const EXPENSES = i18n.t("expenses");
+const VIEWS = ["categories", "travellers", "countries", "currencies", "expenses"];
 
-function renderScreen(routeOverrides: Record<string, unknown> = {}) {
-  const navigation = { navigate: jest.fn(), pop: jest.fn() };
+function renderScreen(
+  routeOverrides: Record<string, unknown> = {},
+  /** The keys of the screens in the stack; this one is "charts". */
+  stack?: string[]
+) {
+  const navigation = {
+    navigate: jest.fn(),
+    pop: jest.fn(),
+    goBack: jest.fn(),
+    getState: stack
+      ? () => ({ routes: stack.map((key) => ({ key })) })
+      : undefined,
+  };
   const route = {
+    key: "charts",
     params: {
       expenses: toExpenseNavigationDtos([makeExpense({ id: "e1" })]),
       dayString: "May 2026",
@@ -54,77 +70,124 @@ function renderScreen(routeOverrides: Record<string, unknown> = {}) {
   return { screen, navigation };
 }
 
-// The currently shown chart is identified by its title. `exact: false` does a
-// normalized substring match (the title <Text> is padded with surrounding
-// spaces) without treating the localized title as a regex — a translation
-// could otherwise contain regex metacharacters. The five titles have no
-// substring overlap, so the match stays unambiguous.
-function expectActiveTitle(
-  screen: ReturnType<typeof renderScreen>["screen"],
-  title: string
-) {
-  expect(screen.getByText(title, { exact: false })).toBeTruthy();
+type Screen = ReturnType<typeof renderScreen>["screen"];
+
+const tab = (screen: Screen, name: string) =>
+  screen.getByTestId(`filtered-pie-charts-tab-${name}`);
+
+/** The one view on screen, and the one tab marked as selected. */
+function expectActiveView(screen: Screen, name: string, views = VIEWS) {
+  views.forEach((view) => {
+    const isActive = view === name;
+    expect(screen.queryAllByTestId(`view-${view}`)).toHaveLength(
+      isActive ? 1 : 0
+    );
+    expect(tab(screen, view).props.accessibilityState).toEqual({
+      selected: isActive,
+    });
+  });
 }
 
-describe("FilteredPieCharts navigation arrows", () => {
-  it("always renders both navigation arrows above the chart", () => {
+describe("FilteredPieCharts views", () => {
+  it("offers one named tab per view and opens on the categories", () => {
     const { screen } = renderScreen();
 
-    expect(screen.getByTestId("icon-chevron-back-outline")).toBeTruthy();
-    expect(screen.getByTestId("icon-chevron-forward-outline")).toBeTruthy();
+    VIEWS.forEach((view) => {
+      expect(within(tab(screen, view)).getByText(i18n.t(view))).toBeTruthy();
+    });
+    expect(
+      screen.getByTestId("filtered-pie-charts-tabs").props.accessibilityRole
+    ).toBe("tablist");
+    expectActiveView(screen, "categories");
   });
 
-  it("advances through the charts and wraps around when pressing forward", () => {
+  it("shows the view of the tab that was pressed, in any order", () => {
     const { screen } = renderScreen();
 
-    expectActiveTitle(screen, CATEGORIES);
-
-    const forward = () =>
-      fireEvent.press(screen.getByTestId("icon-chevron-forward-outline"));
-
-    forward();
-    expectActiveTitle(screen, TRAVELLERS);
-    forward();
-    expectActiveTitle(screen, COUNTRIES);
-    forward();
-    expectActiveTitle(screen, CURRENCIES);
-    forward();
-    expectActiveTitle(screen, EXPENSES);
-    forward();
-    expectActiveTitle(screen, CATEGORIES);
+    ["currencies", "travellers", "expenses", "countries", "categories"].forEach(
+      (view) => {
+        fireEvent.press(tab(screen, view));
+        expectActiveView(screen, view);
+      }
+    );
   });
 
-  it("steps backward and wraps to the last chart when pressing previous", () => {
+  it("stays on the view when its own tab is pressed again", () => {
     const { screen } = renderScreen();
 
-    expectActiveTitle(screen, CATEGORIES);
+    fireEvent.press(tab(screen, "countries"));
+    fireEvent.press(tab(screen, "countries"));
 
-    fireEvent.press(screen.getByTestId("icon-chevron-back-outline"));
-    expectActiveTitle(screen, EXPENSES);
+    expectActiveView(screen, "countries");
   });
 
-  it("excludes the expenses list and stops cycling at currencies when noList is set", () => {
+  it("has no expenses tab when noList is set", () => {
     const { screen } = renderScreen({ noList: true });
+    const charts = VIEWS.filter((view) => view !== "expenses");
 
-    fireEvent.press(screen.getByTestId("icon-chevron-back-outline"));
-    expectActiveTitle(screen, CURRENCIES);
+    expect(screen.queryByTestId("filtered-pie-charts-tab-expenses")).toBeNull();
+    fireEvent.press(tab(screen, "currencies"));
+    expectActiveView(screen, "currencies", charts);
+    expect(screen.queryByTestId("view-expenses")).toBeNull();
   });
 
   it("renders when route params omit expenses", () => {
     const { screen } = renderScreen({ expenses: undefined });
 
-    expectActiveTitle(screen, CATEGORIES);
+    expectActiveView(screen, "categories");
+    // nothing to add an Expense next to
+    expect(screen.queryByTestId("add-expense-here")).toBeNull();
   });
 
-  it("pops navigation when the footer back action row is pressed", () => {
+  it("names the period in the header and closes with the X", () => {
     const { screen, navigation } = renderScreen();
 
-    fireEvent.press(screen.getByTestId("filtered-pie-charts-back"));
+    expect(
+      within(screen.getByTestId("filtered-pie-charts-header")).getByText(
+        "May 2026"
+      )
+    ).toBeTruthy();
 
-    expect(navigation.pop).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByTestId("filtered-pie-charts-close"));
+
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
-  it("stacks full-width add-expense above back in the footer", () => {
+  it("puts the sum of the period on a line of its own below its name", () => {
+    const { screen } = renderScreen({ dayString: "May 2026 · €849.51" });
+    const header = within(screen.getByTestId("filtered-pie-charts-header"));
+
+    expect(header.getByText("May 2026").props.accessibilityRole).toBe(
+      "header"
+    );
+    expect(
+      header.getByTestId("modal-screen-header-subtitle").props.children
+    ).toBe("€849.51");
+  });
+
+  it("leaves the tabs under the header clear: nothing fades over them", () => {
+    const { screen } = renderScreen();
+
+    expect(screen.queryByTestId("modal-screen-header-fade")).toBeNull();
+    expect(screen.getByTestId("filtered-pie-charts-tabs")).toBeTruthy();
+  });
+
+  it.each([
+    ["opened from a tab, it closes with the X", ["home", "charts"], "icon-close"],
+    [
+      "opened from the summary of budgets, it goes back with the chevron",
+      ["home", "summary", "charts"],
+      "icon-chevron-back",
+    ],
+  ])("%s", (_name, stack, icon) => {
+    const { screen } = renderScreen({}, stack);
+
+    expect(
+      within(screen.getByTestId("filtered-pie-charts-header")).getByTestId(icon)
+    ).toBeTruthy();
+  });
+
+  it("keeps adding an Expense as the one action in the footer", () => {
     const { screen } = renderScreen();
 
     const stack = screen.getByTestId("action-row-stack");
@@ -132,7 +195,19 @@ describe("FilteredPieCharts navigation arrows", () => {
       (child: React.ReactElement) => child.props.testID
     );
 
-    expect(testIds).toEqual(["add-expense-here", "filtered-pie-charts-back"]);
+    expect(testIds).toEqual(["add-expense-here"]);
     expect(screen.getByText(i18n.t("addExp"))).toBeTruthy();
+  });
+
+  it("has no footer for a period of several days: there is no one day to add to", () => {
+    const { screen } = renderScreen({
+      expenses: toExpenseNavigationDtos([
+        makeExpense({ id: "e1", date: new Date("2026-05-02T10:00:00.000Z") }),
+        makeExpense({ id: "e2", date: new Date("2026-05-19T10:00:00.000Z") }),
+      ]),
+    });
+
+    expect(screen.queryByTestId("add-expense-here")).toBeNull();
+    expect(screen.queryByTestId("action-row-stack")).toBeNull();
   });
 });

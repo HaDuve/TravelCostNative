@@ -11,7 +11,7 @@ import PremiumGroup from "../components/Settings/PremiumGroup";
 import SettingsToggles from "../components/Settings/SettingsToggles";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import { DEVELOPER_MODE } from "../confAppConstants";
-import { GlobalStyles } from "../constants/styles";
+import { Colors } from "../constants/theme";
 import { i18n } from "../i18n/i18n";
 import { useLayoutProfile } from "../store/layout-context";
 import { TripContext } from "../store/trip-context";
@@ -62,7 +62,7 @@ SettingsScreen.propTypes = {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
   content: {
     alignSelf: "center",

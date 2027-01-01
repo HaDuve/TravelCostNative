@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -13,12 +12,21 @@ import PropTypes from "prop-types";
 import uniqBy from "lodash.uniqby";
 import Toast from "react-native-toast-message";
 
+import Input from "../components/ManageExpense/Input";
 import FreeLimitNotice from "../components/Premium/FreeLimitNotice";
 import FormFooter from "../components/UI/FormFooter";
+import IconChip from "../components/UI/IconChip";
 import ModalForm from "../components/UI/ModalForm";
 import ModalScreenHeader from "../components/UI/ModalScreenHeader";
 import { MAX_TRAVELLERS_NONPREMIUM } from "../confAppConstants";
-import { GlobalStyles } from "../constants/styles";
+import {
+  cardStyle,
+  Colors,
+  Pressed,
+  Radius,
+  scaled,
+  Type,
+} from "../constants/theme";
 import { i18n } from "../i18n/i18n";
 import { AuthContext } from "../store/auth-context";
 import { ExpensesContext } from "../store/expenses-context";
@@ -50,7 +58,7 @@ import {
   applyJoinImplicitDefaultCleanup,
   resolveJoinImplicitDefaultDecision,
 } from "../util/join-implicit-default";
-import { layoutFor } from "../util/layout";
+import { controlWidthStyle, layoutFor } from "../util/layout";
 import { isRosterFull, needsPremiumToGrow } from "../util/nomad-limit";
 import { parseInviteTripId } from "../util/trip-invite";
 import { VexoEvents } from "../util/vexo-constants";
@@ -79,11 +87,14 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
   const [invite, setInvite] = useState(linkedTripId ?? "");
   const [invitedTrip, setInvitedTrip] = useState<InvitedTrip | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The message is about what was pasted: it belongs to the field. */
+  const [isInviteError, setIsInviteError] = useState(false);
   const [isFull, setIsFull] = useState(false);
   const [isBusy, setIsBusy] = useState(!!linkedTripId);
 
-  const showError = useCallback((message: string) => {
+  const showError = useCallback((message: string, isAboutInvite = false) => {
     setError(message);
+    setIsInviteError(isAboutInvite);
     AccessibilityInfo.announceForAccessibility(message);
   }, []);
 
@@ -91,14 +102,14 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
     async (text: string) => {
       const tripid = parseInviteTripId(text);
       if (!tripid) {
-        showError(i18n.t("joinInviteInvalid"));
+        showError(i18n.t("joinInviteInvalid"), true);
         return;
       }
       setError(null);
       setIsBusy(true);
       try {
         const tripName = await lookUpTripName(tripid);
-        if (tripName === null) showError(i18n.t("joinInviteNotFound"));
+        if (tripName === null) showError(i18n.t("joinInviteNotFound"), true);
         else setInvitedTrip({ tripid, tripName });
       } catch (lookupError) {
         safeLogError(lookupError);
@@ -229,6 +240,8 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
     navigation.popTo("Home", { screen: "RecentExpenses" });
   }
 
+  const inviteError = !invitedTrip && isInviteError ? error : null;
+
   return (
     <ModalForm>
       <ModalScreenHeader
@@ -240,88 +253,95 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
       <ScrollView
         style={styles.body}
         contentContainerStyle={{
-          paddingHorizontal: layout.space(4),
-          paddingTop: layout.space(3),
-          paddingBottom: layout.space(5),
+          padding: layout.space(3),
+          paddingBottom: layout.space(6),
         }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {invitedTrip ? (
-          <>
-            <Text style={[styles.label, { fontSize: layout.type(15) }]}>
-              {i18n.t("joinInvitedTo")}
-            </Text>
-            <Text
-              testID="join-trip-name"
-              accessibilityRole="header"
-              style={[
-                styles.tripName,
-                { fontSize: layout.type(28), marginTop: layout.space(1) },
-              ]}
-            >
-              {invitedTrip.tripName || i18n.t("unnamedBudget")}
-            </Text>
-            <Pressable
-              testID="join-trip-other-invite"
-              accessibilityRole="button"
-              disabled={isBusy}
-              style={({ pressed }) => [
-                styles.otherInvite,
-                { marginTop: layout.space(2) },
-                pressed && GlobalStyles.pressed,
-              ]}
-              onPress={() => {
-                setInvitedTrip(null);
-                setIsFull(false);
-                setInvite("");
-                setError(null);
-              }}
-            >
-              <Text
-                style={[styles.otherInviteText, { fontSize: layout.type(15) }]}
-              >
-                {i18n.t("joinOtherInvite")}
-              </Text>
-            </Pressable>
-            {isFull ? (
-              <View style={{ marginTop: layout.space(3) }}>
+        <View style={[{ gap: layout.space(3) }, controlWidthStyle(layout)]}>
+          {invitedTrip ? (
+            <>
+              <View style={styles.invited}>
+                <IconChip icon="people" size={48} />
+                <Text style={styles.invitedLabel}>
+                  {i18n.t("joinInvitedTo")}
+                </Text>
+                <Text
+                  testID="join-trip-name"
+                  accessibilityRole="header"
+                  style={styles.tripName}
+                >
+                  {invitedTrip.tripName || i18n.t("unnamedBudget")}
+                </Text>
+              </View>
+              {isFull ? (
                 <FreeLimitNotice
                   source="nomad_limit"
                   text={i18n.t("freeLimitNomads", {
                     count: MAX_TRAVELLERS_NONPREMIUM,
                   })}
                 />
-              </View>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <Text style={[styles.label, { fontSize: layout.type(15) }]}>
-              {i18n.t("joinInviteLabel")}
-            </Text>
-            <TextInput
-              testID="join-trip-invite"
-              accessibilityLabel={i18n.t("joinInviteLabel")}
-              style={[
-                styles.input,
-                { fontSize: layout.type(18), marginTop: layout.space(1) },
-              ]}
-              value={invite}
-              onChangeText={(text) => {
-                setInvite(text);
-                setError(null);
-              }}
-              multiline
-              autoFocus={!linkedTripId}
-              autoCapitalize="none"
-              autoComplete="off"
-              autoCorrect={false}
-              smartInsertDelete={false}
-              editable={!isBusy}
-            />
-          </>
-        )}
+              ) : null}
+              <Pressable
+                testID="join-trip-other-invite"
+                accessibilityRole="button"
+                disabled={isBusy}
+                style={({ pressed }) => [
+                  styles.otherInvite,
+                  pressed && Pressed.dim,
+                ]}
+                onPress={() => {
+                  setInvitedTrip(null);
+                  setIsFull(false);
+                  setInvite("");
+                  setError(null);
+                }}
+              >
+                <Text style={styles.otherInviteText}>
+                  {i18n.t("joinOtherInvite")}
+                </Text>
+              </Pressable>
+            </>
+          ) : (
+            <View>
+              <Input
+                label={i18n.t("joinInviteLabel")}
+                inputStyle={styles.input}
+                invalid={!!inviteError}
+                autoFocus={!linkedTripId}
+                editable={!isBusy}
+                selectTextOnFocus={false}
+                textInputConfig={{
+                  testID: "join-trip-invite",
+                  accessibilityLabel: i18n.t("joinInviteLabel"),
+                  value: invite,
+                  onChangeText: (text: string) => {
+                    setInvite(text);
+                    setError(null);
+                  },
+                  multiline: true,
+                  autoCapitalize: "none",
+                  autoComplete: "off",
+                  smartInsertDelete: false,
+                  // Return adds a line in a pasted message; the button below finds the budget.
+                  returnKeyType: "default",
+                  onSubmitEditing: undefined,
+                }}
+              />
+              {/* What is wrong with the invite stands at the invite. */}
+              {inviteError ? (
+                <Text
+                  testID="join-trip-invite-error"
+                  accessibilityRole="alert"
+                  style={styles.inviteError}
+                >
+                  {inviteError}
+                </Text>
+              ) : null}
+            </View>
+          )}
+        </View>
       </ScrollView>
       <FormFooter
         label={i18n.t(invitedTrip ? "joinBudget" : "joinFindBudget")}
@@ -331,7 +351,7 @@ const JoinTrip = ({ navigation, route }: JoinTripProps) => {
         }
         isBusy={isBusy}
         disabled={!invitedTrip && !invite.trim()}
-        error={error}
+        error={inviteError ? null : error}
         actionTestID={invitedTrip ? "join-trip-confirm" : "join-trip-find"}
         errorTestID="join-trip-error"
         busyTestID="join-trip-busy"
@@ -351,28 +371,40 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
-  label: {
-    color: GlobalStyles.colors.gray700,
-  },
   input: {
-    minHeight: 48,
-    maxHeight: 220,
-    paddingVertical: 12,
-    color: GlobalStyles.colors.textColor,
-    borderBottomWidth: 1,
-    borderBottomColor: GlobalStyles.colors.primary700,
+    maxHeight: scaled(220),
+  },
+  inviteError: {
+    ...Type.footnote,
+    color: Colors.negativeText,
+    marginTop: 6,
+    marginHorizontal: 4,
+  },
+  invited: {
+    ...cardStyle,
+    borderRadius: Radius.xl,
+    alignItems: "center",
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+  },
+  invitedLabel: {
+    ...Type.subhead,
+    color: Colors.ink2,
+    marginTop: 16,
   },
   tripName: {
-    color: GlobalStyles.colors.textColor,
-    fontWeight: "700",
+    ...Type.title2,
+    textAlign: "center",
+    marginTop: 4,
   },
   otherInvite: {
     minHeight: 44,
     justifyContent: "center",
-    alignSelf: "flex-start",
+    alignSelf: "center",
+    paddingHorizontal: 12,
   },
   otherInviteText: {
-    color: GlobalStyles.colors.primary700,
-    fontWeight: "600",
+    ...Type.subheadStrong,
+    color: Colors.brand2,
   },
 });

@@ -89,15 +89,24 @@ export function resolveAmountWhenCollapsingRangeToSingleDay(
   );
 }
 
-export type RangedPromptLabels = {
-  duplString1: string;
-  duplString2: string;
-  duplString3: string;
-  duplString4: string;
-  splitString1: string;
-  splitString2: string;
-  splitString3: string;
+/** The numbers a sentence about a **Ranged expense** is written from. */
+export type RangedPromptValues = {
+  /** What one day of the span costs. */
+  perDay: string;
+  /** What all days of the span cost together. */
   total: string;
+  /** Days of the span, the first and the last included. */
+  days: number;
+};
+
+/**
+ * Writes the sentence of each mode from its numbers. The sums are done here,
+ * the words stay with the translations: a sentence put together from
+ * fragments reads wrong in every language but the one it was written in.
+ */
+export type RangedPromptLabels = {
+  duplicate: (values: RangedPromptValues) => string;
+  split: (values: RangedPromptValues) => string;
 };
 
 export type RangedPromptInput = {
@@ -111,36 +120,44 @@ export type RangedSplitPromptInput = RangedPromptInput & {
   alreadyDividedAmountByDays: boolean;
 };
 
-/** Alert copy for **Ranged duplicate** (per-day × days). */
+/** Copy for **Ranged duplicate** (per-day × days): the amount is one day's. */
 export function buildRangedDuplicatePromptString(
   input: RangedPromptInput
 ): string {
-  const expenseString = input.formatAmount(input.amount);
-  const expenseTimesDaysString = input.formatAmount(
-    multiplyAmountForRangedDuplicate(input.amount, input.inclusiveDayCount)
-  );
-  const { labels } = input;
-  return `${labels.duplString1} ${expenseString} ${labels.duplString2} ${input.inclusiveDayCount} ${labels.duplString3}. \n${labels.duplString4} ${expenseTimesDaysString} ${labels.total}`;
+  return input.labels.duplicate({
+    perDay: input.formatAmount(input.amount),
+    total: input.formatAmount(
+      multiplyAmountForRangedDuplicate(input.amount, input.inclusiveDayCount)
+    ),
+    days: input.inclusiveDayCount,
+  });
 }
 
-/** Alert copy for **Ranged split** (new vs already-divided editing). */
+/** Copy for **Ranged split** (new vs already-divided editing). */
 export function buildRangedSplitPromptString(
   input: RangedSplitPromptInput
 ): string {
-  const expenseString = input.formatAmount(input.amount);
-  const expenseTimesDaysString = input.formatAmount(
-    multiplyAmountForRangedDuplicate(input.amount, input.inclusiveDayCount)
-  );
-  const expenseDividedByDaysString = input.formatAmount(
-    divideAmountForRangedSplit(input.amount, input.inclusiveDayCount)
-  );
-  const { labels } = input;
-
-  if (input.alreadyDividedAmountByDays) {
-    return `${labels.splitString1} ${expenseTimesDaysString}\n${labels.splitString2} ${input.inclusiveDayCount} ${labels.splitString3} ${expenseString}`;
-  }
-
-  return `${labels.splitString1} ${expenseString}\n${labels.splitString2} ${input.inclusiveDayCount} ${labels.splitString3} ${expenseDividedByDaysString}`;
+  // An edited Ranged split holds one day's portion, a new one the total.
+  const values = input.alreadyDividedAmountByDays
+    ? {
+        perDay: input.amount,
+        total: multiplyAmountForRangedDuplicate(
+          input.amount,
+          input.inclusiveDayCount
+        ),
+      }
+    : {
+        perDay: divideAmountForRangedSplit(
+          input.amount,
+          input.inclusiveDayCount
+        ),
+        total: input.amount,
+      };
+  return input.labels.split({
+    perDay: input.formatAmount(values.perDay),
+    total: input.formatAmount(values.total),
+    days: input.inclusiveDayCount,
+  });
 }
 
 /** Picker prompt for duplicate (1), split (2), or empty (0). */

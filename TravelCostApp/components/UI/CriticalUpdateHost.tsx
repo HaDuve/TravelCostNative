@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  AppState,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Elevation, Radius, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useCriticalOta } from "../../store/critical-ota-context";
 import { shouldAutoApplyCriticalUpdate } from "../../util/critical-update-auto-apply";
@@ -62,7 +68,12 @@ const CriticalUpdateHost = ({ focusedRouteName }: CriticalUpdateHostProps) => {
 
   if (!applying) return null;
   return (
-    <View style={[styles.toast, { top: insets.top + 12 }]} pointerEvents="none" testID="critical-update-toast">
+    <View
+      style={[styles.toast, { top: insets.top + 12 }]}
+      pointerEvents="none"
+      testID="critical-update-toast"
+    >
+      <ActivityIndicator size="small" color={Colors.onBrand} />
       <Text style={styles.text}>{i18n.t("criticalUpdateApplying")}</Text>
     </View>
   );
@@ -72,14 +83,18 @@ const styles = StyleSheet.create({
   toast: {
     position: "absolute",
     zIndex: 1000,
-    elevation: 1000,
     alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: GlobalStyles.colors.primary500,
+    paddingVertical: 10,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.brand,
+    ...Elevation.raised,
+    elevation: 1000,
   },
-  text: { color: GlobalStyles.colors.gray300, fontWeight: "600" },
+  text: { ...Type.subheadStrong, color: Colors.onBrand },
 });
 
 export default CriticalUpdateHost;

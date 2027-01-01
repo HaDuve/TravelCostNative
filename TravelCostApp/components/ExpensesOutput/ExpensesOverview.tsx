@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import React, { useCallback, useContext, useRef, useState } from "react";
 import ExpenseCategories from "./ExpenseStatistics/ExpenseCategories";
 import ExpenseGraph from "./ExpenseStatistics/ExpenseGraph";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import * as Haptics from "expo-haptics";
 import { i18n } from "../../i18n/i18n";
 
@@ -11,23 +11,22 @@ import PropTypes from "prop-types";
 import ExpenseCountries from "./ExpenseStatistics/ExpenseCountries";
 import ExpenseTravellers from "./ExpenseStatistics/ExpenseTravellers";
 import ExpenseCurrencies from "./ExpenseStatistics/ExpenseCurrencies";
-import Animated, {
-  FadeInLeft,
-  FadeInRight,
-  FadeInUp,
-  FadeOutDown,
-  FadeOutLeft,
-  FadeOutRight,
-} from "react-native-reanimated";
 import { TripContext } from "../../store/trip-context";
-import { dynamicScale } from "../../util/scalingUtil";
+import { useLayoutProfile } from "../../store/layout-context";
 import type { ExpenseData } from "../../util/expense";
 import { isSamePeriodStart } from "../../util/period-cards";
 import { useSwipe } from "../Hooks/useSwipe";
-import IconButton from "../UI/IconButton";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
+import SegmentedControl from "../UI/SegmentedControl";
 
-const PIE_CHART_TYPE_COUNT = 4;
+/** The four ways to split the spending, in the order of the switch. */
+const BREAKDOWNS = [
+  ExpenseCategories,
+  ExpenseTravellers,
+  ExpenseCountries,
+  ExpenseCurrencies,
+];
+
+const PIE_CHART_TYPE_COUNT = BREAKDOWNS.length;
 
 const ExpensesOverview = ({
   navigation,
@@ -38,8 +37,11 @@ const ExpensesOverview = ({
   periodLabel = "",
   selectedPeriodStart = null as Date | null,
   onSelectPeriod = undefined as ((start: Date) => void) | undefined,
+  header = undefined as React.ReactNode,
+  topSpace = 0,
 }) => {
   const tripCtx = useContext(TripContext);
+  const layout = useLayoutProfile();
   const pieChartTitles = [
     i18n.t("categories"),
     i18n.t("travellers"),
@@ -77,8 +79,8 @@ const ExpensesOverview = ({
     6,
   );
 
-  // the breakdown adds each row's own sum after the dash
-  const breakdownPeriodName = periodLabel ? `${periodLabel} -` : periodName;
+  // the breakdown adds each row's own sum to the name of the period
+  const breakdownPeriodName = periodLabel || periodName;
 
   let titleString = "";
   switch (periodName) {
@@ -92,106 +94,65 @@ const ExpensesOverview = ({
       break;
   }
 
-  const chartTitleHeader = isGraphNotPie ? (
-    <View style={styles.chartTitleHeader}>
-      <Animated.View
-        style={styles.titleContainer}
-        entering={FadeInUp}
-        exiting={FadeOutDown}
-      >
-        <Text style={styles.titleText}>{titleString}</Text>
-      </Animated.View>
-    </View>
-  ) : (
-    <View style={styles.chartTitleHeader}>
-      <Animated.View
-        entering={FadeInLeft}
-        exiting={FadeOutLeft}
-        style={styles.chevronContainer}
-      >
-        <IconButton
-          icon={"chevron-back-outline"}
-          size={24}
-          onPress={previousPieChartType}
-          color={GlobalStyles.colors.primaryGrayed}
-        />
-      </Animated.View>
-      <Animated.View entering={FadeInUp} exiting={FadeOutDown}>
-        <Text style={styles.titleText}>{pieChartTitles[toggleGraphEnum]}</Text>
+  const breakdownHeader = (
+    <View
+      testID="breakdown-header"
+      style={[styles.breakdownHeader, { paddingTop: topSpace }]}
+    >
+      {header}
+      <View style={{ paddingHorizontal: layout.space(3), gap: 6 }}>
         {!!periodLabel && (
           <Text testID="breakdown-period" style={styles.periodText}>
             {periodLabel}
           </Text>
         )}
-      </Animated.View>
-      <Animated.View
-        entering={FadeInRight}
-        exiting={FadeOutRight}
-        style={styles.chevronContainer}
-      >
-        <IconButton
-          icon={"chevron-forward-outline"}
-          size={24}
-          onPress={nextPieChartType}
-          color={GlobalStyles.colors.primaryGrayed}
+        <SegmentedControl
+          testID="breakdown-switch"
+          // "Währungen" needs more room than "Länder".
+          width="content"
+          options={pieChartTitles.map((label, index) => ({
+            value: String(index),
+            label,
+            testID: `breakdown-switch-${index}`,
+          }))}
+          value={String(toggleGraphEnum)}
+          onChange={(value) => setToggleGraphEnum(Number(value))}
         />
-      </Animated.View>
+      </View>
     </View>
   );
 
+  const Breakdown = BREAKDOWNS[toggleGraphEnum];
+
   return (
     <View
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
+      onTouchStart={isGraphNotPie ? undefined : onTouchStart}
+      onTouchEnd={isGraphNotPie ? undefined : onTouchEnd}
       style={styles.container}
     >
-      {chartTitleHeader}
-      <View style={styles.chartBody}>
-        {isGraphNotPie && (
-          <ExpenseGraph
-            navigation={navigation}
-            periodName={periodName}
-            tripCtx={tripCtx}
-            longerPeriodNum={longerPeriodNum}
-            startingPoint={startingPoint}
-            refreshControl={refreshControl}
-            selectedPeriodStart={selectedPeriodStart}
-            onSelectPeriod={onSelectPeriod}
-          />
-        )}
-        {!isGraphNotPie && toggleGraphEnum == 0 && (
-          <ExpenseCategories
-            expenses={expenses}
-            periodName={breakdownPeriodName}
-            navigation={navigation}
-            refreshControl={refreshControl}
-          />
-        )}
-        {!isGraphNotPie && toggleGraphEnum == 1 && (
-          <ExpenseTravellers
-            expenses={expenses}
-            periodName={breakdownPeriodName}
-            navigation={navigation}
-            refreshControl={refreshControl}
-          />
-        )}
-        {!isGraphNotPie && toggleGraphEnum == 2 && (
-          <ExpenseCountries
-            expenses={expenses}
-            periodName={breakdownPeriodName}
-            navigation={navigation}
-            refreshControl={refreshControl}
-          />
-        )}
-        {!isGraphNotPie && toggleGraphEnum == 3 && (
-          <ExpenseCurrencies
-            expenses={expenses}
-            periodName={breakdownPeriodName}
-            navigation={navigation}
-            refreshControl={refreshControl}
-          />
-        )}
-      </View>
+      {isGraphNotPie ? (
+        <ExpenseGraph
+          navigation={navigation}
+          periodName={periodName}
+          tripCtx={tripCtx}
+          longerPeriodNum={longerPeriodNum}
+          startingPoint={startingPoint}
+          refreshControl={refreshControl}
+          selectedPeriodStart={selectedPeriodStart}
+          onSelectPeriod={onSelectPeriod}
+          header={header}
+          topSpace={topSpace}
+          title={titleString}
+        />
+      ) : (
+        <Breakdown
+          expenses={expenses}
+          periodName={breakdownPeriodName}
+          navigation={navigation}
+          refreshControl={refreshControl}
+          header={breakdownHeader}
+        />
+      )}
     </View>
   );
 };
@@ -220,6 +181,8 @@ const areEqual = (prevProps, nextProps) => {
     prevProps.view === nextProps.view &&
     prevProps.periodLabel === nextProps.periodLabel &&
     prevProps.onSelectPeriod === nextProps.onSelectPeriod &&
+    prevProps.header === nextProps.header &&
+    prevProps.topSpace === nextProps.topSpace &&
     isSamePeriodStart(
       prevProps.selectedPeriodStart,
       nextProps.selectedPeriodStart,
@@ -243,49 +206,23 @@ ExpensesOverview.propTypes = {
   selectedPeriodStart: PropTypes.instanceOf(Date),
   /** Called with the first day of a pressed card. Without it, a card opens the period. */
   onSelectPeriod: PropTypes.func,
+  /** Scrolls with the content, above it: the budget card. */
+  header: PropTypes.node,
+  /** Free room that leads what scrolls, below a pinned header. */
+  topSpace: PropTypes.number,
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    overflow: "visible",
   },
-  chartTitleHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 10,
-    elevation: 10,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    paddingTop: dynamicScale(4, true),
-    paddingBottom: dynamicScale(4, true),
-    ...shadowRegressionStyles.headerBarShadow,
-  },
-  chartBody: {
-    flex: 1,
-  },
-  titleContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chevronContainer: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  titleText: {
-    minWidth: dynamicScale(200),
-    maxWidth: dynamicScale(200),
-    textAlign: "center",
-    fontSize: dynamicScale(22, false, 0.5),
-    fontWeight: "bold",
-    fontStyle: "italic",
-    color: GlobalStyles.colors.gray700,
-    marginHorizontal: dynamicScale(6),
+  breakdownHeader: {
+    gap: 12,
+    paddingBottom: 12,
   },
   periodText: {
-    textAlign: "center",
-    fontSize: dynamicScale(14, false, 0.5),
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+    paddingHorizontal: 4,
   },
 });

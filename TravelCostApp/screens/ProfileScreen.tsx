@@ -16,12 +16,13 @@ import {
   View,
 } from "react-native";
 import uniqBy from "lodash.uniqby";
-import ProfileIdentity from "../components/ManageProfile/ProfileIdentity";
 import ProfileToolbar from "../components/ManageProfile/ProfileToolbar";
 import MyBudgetsHubActions from "../components/ProfileOutput/MyBudgetsHubActions";
 import TripListRow from "../components/ProfileOutput/TripListRow";
 import FeedbackForm from "../components/FeedbackForm/FeedbackForm";
-import { GlobalStyles } from "../constants/styles";
+import TabPage from "../components/layout/TabPage";
+import TabScreenHeader from "../components/layout/TabScreenHeader";
+import { Colors, Type } from "../constants/theme";
 import { TripContext } from "../store/trip-context";
 import { UserContext } from "../store/user-context";
 
@@ -43,8 +44,8 @@ import Purchases from "react-native-purchases";
 import { setAttributesAsync } from "../components/Premium/PremiumConstants";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../store/mmkv";
 import { NetworkContext } from "../store/network-context";
-import { dynamicScale } from "../util/scalingUtil";
 import { useLayoutProfile } from "../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../styles/trip-period-layout-tokens";
 import GetLocalPriceButton from "../components/Settings/GetLocalPriceButton";
 import ActionRow from "../components/UI/ActionRow";
 import { ActionRowGrid } from "../components/UI/ActionRowStack";
@@ -52,7 +53,6 @@ import { trackEvent } from "../util/vexo-tracking";
 import { VexoEvents } from "../util/vexo-constants";
 import { useTripListLeave } from "../components/ProfileOutput/use-trip-list-leave";
 import { useSwitchTrip } from "../components/ProfileOutput/use-switch-trip";
-import { ProfileToolbarTokens } from "../styles/profile-toolbar-tokens";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -98,7 +98,7 @@ async function registerForPushNotificationsAsync() {
       name: "default",
       importance: Notifications.AndroidImportance.DEFAULT,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: GlobalStyles.colors.primary100,
+      lightColor: Colors.tint2,
     });
   }
 
@@ -116,7 +116,8 @@ async function storeToken() {
   }
 }
 
-const TOOLBAR_CHROME_HEIGHT = ProfileToolbarTokens.chromeHeight;
+/** Stands in for a budget, so a row of the grid is always full. */
+const GRID_FILLER = null;
 
 const ProfileScreen = ({ navigation }) => {
   const userCtx = useContext(UserContext);
@@ -130,8 +131,6 @@ const ProfileScreen = ({ navigation }) => {
   const [tripHistory, setTripHistory] = useState([]);
   const [isFetchingLogout, setIsFetchingLogout] = useState(false);
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
-
-  const scrollTopInset = TOOLBAR_CHROME_HEIGHT;
 
   const { canLeave, closeRow, onLeavePress, setRowRef } =
     useTripListLeave(tripHistory);
@@ -236,23 +235,31 @@ const ProfileScreen = ({ navigation }) => {
     fetchHistory();
   }, [userCtx]);
 
+  const gutter = layout.space(3);
+
   const listHeader = (
     <View testID="profile-scroll-header">
-      <ProfileIdentity />
       <MyBudgetsHubActions
         onAddAnother={() =>
           navigation.navigate("ManageTrip", { mode: "addAnother" })
         }
         onJoin={() => navigation.navigate("Join")}
       />
-      <Text style={styles.tripListTitle} accessibilityRole="header">
+      <Text
+        style={[styles.tripListTitle, { marginTop: layout.space(5) }]}
+        accessibilityRole="header"
+      >
         {i18n.t("myBudgets")}
       </Text>
     </View>
   );
 
+  // from this width on, the action rows stand two by two
+  const actionsInGrid = layout.breakpoint !== "narrow";
   const listFooter = (
-    <View style={styles.tools}>
+    <View
+      style={{ marginTop: layout.space(5), marginBottom: layout.space(5) }}
+    >
       <ActionRowGrid
         testID="profile-action-grid"
         items={[
@@ -270,13 +277,13 @@ const ProfileScreen = ({ navigation }) => {
           },
           {
             key: "local-price",
-            ...(layout.isDesktop && { column: "left" as const }),
+            ...(actionsInGrid && { column: "left" as const }),
             render: () => <GetLocalPriceButton navigation={navigation} />,
           },
           {
             key: "feedback",
             // the local price row can be hidden and would leave this column empty
-            ...(layout.isDesktop && { column: "right" as const }),
+            ...(actionsInGrid && { column: "right" as const }),
             render: () => (
               <ActionRow
                 testID="profile-feedback"
@@ -296,12 +303,20 @@ const ProfileScreen = ({ navigation }) => {
     </View>
   );
 
+  // Next to the sidebar there is room for two budgets side by side.
+  const budgetColumns = layout.isDesktop ? 2 : 1;
+
   const renderTripItem = useCallback(
     ({ item, index }) => {
-      if (!item) return null;
-      if (!(typeof item === "string" || item instanceof String)) return null;
+      const inGrid = budgetColumns > 1;
+      if (!(typeof item === "string" || item instanceof String)) {
+        // the filler keeps the last of an odd number of budgets in its half
+        return inGrid ? (
+          <View testID="profile-budget-cell" style={styles.gridCell} />
+        ) : null;
+      }
       const tripid = item as string;
-      return (
+      const row = (
         <TripListRow
           tripid={tripid}
           trips={tripHistory}
@@ -312,10 +327,20 @@ const ProfileScreen = ({ navigation }) => {
           setRowRef={setRowRef}
           onSwitch={switchTrip}
           switchingTripId={switchingTripId}
+          // two cards of one row end on one line
+          fill={inGrid}
         />
+      );
+      return inGrid ? (
+        <View testID="profile-budget-cell" style={styles.gridCell}>
+          {row}
+        </View>
+      ) : (
+        row
       );
     },
     [
+      budgetColumns,
       tripHistory,
       canLeave,
       onLeavePress,
@@ -327,6 +352,10 @@ const ProfileScreen = ({ navigation }) => {
   );
 
   const uniqTrips = uniqBy(tripHistory ?? []);
+  const listedTrips =
+    budgetColumns > 1 && uniqTrips.length % 2 === 1
+      ? [...uniqTrips, GRID_FILLER]
+      : uniqTrips;
   const tripListEmpty = useMemo(() => <LoadingOverlay />, []);
 
   if (isFetchingLogout)
@@ -335,29 +364,47 @@ const ProfileScreen = ({ navigation }) => {
     );
 
   return (
-    <View style={styles.container}>
-      <ProfileToolbar
-        navigation={navigation}
-        setIsFetchingLogout={setIsFetchingLogout}
+    <TabPage layout={layout} testID="profile-page">
+      <TabScreenHeader
+        testID="profile-header"
+        titleTestID="profile-title"
+        title={i18n.t("budgetsTab")}
+        metaLabel={userCtx.userName}
+        trailing={
+          <ProfileToolbar
+            navigation={navigation}
+            setIsFetchingLogout={setIsFetchingLogout}
+          />
+        }
       />
       <FlatList
         testID="profile-scroll"
-        data={uniqTrips}
-        keyExtractor={(item) => {
+        // a list cannot change its number of columns while it is shown
+        key={`budgets-${budgetColumns}`}
+        numColumns={budgetColumns}
+        columnWrapperStyle={
+          budgetColumns > 1 ? { gap: layout.space(3) } : undefined
+        }
+        data={listedTrips}
+        keyExtractor={(item, index) => {
           if (typeof item === "string" || item instanceof String)
             return item as string;
+          if (!item) return `filler-${index}`;
           return item.tripid + item.tripName;
         }}
         renderItem={renderTripItem}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={tripListEmpty}
+        showsVerticalScrollIndicator={false}
+        // The local price dialog is a child of this list. With its keyboard
+        // up, the list took the first tap on a button for itself.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: scrollTopInset },
-          layout.isDesktop && {
-            width: "100%",
-            maxWidth: layout.contentMaxWidth,
-            alignSelf: "center",
+          {
+            paddingHorizontal: gutter,
+            // with the free room under the fade of the pinned header
+            paddingTop: layout.space(1) + PINNED_HEADER_FADE_HEIGHT,
           },
         ]}
         ListFooterComponent={listFooter}
@@ -367,32 +414,26 @@ const ProfileScreen = ({ navigation }) => {
         isVisible={isFeedbackModalVisible}
         onClose={() => setIsFeedbackModalVisible(false)}
       />
-    </View>
+    </TabPage>
   );
 };
 
 export default ProfileScreen;
 
 const styles = StyleSheet.create({
-  container: {
+  /** Half of a row of budgets, next to the sidebar. */
+  gridCell: {
     flex: 1,
-    padding: 0,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    minWidth: 0,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    paddingBottom: dynamicScale(8, true),
   },
   tripListTitle: {
-    fontSize: dynamicScale(22, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-    marginTop: dynamicScale(12, true),
-    marginBottom: dynamicScale(4, true),
-  },
-  tools: {
-    marginTop: dynamicScale(24, true),
-    marginBottom: dynamicScale(24, true),
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+    // lines up with the text inside the cards
+    marginHorizontal: 16,
+    marginBottom: 2,
   },
 });

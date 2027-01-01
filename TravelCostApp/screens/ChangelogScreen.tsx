@@ -1,57 +1,105 @@
-import { StyleSheet, Text, View, ScrollView } from "react-native";
 import React, { useCallback, useContext, useEffect, useState } from "react";
-import BackButton from "../components/UI/BackButton";
-import { GlobalStyles } from "../constants/styles";
-import LoadingBarOverlay from "../components/UI/LoadingBarOverlay";
-import { getMMKVString, MMKV_KEYS, setMMKVString } from "../store/mmkv";
-import { fetchChangelog } from "../util/http";
-import { VersionCheckResponse, versionCheck } from "../util/version";
-import InfoButton from "../components/UI/InfoButton";
-import { parseChangelog } from "../util/parseChangelog";
-import Animated, { FadeInUp } from "react-native-reanimated";
-import StaticList from "../components/UI/StaticList";
-import { shadowRegressionStyles } from "../styles/shadow-regression-styles";
-import { ChangelogItem } from "../util/parseChangelog";
-import { Pressable } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { NetworkContext } from "../store/network-context";
 import PropTypes from "prop-types";
-import safeLogError from "../util/error";
-import { constantScale } from "../util/scalingUtil";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import EmptyState from "../components/UI/EmptyState";
+import LoadingOverlay from "../components/UI/LoadingOverlay";
+import ModalScreenHeader from "../components/UI/ModalScreenHeader";
+import {
+  cardStyle,
+  Colors,
+  Pressed,
+  Radius,
+  scaled,
+  Type,
+} from "../constants/theme";
 import { i18n } from "../i18n/i18n";
+import { useLayoutProfile } from "../store/layout-context";
+import { getMMKVString, MMKV_KEYS, setMMKVString } from "../store/mmkv";
+import { NetworkContext } from "../store/network-context";
+import safeLogError from "../util/error";
+import { fetchChangelog } from "../util/http";
+import { ChangelogItem, parseChangelog } from "../util/parseChangelog";
+import { VersionCheckResponse, versionCheck } from "../util/version";
 
-function renderChangelogItem({ item }: { item: ChangelogItem }) {
+/** A column of text reads best up to about this width. */
+const READING_WIDTH = 640;
+
+const SECTION_NEWEST = "__Newest Changes:";
+const SECTION_OTHER = "__Other Changes:";
+
+/** "1.3.007!" is shown as "1.3.007": the mark is for the updater. */
+function shownVersion(versionString: string) {
+  return versionString.replace(/!$/, "");
+}
+
+/** The parser hands out lines that start with their own bullet. */
+function shownChange(change: string) {
+  return change.replace(/^\s*•\s*/, "").replace(/\n\s+/g, " ");
+}
+
+function VersionCard({
+  item,
+  isNewest,
+}: {
+  item: ChangelogItem;
+  isNewest: boolean;
+}) {
   return (
-    <View style={[styles.changelogContainer, shadowRegressionStyles.changelogItem]}>
-      <Text style={styles.changelogText}>
-        {item.versionString}
-        {item.changes} {"\n"}
-      </Text>
+    <View testID={`changelog-version-${item.versionString}`}>
+      <View style={styles.versionRow}>
+        <Text style={styles.version}>
+          {i18n.t("changelogVersion", {
+            version: shownVersion(item.versionString),
+          })}
+        </Text>
+        {isNewest && (
+          <View style={styles.newBadge}>
+            <Text style={styles.newBadgeText}>{i18n.t("changelogNew")}</Text>
+          </View>
+        )}
+      </View>
+      <View style={styles.card}>
+        {item.changes.map((change, index) => (
+          <View key={index} style={styles.change}>
+            <View
+              style={[styles.bullet, !isNewest && styles.bulletEarlier]}
+            />
+            <Text style={[styles.changeText, !isNewest && styles.earlierText]}>
+              {shownChange(change)}
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
+VersionCard.propTypes = {
+  item: PropTypes.object.isRequired,
+  isNewest: PropTypes.bool.isRequired,
+};
+
 const ChangelogScreen = ({ navigation }) => {
   const { strongConnection } = useContext(NetworkContext);
+  const layout = useLayoutProfile();
+  const insets = useSafeAreaInsets();
   const [isFetching, setIsFetching] = useState(true);
   const [changelogText, setChangelogText] = useState("");
-  // const [currentVersion, setCurrentVersion] = useState("");
-  // const [showInfo, setShowInfo] = useState(false);
-  const [showNewChanges, setShowNewChanges] = useState(true);
-  const [showOldChanges, setShowOldChanges] = useState(true);
+  const [showOldChanges, setShowOldChanges] = useState(false);
 
-  const formatStringStart = "__Newest Changes:";
-  const formatStringEnd = "__Other Changes:";
-  const canBeFormattedIndex = changelogText.indexOf(formatStringStart);
+  const canBeFormattedIndex = changelogText.indexOf(SECTION_NEWEST);
 
   let formattedTextNew = "";
   let formattedTextOld = "";
   if (canBeFormattedIndex !== -1) {
-    const endOfNewIndex = changelogText.indexOf(formatStringEnd);
+    const endOfNewIndex = changelogText.indexOf(SECTION_OTHER);
     formattedTextNew = changelogText.slice(
       canBeFormattedIndex + 2,
-      endOfNewIndex
+      endOfNewIndex,
     );
     formattedTextOld = changelogText.slice(endOfNewIndex + 2);
   } else {
@@ -59,11 +107,14 @@ const ChangelogScreen = ({ navigation }) => {
   }
   const parsedNewChanges = parseChangelog(formattedTextNew);
   const parsedOldChanges = parseChangelog(formattedTextOld);
+  // A changelog without its two parts is all history: show it right away.
+  const hasNewest = parsedNewChanges.length > 0;
+  const showsEarlier = showOldChanges || !hasNewest;
 
   const setStoredChangelog = useCallback(() => {
     const fallBackChangelog = getMMKVString(MMKV_KEYS.CHANGELOG_TXT);
     if (fallBackChangelog) {
-      setChangelogText(fallBackChangelog); //.replaceAll("- ", "\n • "));
+      setChangelogText(fallBackChangelog);
     }
     setIsFetching(false);
   }, []);
@@ -73,13 +124,12 @@ const ChangelogScreen = ({ navigation }) => {
       try {
         const newChangelogText = await fetchChangelog();
         setMMKVString(MMKV_KEYS.CHANGELOG_TXT, newChangelogText);
-        setChangelogText(newChangelogText); //.replaceAll("- ", "\n • "));
+        setChangelogText(newChangelogText);
         const versionCheckResponse: VersionCheckResponse = await versionCheck();
         if (versionCheckResponse) {
-          // setCurrentVersion(versionCheckResponse.currentVersion);
           setMMKVString(
             MMKV_KEYS.CURRENT_VERSION,
-            versionCheckResponse.currentVersion
+            versionCheckResponse.currentVersion,
           );
         }
         setIsFetching(false);
@@ -95,110 +145,89 @@ const ChangelogScreen = ({ navigation }) => {
     }
   }, [changelogText, strongConnection, navigation, setStoredChangelog]);
 
+  const header = (
+    <ModalScreenHeader
+      title={i18n.t("whatsNewTitle")}
+      leading="close"
+      leadingTestID="changelog-close"
+      onLeadingPress={() => navigation.goBack()}
+    />
+  );
+
   if (isFetching) {
     return (
-      <ScrollView style={styles.container}>
-        <BackButton style={{ marginTop: -20, marginBottom: 0, padding: 4 }} />
-        <LoadingBarOverlay
-          customText={i18n.t("loadingChangelog")}
-        ></LoadingBarOverlay>
-      </ScrollView>
+      <View style={styles.screen}>
+        {header}
+        <LoadingOverlay customText={i18n.t("loadingChangelog")} />
+      </View>
     );
   }
 
-  return (
-    <ScrollView style={styles.container}>
-      <View style={[styles.headerContainer]}>
-        <BackButton style={{ padding: constantScale(12, 0.5) }} />
-        <Text style={GlobalStyles.titleText}>{i18n.t("appChanges")}</Text>
-      </View>
+  const isEmpty = !hasNewest && parsedOldChanges.length === 0;
 
-      <Pressable
-        testID="changelog-section-whats-new"
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setShowNewChanges(!showNewChanges);
-        }}
-        style={({ pressed }) => [
-          shadowRegressionStyles.changelogSectionHeader,
-          pressed && GlobalStyles.pressedWithShadow,
-        ]}
-      >
-        <Text style={styles.subHeaderText}>{i18n.t("whatsNew")}</Text>
-      </Pressable>
-      {showNewChanges && (
-        <Animated.View entering={FadeInUp}>
-          <StaticList
-            data={parsedNewChanges}
-            keyExtractor={(item) => item.versionString}
-            renderItem={renderChangelogItem}
-          />
-        </Animated.View>
-      )}
-      <Pressable
-        testID="changelog-section-other-changes"
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setShowOldChanges(!showOldChanges);
-        }}
-        style={({ pressed }) => [
-          shadowRegressionStyles.changelogSectionHeader,
-          pressed && GlobalStyles.pressedWithShadow,
-        ]}
-      >
-        <Text style={styles.subHeaderText}>{i18n.t("otherChanges")}</Text>
-      </Pressable>
-      {showOldChanges && (
-        <Animated.View entering={FadeInUp}>
-          <StaticList
-            data={parsedOldChanges}
-            keyExtractor={(item) => item.versionString}
-            renderItem={renderChangelogItem}
-          />
-        </Animated.View>
-      )}
-      {/* <Pressable
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setShowInfo(!showInfo);
-        }}
-        style={({ pressed }) => [
-          styles.changelogContainer,
-          GlobalStyles.shadowGlowPrimary,
-          { alignItems: "center", justifyContent: "space-between" },
-          pressed && GlobalStyles.pressedWithShadow,
-        ]}
-      >
-        {currentVersion && (
-          <View style={{ flexDirection: "row" }}>
-            <Text style={styles.subHeaderText}>
-              My current version: {currentVersion}
-            </Text>
-            <View
-              style={{
-                paddingHorizontal: 14,
+  return (
+    <View style={styles.screen}>
+      {header}
+      {isEmpty ? (
+        <EmptyState
+          testID="changelog-empty"
+          icon="sparkles-outline"
+          title={i18n.t("changelogEmptyTitle")}
+          text={i18n.t("changelogEmptyText")}
+          style={styles.empty}
+        />
+      ) : (
+        <ScrollView
+          testID="changelog-scroll"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.content,
+            {
+              gap: layout.space(4),
+              paddingHorizontal: layout.space(3),
+              paddingTop: layout.space(2),
+              paddingBottom: insets.bottom + layout.space(5),
+            },
+          ]}
+        >
+          {parsedNewChanges.map((item) => (
+            <VersionCard key={item.versionString} item={item} isNewest />
+          ))}
+          {parsedOldChanges.length > 0 && hasNewest && (
+            <Pressable
+              testID="changelog-section-other-changes"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showsEarlier }}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setShowOldChanges(!showOldChanges);
               }}
+              style={({ pressed }) => [
+                styles.earlierToggle,
+                pressed && Pressed.dim,
+              ]}
             >
-              <InfoButton
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setShowInfo(!showInfo);
-                }}
-              ></InfoButton>
-            </View>
-          </View>
-        )}
-        {showInfo && (
-          <Animated.View entering={FadeInUp}>
-            <Text style={[{ marginTop: 12 }, styles.changelogText]}>
-              The letter after the last dot indicate mini-updates that are
-              applied automatically, eg.: {currentVersion}.x
-            </Text>
-          </Animated.View>
-        )}
-      </Pressable> */}
-      <View style={{ minHeight: 24 }}></View>
-    </ScrollView>
+              <Text style={styles.earlierToggleText}>
+                {i18n.t("changelogEarlier")}
+              </Text>
+              <Ionicons
+                name={showsEarlier ? "chevron-up" : "chevron-down"}
+                size={scaled(18)}
+                color={Colors.ink3}
+              />
+            </Pressable>
+          )}
+          {showsEarlier &&
+            parsedOldChanges.map((item) => (
+              <VersionCard
+                key={item.versionString}
+                item={item}
+                isNewest={false}
+              />
+            ))}
+        </ScrollView>
+      )}
+    </View>
   );
 };
 
@@ -209,37 +238,79 @@ ChangelogScreen.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    padding: "4%",
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
   },
-  headerContainer: {
+  content: {
+    width: "100%",
+    maxWidth: READING_WIDTH,
+    alignSelf: "center",
+  },
+  empty: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    justifyContent: "center",
+  },
+  versionRow: {
     flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
+    marginHorizontal: 4,
+  },
+  version: {
+    ...Type.footnoteStrong,
+    ...Type.numeric,
+    color: Colors.ink2,
+  },
+  newBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.tint,
+  },
+  newBadgeText: {
+    ...Type.captionStrong,
+    color: Colors.brand,
+  },
+  card: {
+    ...cardStyle,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  change: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  bullet: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    // centered on the first line of the text
+    marginTop: (Type.callout.lineHeight - 6) / 2,
+    backgroundColor: Colors.brand2,
+  },
+  bulletEarlier: {
+    marginTop: (Type.subhead.lineHeight - 6) / 2,
+    backgroundColor: Colors.ink4,
+  },
+  changeText: {
+    ...Type.callout,
+    flex: 1,
+  },
+  earlierText: {
+    ...Type.subhead,
+    color: Colors.ink2,
+  },
+  earlierToggle: {
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    marginRight: "27.5%",
+    minHeight: 44,
+    paddingHorizontal: 4,
   },
-  changelogContainer: {
-    margin: constantScale(12, 0.5),
-    padding: constantScale(24, 0.5),
-    paddingTop: constantScale(12, 0.5),
-    paddingBottom: constantScale(12, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColorLight,
-    borderRadius: 24,
-  },
-  changelogText: {
-    fontSize: constantScale(18, 0.5),
-    lineHeight: constantScale(24, 0.5),
-    fontWeight: "300",
-    color: GlobalStyles.colors.textColor,
-  },
-  subHeaderText: {
-    textAlign: "center",
-    fontSize: constantScale(18, 0.5),
-    lineHeight: constantScale(24, 0.5),
-    fontWeight: "400",
-    color: GlobalStyles.colors.textColor,
+  earlierToggleText: {
+    ...Type.headline,
   },
 });

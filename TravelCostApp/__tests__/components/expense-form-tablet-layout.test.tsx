@@ -194,11 +194,11 @@ describe("ExpenseForm tablet layout", () => {
     const screen = renderExpenseFormAt(1024, 768);
 
     await waitFor(() => {
-      expect(screen.getByTestId("action-row-stack-frame")).toBeTruthy();
+      expect(screen.getByTestId("form-footer-frame")).toBeTruthy();
     });
 
     const frameStyle = StyleSheet.flatten(
-      screen.getByTestId("action-row-stack-frame").props.style
+      screen.getByTestId("form-footer-frame").props.style
     ) as Record<string, unknown>;
 
     expect(frameStyle.maxWidth).toBe(480);

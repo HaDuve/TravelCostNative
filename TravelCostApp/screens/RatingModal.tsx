@@ -7,9 +7,8 @@ import { i18n } from "../i18n/i18n";
 import PropTypes from "prop-types";
 import ActionRowStack from "../components/UI/ActionRowStack";
 import AppModal from "../components/UI/AppModal";
-import { GlobalStyles } from "../constants/styles";
+import { Colors, Type } from "../constants/theme";
 import { secureStoreSetObject } from "../store/secure-storage";
-import { dynamicScale } from "../util/scalingUtil";
 
 export const APP_STORE_URL = `https://apps.apple.com/de/app/budget-for-nomads/id6446042796?l=${i18n.locale}`;
 export const PLAY_STORE_URL =
@@ -82,8 +81,8 @@ RatingModal.propTypes = {
 
 const styles = StyleSheet.create({
   text: {
-    fontSize: dynamicScale(16, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(16, true),
+    ...Type.callout,
+    color: Colors.ink2,
+    marginBottom: 16,
   },
 });

@@ -1,238 +1,32 @@
-import { Platform, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 
-import { GlobalStyles } from "../constants/styles";
+import { cardStyle, Colors, Elevation, Radius } from "../constants/theme";
 import { actionRowCardShell } from "./action-row-tokens";
-import { constantScale, dynamicScale } from "../util/scalingUtil";
-import { layoutFor } from "../util/layout";
-import { tripPeriodLayoutTokens } from "./trip-period-layout-tokens";
 
-const defaultLayout = layoutFor({ width: 390, height: 844 });
-const periodLayout = tripPeriodLayoutTokens(defaultLayout);
-
-export const periodHeaderLabelFontSize = periodLayout.periodHeaderLabelFontSize;
-
-const statisticsCardShadow = {
-  backgroundColor: GlobalStyles.colors.backgroundColor,
-  borderRadius: 10,
-  borderWidth: 1,
-  borderColor: GlobalStyles.colors.gray300,
-  marginHorizontal: periodLayout.periodHeaderRow.paddingHorizontal,
-  marginBottom: periodLayout.periodHeaderRow.marginBottom,
-  ...Platform.select({
-    ios: {
-      shadowColor: "#000",
-      shadowOffset: {
-        width: 1,
-        height: 2,
-      },
-      shadowOpacity: 0.25,
-      shadowRadius: 2.84,
-    },
-    android: {
-      elevation: 5,
-    },
-  }),
-};
-
-const overviewHeaderCardShadow = Platform.select({
-  ios: {
-    shadowColor: GlobalStyles.colors.textColor,
-    shadowOffset: { width: 1, height: 1 },
-    shadowOpacity: 0.35,
-    shadowRadius: 4,
-  },
-  android: {
-    elevation: 8,
-    borderRadius: 12,
-  },
-});
-
-const overviewHeaderCardBase = {
-  ...periodLayout.headerCard,
-  backgroundColor: GlobalStyles.colors.backgroundColor,
-  borderColor: GlobalStyles.colors.gray300,
-  ...overviewHeaderCardShadow,
-};
-
+/**
+ * Surfaces that carry a shadow. On iOS a shadow needs a solid background on
+ * the same view, so both always come from one style here.
+ */
 export const shadowRegressionStyles = StyleSheet.create({
-  statisticsPieCategoryCard: statisticsCardShadow,
-  expenseGraphCategoryCard: {
-    height: periodLayout.headerCard.minHeight,
-    minWidth: 200,
-    justifyContent: "center",
-    ...statisticsCardShadow,
-  },
-  overviewDropdownContainer: {
-    ...overviewHeaderCardBase,
-    marginTop: periodLayout.dropdownContainer.marginTop,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  overviewDropdownInner: {
-    borderRadius: 10,
-    borderWidth: 0,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-  },
-  overviewPeriodHeaderRow: periodLayout.periodHeaderRow,
-  overviewPeriodDateHeader: periodLayout.periodDateHeader,
+  /** The budget card that leads Expenses and Overview. */
   expensesSummaryContainer: {
-    ...overviewHeaderCardBase,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  overviewFabToggleButton: {
-    position: "absolute",
-    bottom: dynamicScale(20, true),
-    left: "50%",
-    marginLeft: constantScale(-49, 0.08),
-    zIndex: 1000,
-    elevation: 10,
-    ...GlobalStyles.shadowGlowPrimary,
-  },
-  splitBalanceRow: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.strongShadow,
-  },
-  splitSummaryCard: {
-    backgroundColor: GlobalStyles.colors.backgroundColorLight,
-    ...GlobalStyles.wideStrongShadow,
-  },
-  tripHistoryCard: {
-    backgroundColor: GlobalStyles.colors.backgroundColorLight,
-    ...GlobalStyles.wideStrongShadow,
+    ...cardStyle,
+    borderRadius: Radius.xl,
   },
   actionRowCard: actionRowCardShell,
-  tripTravellerChip: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.strongShadow,
-    ...Platform.select({
-      android: {
-        backgroundColor: GlobalStyles.colors.gray300,
-      },
-    }),
-  },
-  changelogItem: {
-    backgroundColor: GlobalStyles.colors.backgroundColorLight,
-    ...GlobalStyles.strongShadow,
-  },
-  overviewDividerBar: {
-    minHeight: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...Platform.select({
-      ios: {
-        shadowColor: GlobalStyles.colors.textColor,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.12,
-        shadowRadius: 4,
-      },
-      android: {
-        elevation: 4,
-      },
-    }),
-    zIndex: 0,
-  },
-  tripTravellerAvatar: {
-    minHeight: dynamicScale(20, false, 0.5),
-    minWidth: dynamicScale(20, false, 0.5),
-    borderRadius: dynamicScale(60, false, 0.5),
-    backgroundColor: GlobalStyles.colors.gray500,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: dynamicScale(14, false, 0.5),
-    ...GlobalStyles.shadowPrimary,
-  },
   addExpenseFab: {
-    backgroundColor: GlobalStyles.colors.primary400,
-    ...GlobalStyles.shadowGlowPrimary,
+    backgroundColor: Colors.brand,
+    ...Elevation.floating,
   },
   scrollToTopFab: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.shadowPrimary,
+    backgroundColor: Colors.surface,
+    ...Elevation.raised,
   },
   toastSurface: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.wideStrongShadow,
-  },
-  toastStrongSurface: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.strongShadow,
+    backgroundColor: Colors.surface,
+    ...Elevation.raised,
   },
   toastProgressBarTrack: {
-    backgroundColor: GlobalStyles.colors.gray300,
-  },
-  toastBannerShell: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.wideStrongShadow,
-  },
-  changelogSectionHeader: {
-    margin: constantScale(12, 0.5),
-    padding: constantScale(24, 0.5),
-    paddingTop: constantScale(12, 0.5),
-    paddingBottom: constantScale(12, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColorLight,
-    borderRadius: 24,
-    ...GlobalStyles.shadowGlowPrimary,
-  },
-  tripSummaryTripItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: dynamicScale(8, false, 0.5),
-    padding: dynamicScale(12, false, 0.5),
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    marginVertical: dynamicScale(4, false, 0.5),
-    marginHorizontal: dynamicScale(8, false, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(8, false, 0.5),
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.gray300,
-    ...GlobalStyles.shadow,
-  },
-  tripSummaryTripItemSelected: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: dynamicScale(8, false, 0.5),
-    padding: dynamicScale(12, false, 0.5),
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    marginVertical: dynamicScale(4, false, 0.5),
-    marginHorizontal: dynamicScale(8, false, 0.5),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(8, false, 0.5),
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.gray300,
-    ...GlobalStyles.shadowPrimary,
-  },
-  expenseFormStrongSurface: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...GlobalStyles.strongShadow,
-  },
-  gradientButtonShadow: {
-    borderRadius: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: "#538076",
-        shadowOffset: { width: 1, height: 2 },
-        shadowOpacity: 0.35,
-        shadowRadius: 2.5,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
-  },
-  dropdownListContainer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-  },
-  headerBarShadow: {
-    ...Platform.select({
-      ios: {
-        shadowColor: GlobalStyles.colors.textColor,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.12,
-        shadowRadius: 4,
-      },
-      android: {
-        elevation: 4,
-      },
-    }),
+    backgroundColor: Colors.sunken,
   },
 });

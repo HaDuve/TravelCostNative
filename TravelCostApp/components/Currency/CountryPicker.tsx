@@ -1,16 +1,15 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
-import React, { useContext, useMemo, useState, useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useContext, useMemo, useState } from "react";
+import { View } from "react-native";
 
 import DropDownPicker from "react-native-dropdown-picker";
 import * as i18nIsoCountries from "i18n-iso-countries";
 
-import { GlobalStyles } from "../../constants/styles";
 import { i18n } from "../../i18n/i18n";
 import * as Localization from "expo-localization";
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
-import { pickerModalProps } from "../UI/picker-modal";
+import { pickerFieldProps, pickerModalProps } from "../UI/picker-modal";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { ExpensesContext } from "../../store/expenses-context";
@@ -19,6 +18,7 @@ import { normalizeCountryKey } from "../../util/expense-form-inputs";
 import {
   buildPinnedPickerDropdownItems,
   getRecentPickerCountries,
+  pickerCountryName,
 } from "../../util/picker-recent-items";
 
 const countries = require("i18n-iso-countries");
@@ -34,6 +34,7 @@ const CountryPicker = ({
   onChangeValue,
   placeholder,
   valid = true,
+  variant = "field" as "field" | "row",
 }) => {
   const expCtx = useContext(ExpensesContext);
   const userCtx = useContext(UserContext);
@@ -46,12 +47,12 @@ const CountryPicker = ({
 
   const allCountryOptions = useMemo(() => {
     const nonEnglish = CC !== "en";
-    const nonEnglishCountryString = (code: string) =>
-      nonEnglish ? ` - ${countries.getName(code, CC)}` : "";
 
     return Object.keys(countries.getNames("en")).map((code) => {
-      const label =
-        `${countries.getName(code, "en")}` + nonEnglishCountryString(code);
+      const label = pickerCountryName(
+        `${countries.getName(code, "en")}`,
+        nonEnglish ? countries.getName(code, CC) : undefined
+      );
 
       return {
         label,
@@ -61,36 +62,53 @@ const CountryPicker = ({
     });
   }, [CC]);
 
-  const memoizedItems = useMemo(() => {
-    const recentCountries = getRecentPickerCountries(
-      expCtx.expenses,
-      userCtx.lastCountry
+  // The parent holds an English name at first and the value of a list item
+  // after a pick: both start with the English name.
+  const currentCode = useMemo(
+    () => normalizeCountryKey(countryValue?.split("- ")[0] ?? ""),
+    [countryValue]
+  );
+
+  // As text, so that the list stays the same list while the Expenses reload.
+  const recentCodes = useMemo(
+    () =>
+      getRecentPickerCountries(expCtx.expenses, userCtx.lastCountry)
+        .map(normalizeCountryKey)
+        .join("|"),
+    [expCtx.expenses, userCtx.lastCountry]
+  );
+
+  // The country of the field first, then the recent ones, then a line and
+  // every other country. Each country stands in the list once, so a search
+  // finds it once.
+  const { items, currentItem } = useMemo(() => {
+    const optionByCode = new Map(
+      allCountryOptions.map((option) => [option.countryCode, option])
     );
-
-    const recentItems = recentCountries
-      .map((country) => {
-        const countryKey = normalizeCountryKey(country);
-        return allCountryOptions.find(
-          (option) => option.countryCode === countryKey
-        );
-      })
-      .filter((item): item is (typeof allCountryOptions)[number] => item != null);
-
-    return buildPinnedPickerDropdownItems(recentItems, allCountryOptions);
-  }, [allCountryOptions, expCtx.expenses, userCtx.lastCountry]);
+    const pinnedCodes = [currentCode, ...recentCodes.split("|")].filter(
+      (code, index, codes) =>
+        optionByCode.has(code) && codes.indexOf(code) === index
+    );
+    return {
+      items: buildPinnedPickerDropdownItems(
+        pinnedCodes.map((code) => optionByCode.get(code)),
+        allCountryOptions.filter(
+          (option) => !pinnedCodes.includes(option.countryCode)
+        )
+      ),
+      currentItem: optionByCode.get(currentCode),
+    };
+  }, [allCountryOptions, currentCode, recentCodes]);
 
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(memoizedItems);
-
-  useEffect(() => {
-    setItems(memoizedItems);
-  }, [memoizedItems]);
 
   return (
-    <View style={styles.container}>
+    <View>
       <DropDownPicker
         open={open}
-        value={countryValue}
+        // The list item of the country, so that it is ticked and shown in
+        // every language. A country the list does not know stays as it is.
+        value={currentItem ? currentItem.value : countryValue}
         items={items}
         listMode="MODAL"
         {...pickerModalProps({
@@ -113,25 +131,17 @@ const CountryPicker = ({
         }}
         onChangeValue={onChangeValue}
         setValue={setCountryValue}
-        setItems={setItems}
-        placeholder={placeholder ? placeholder : i18n.t("countryLabel")}
-        containerStyle={{
-          backgroundColor: GlobalStyles.colors.gray500,
-          marginHorizontal: "1%",
-          paddingHorizontal: "1%",
-          paddingRight: "2%",
-        }}
-        style={{
-          paddingLeft: "-20%",
-          borderRadius: 0,
-          borderWidth: 0,
-          borderBottomWidth: 1,
-          backgroundColor: valid
-            ? GlobalStyles.colors.gray500
-            : GlobalStyles.colors.error50,
-          borderColor: GlobalStyles.colors.gray700,
-        }}
-        textStyle={{ color: GlobalStyles.colors.textColor }}
+        // Shown for the moment before the list knows its value: the same
+        // text. Without a country, the label beside the field already says
+        // "Country".
+        placeholder={
+          currentItem?.label || placeholder || i18n.t("countryNotSet")
+        }
+        {...pickerFieldProps({
+          valid,
+          variant,
+          placeholderIsHint: !currentItem && !placeholder,
+        })}
       />
     </View>
   );
@@ -145,11 +155,6 @@ CountryPicker.propTypes = {
   onChangeValue: PropTypes.func.isRequired,
   placeholder: PropTypes.string,
   valid: PropTypes.bool,
+  /** "row" is the value of a FormRow, "field" stands alone like a text field. */
+  variant: PropTypes.oneOf(["field", "row"]),
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, margin: 10 },
-  dropDownPickerContainer: {},
-  dropDownPicker: {},
-  dropDownPickerText: {},
-});

@@ -3,10 +3,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { DateTime } from "luxon";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Elevation, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { _toDayMonthString } from "../../util/dateTime";
+
+const MARK = scaled(88);
 
 type PremiumWelcomeProps = {
   /** End of the free trial, null when it was paid or restored. */
@@ -32,25 +34,14 @@ const PremiumWelcome = ({ trialEnd, reminder }: PremiumWelcomeProps) => {
       accessibilityRole="alert"
       style={[styles.container, { gap: layout.space(3) }]}
     >
-      <Ionicons
-        name="checkmark-circle"
-        size={layout.type(72)}
-        color={GlobalStyles.colors.primary700}
-      />
-      <Text
-        accessibilityRole="header"
-        style={[styles.title, { fontSize: layout.type(28) }]}
-      >
+      <View style={styles.mark}>
+        <Ionicons name="checkmark" size={scaled(44)} color={Colors.onBrand} />
+      </View>
+      <Text accessibilityRole="header" style={styles.title}>
         {i18n.t("premiumStatusTitle")}
       </Text>
       {lines.map((line) => (
-        <Text
-          key={line}
-          style={[
-            styles.text,
-            { fontSize: layout.type(17), lineHeight: layout.type(24) },
-          ]}
-        >
+        <Text key={line} style={styles.text}>
           {line}
         </Text>
       ))}
@@ -66,13 +57,24 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
   },
+  mark: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: MARK,
+    height: MARK,
+    borderRadius: MARK / 2,
+    backgroundColor: Colors.brand,
+    ...Elevation.floating,
+  },
   title: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "800",
+    ...Type.title1,
+    color: Colors.brand,
     textAlign: "center",
   },
   text: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.body,
+    color: Colors.ink2,
     textAlign: "center",
+    maxWidth: 360,
   },
 });

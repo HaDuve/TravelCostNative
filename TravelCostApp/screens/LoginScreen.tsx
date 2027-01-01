@@ -2,6 +2,7 @@ import AuthContent from "../components/Auth/AuthContent";
 import React, { useContext, useEffect, useState } from "react";
 import LoadingOverlay from "../components/UI/LoadingOverlay";
 import { login } from "../util/auth";
+import { isDefinitiveCredentialRejection } from "../util/firebase-auth";
 import { Platform } from "react-native";
 
 import { i18n } from "../i18n/i18n";
@@ -40,6 +41,9 @@ import { getActiveTripId } from "../util/active-trip-id";
 
 function LoginScreen() {
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  // What the last attempt failed with, in words for the form. It lives here
+  // because the form is taken away while the loading screen shows.
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const authCtx = useContext(AuthContext);
   const userCtx = useContext(UserContext);
@@ -59,6 +63,7 @@ function LoginScreen() {
       email: email,
     });
 
+    setLoginError(null);
     setIsAuthenticating(true);
     if (!isConnected) {
       Toast.show({
@@ -83,6 +88,15 @@ function LoginScreen() {
       await authCtx.setUserID(uid);
     } catch (error) {
       safeLogError(error);
+      // Firebase turning the email or the password down is said as that;
+      // anything else (no answer, a server error) says nothing about them.
+      setLoginError(
+        i18n.t(
+          isDefinitiveCredentialRejection(error)
+            ? "loginWrongCredentialsText"
+            : "loginFailedText"
+        )
+      );
       setIsAuthenticating(false);
       authCtx.logout(tripCtx.tripid);
       return;
@@ -197,6 +211,8 @@ function LoginScreen() {
       isLogin
       isConnected={isConnected}
       onAuthenticate={loginHandler}
+      authError={loginError}
+      onAuthErrorDismissed={() => setLoginError(null)}
     />
   );
 }

@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import React, { useContext, useEffect, useState } from "react";
-import { NetworkContext } from "../../store/network-context";
-import Animated, { ZoomInDown, ZoomOutDown } from "react-native-reanimated";
-import { GlobalStyles } from "../../constants/styles";
+import { Ionicons } from "@expo/vector-icons";
+import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 
+import { Colors, scaled, Type } from "../../constants/theme";
+import { NetworkContext } from "../../store/network-context";
 import { i18n } from "../../i18n/i18n";
 
 const ConnectionBar = () => {
@@ -20,19 +21,21 @@ const ConnectionBar = () => {
   useEffect(() => {
     if (!isOnline) {
       setShowBar(true);
-      //   setTimeout(() => {
-      //     setShowBar(false);
-      //   }, 3000);
     }
   }, [isOnline]);
 
   if (!showBar) return null;
   return (
     <Animated.View
-      entering={ZoomInDown.duration(800)}
-      exiting={ZoomOutDown.duration(800)}
+      entering={FadeInDown.duration(300)}
+      exiting={FadeOutDown.duration(300)}
       style={styles.container}
     >
+      <Ionicons
+        name="cloud-offline-outline"
+        size={scaled(14)}
+        color={Colors.warningText}
+      />
       <Text style={styles.offlineText}>{i18n.t("noInternetConnection")}</Text>
     </Animated.View>
   );
@@ -42,15 +45,16 @@ export default ConnectionBar;
 
 const styles = StyleSheet.create({
   container: {
+    flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: GlobalStyles.colors.gray500,
-    padding: 2,
-    borderTopColor: GlobalStyles.colors.gray300,
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.warningTint,
   },
   offlineText: {
-    color: GlobalStyles.colors.gray700,
-    fontWeight: "300",
-    fontSize: 12,
+    ...Type.captionStrong,
+    color: Colors.warningText,
   },
 });

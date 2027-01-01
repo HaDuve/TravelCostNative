@@ -1,14 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
-import { ActivityIndicator } from "react-native-paper";
-
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import React from "react";
-import { GlobalStyles } from "../../constants/styles";
-
-import { i18n } from "../../i18n/i18n";
 import PropTypes from "prop-types";
-import { dynamicScale } from "../../util/scalingUtil";
 
-const loadingColor = GlobalStyles.colors.primaryGrayed;
+import { Colors, Type } from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
+
+/** Fills its place with a spinner and one line that says what is loading. */
 const LoadingOverlay = (props) => {
   const { containerStyle, customText, noText, size = "large" } = props;
   const string =
@@ -17,7 +14,7 @@ const LoadingOverlay = (props) => {
       : i18n.t("loadingYourTrip");
   return (
     <View style={[styles.container, containerStyle]}>
-      <ActivityIndicator size={size} color={loadingColor} />
+      <ActivityIndicator size={size} color={Colors.brand2} />
       {!noText && <Text style={styles.text}>{string}</Text>}
     </View>
   );
@@ -37,14 +34,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: dynamicScale(12),
-    marginTop: dynamicScale(4, true),
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    gap: 12,
+    padding: 24,
+    backgroundColor: Colors.canvas,
   },
   text: {
-    color: loadingColor,
-    fontSize: dynamicScale(18, false, 0.5),
-    fontWeight: "300",
-    marginTop: dynamicScale(12, true),
+    ...Type.subhead,
+    color: Colors.ink2,
+    textAlign: "center",
   },
 });

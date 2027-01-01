@@ -1,7 +1,9 @@
-import { Platform, StyleSheet, View, Text } from "react-native";
+import { StyleSheet, View, Text } from "react-native";
 import React, { useContext, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { GlobalStyles } from "../../constants/styles";
-import { shadowRegressionStyles, periodHeaderLabelFontSize } from "../../styles/shadow-regression-styles";
+import { Colors, Radius, scaled, Type } from "../../constants/theme";
+import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import * as Progress from "react-native-progress";
 import { TripContext } from "../../store/trip-context";
 import { travellerUserNames } from "../../util/normalize-travellers";
@@ -20,7 +22,7 @@ import {
 } from "../../util/expense";
 import { sumByTraveller } from "../../util/expenseTotals";
 import { ExpensesContext, RangeString } from "../../store/expenses-context";
-import { constantScale, dynamicScale } from "../../util/scalingUtil";
+import { formatExpenseWithCurrency } from "../../util/string";
 import { CurrencyTicker } from "../UI/AnimatedNumber";
 import {
   calculateDailyAverage,
@@ -30,6 +32,38 @@ import {
 import { getPeriodBudget, periodProgressApplies } from "../../util/budget-free";
 import BudgetOverviewModal from "./BudgetOverviewModal";
 
+const HEADING_KEYS: Record<string, string> = {
+  day: "spentToday",
+  week: "spentThisWeek",
+  month: "spentThisMonth",
+  year: "spentThisYear",
+  total: "spentInTotal",
+};
+
+/** Text and tint of the state badge for each budget color. */
+const STATUS_TONES = {
+  within: {
+    labelKey: "trafficLightUnderBudget",
+    text: Colors.positive,
+    background: Colors.positiveTint,
+  },
+  over: {
+    labelKey: "trafficLightOverBudgetAndAverage",
+    text: Colors.warningText,
+    background: Colors.warningTint,
+  },
+  overOnAverage: {
+    labelKey: "trafficLightOverBudgetAndAverage",
+    text: Colors.negativeText,
+    background: Colors.negativeTint,
+  },
+};
+
+/**
+ * The budget card that leads Expenses and Overview: what was spent in the
+ * period, how much of the period's budget that is and what is left. A tap
+ * opens the budget of each Nomad.
+ */
 const ExpensesSummary = ({
   expenses,
   periodName: selectorPeriodName,
@@ -157,12 +191,24 @@ const ExpensesSummary = ({
       )
     : GlobalStyles.colors.primary500;
 
-  const unfilledColor =
-    budgetColor === GlobalStyles.colors.error300
-      ? GlobalStyles.colors.errorGrayed
-      : GlobalStyles.colors.gray600;
+  const unfilledColor = GlobalStyles.colors.gray300;
+  const isOver = showProgress && expenseSumNum > budgetNumber;
+  const status = !isOver
+    ? STATUS_TONES.within
+    : budgetColor === GlobalStyles.colors.accent500
+      ? STATUS_TONES.over
+      : STATUS_TONES.overOnAverage;
+  const difference = formatExpenseWithCurrency(
+    Math.abs(budgetNumber - expenseSumNum),
+    tripCurrency,
+  );
+  const heading = i18n.t(
+    isPickedPeriod
+      ? "spentInPeriod"
+      : (HEADING_KEYS[periodName] ?? "spentInPeriod"),
+  );
 
-  if (budgetProgress > 1) budgetProgress -= 1;
+  budgetProgress = Math.min(budgetProgress, 1);
   if (showProgress && Number.isNaN(budgetProgress)) {
     return <></>;
   }
@@ -213,38 +259,97 @@ const ExpensesSummary = ({
     )}
     <Pressable
       testID="expenses-summary-pressable"
+      accessibilityRole={showProgress ? "button" : undefined}
       onPress={() => pressBudgetHandler()}
       style={({ pressed }) => [
         shadowRegressionStyles.expensesSummaryContainer,
+        styles.card,
         style,
-        pressed && showProgress && GlobalStyles.pressedWithShadow,
+        pressed && showProgress && styles.pressed,
       ]}
     >
+      <View style={styles.headingRow}>
+        {/* two lines: "Diesen Monat ausgegeben" does not fit beside the status */}
+        <Text
+          testID="expenses-summary-heading"
+          style={styles.heading}
+          numberOfLines={2}
+        >
+          {heading}
+        </Text>
+        {showProgress && (
+          <View
+            testID="expenses-summary-status"
+            style={[styles.status, { backgroundColor: status.background }]}
+          >
+            <View style={[styles.statusDot, { backgroundColor: budgetColor }]} />
+            <Text
+              style={[styles.statusText, { color: status.text }]}
+              numberOfLines={1}
+            >
+              {i18n.t(status.labelKey)}
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={scaled(12)}
+              color={status.text}
+            />
+          </View>
+        )}
+      </View>
       <View style={styles.sumTextContainer}>
         <CurrencyTicker
           value={expenseSumNum}
           currency={tripCurrency}
-          fontSize={periodHeaderLabelFontSize}
-          style={{ color: budgetColor }}
+          fontSize={Type.display.fontSize}
+          align="left"
+          minorScale={0.6}
+          style={styles.sum}
           disableAnimation={settings.disableNumberAnimations}
         />
       </View>
       {showProgress && (
-        <Progress.Bar
-          testID="expenses-summary-progress"
-          color={budgetColor}
-          unfilledColor={unfilledColor}
-          borderWidth={0}
-          borderRadius={dynamicScale(6)}
-          progress={budgetProgress}
-          height={constantScale(6, 0.5)}
-          // Use flex layout (width=null + alignSelf=stretch) instead of fixed scale()
-          // to prevent overflow on varying container widths (50% maxWidth from headerCard).
-          // Other Progress.Bar instances use scale() because they're in fixed-width contexts.
-          // Add 4px horizontal margin to ensure the bar never touches container edges.
-          width={null}
-          style={{ alignSelf: "stretch", marginHorizontal: 4 }}
-        />
+        <>
+          <View style={styles.progress}>
+            <Progress.Bar
+              testID="expenses-summary-progress"
+              color={budgetColor}
+              unfilledColor={unfilledColor}
+              borderWidth={0}
+              borderRadius={Radius.pill}
+              progress={isOver ? 1 : budgetProgress}
+              height={scaled(8)}
+              // width={null} lets the bar fill the card at any width
+              width={null}
+            />
+            {isOver && expenseSumNum > 0 && (
+              // where the budget ends: what is right of it is over budget
+              <View
+                testID="expenses-summary-budget-mark"
+                style={[
+                  styles.budgetMark,
+                  { left: `${(budgetNumber / expenseSumNum) * 100}%` },
+                ]}
+              />
+            )}
+          </View>
+          <View style={styles.footerRow}>
+            <Text
+              testID="expenses-summary-left"
+              style={[styles.footerStrong, isOver && { color: status.text }]}
+              numberOfLines={1}
+            >
+              {i18n.t(isOver ? "budgetOver" : "budgetLeft", {
+                amount: difference,
+              })}
+            </Text>
+            <Text style={styles.footerText} numberOfLines={1}>
+              {i18n.t("budgetOf", {
+                amount: formatExpenseWithCurrency(budgetNumber, tripCurrency),
+              })}
+            </Text>
+          </View>
+        </>
       )}
     </Pressable>
     </>
@@ -262,25 +367,86 @@ ExpensesSummary.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  sumTextContainer: {
-    alignItems: "center",
-    alignSelf: "stretch",
-    width: "100%",
+  card: {
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 18,
   },
-  offlineText: {
-    color: GlobalStyles.colors.primary500,
-    textAlign: "center",
+  pressed: {
+    opacity: 0.85,
+  },
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    minHeight: scaled(24),
+  },
+  heading: {
+    ...Type.overline,
+    flexShrink: 1,
+  },
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingLeft: 8,
+    paddingRight: 6,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  statusText: {
+    ...Type.captionStrong,
+  },
+  sumTextContainer: {
+    alignSelf: "stretch",
+    marginTop: 6,
   },
   sum: {
-    fontSize: dynamicScale(32, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.primary500,
-    ...Platform.select({
-      android: {
-        textShadowColor: "rgba(0, 0, 0, 0.15)",
-        textShadowOffset: { width: 2, height: 2 },
-        textShadowRadius: 8,
-      },
-    }),
+    color: Colors.ink,
+  },
+  progress: {
+    alignSelf: "stretch",
+    marginTop: 14,
+    justifyContent: "center",
+  },
+  budgetMark: {
+    position: "absolute",
+    top: -3,
+    bottom: -3,
+    width: 5,
+    marginLeft: -2.5,
+    borderRadius: 3,
+    backgroundColor: Colors.ink,
+    borderWidth: 1,
+    borderColor: Colors.surface,
+  },
+  footerRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 12,
+    marginTop: 10,
+  },
+  footerStrong: {
+    ...Type.subheadStrong,
+    ...Type.numeric,
+    flexShrink: 1,
+  },
+  footerText: {
+    ...Type.subhead,
+    ...Type.numeric,
+    color: Colors.ink2,
+    flexShrink: 0,
+  },
+  offlineText: {
+    ...Type.subhead,
+    color: Colors.ink2,
+    textAlign: "center",
   },
 });

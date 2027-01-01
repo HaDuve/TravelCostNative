@@ -20,7 +20,13 @@ import * as Haptics from "expo-haptics";
 import uniqBy from "lodash.uniqby";
 
 import { MAX_TRIPS_NONPREMIUM } from "../../confAppConstants";
-import { GlobalStyles } from "../../constants/styles";
+import {
+  Colors,
+  CONTROL_HEIGHT,
+  Pressed,
+  scaled,
+  Type,
+} from "../../constants/theme";
 import { useConfirmDiscard } from "../../hooks/useConfirmDiscard";
 import { i18n } from "../../i18n/i18n";
 import { AuthContext } from "../../store/auth-context";
@@ -33,9 +39,8 @@ import {
 } from "../../store/secure-storage";
 import { TripContext, TripData } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { activateTrip } from "../../util/activate-trip";
-import { getFormattedDate, toShortFormat } from "../../util/date";
+import { getFormattedDate, toShortSpan } from "../../util/date";
 import safeLogError from "../../util/error";
 import {
   fetchTrip,
@@ -52,7 +57,7 @@ import {
   countableTripsTowardNonPremiumLimit,
   deviceLocaleTripCurrency,
 } from "../../util/implicit-default-trip";
-import { layoutFor } from "../../util/layout";
+import { controlWidthStyle, layoutFor } from "../../util/layout";
 import { performLeaveTripUi } from "../../util/perform-leave-trip-ui";
 import { promptLeaveTrip } from "../../util/prompt-leave-trip";
 import { formatExpenseWithCurrency } from "../../util/string";
@@ -80,13 +85,22 @@ import { isPremiumMember } from "../Premium/PremiumConstants";
 import { inviteNomads } from "../ProfileOutput/ShareTrip";
 import ActionRow from "../UI/ActionRow";
 import DatePickerModal from "../UI/DatePickerModal";
+import {
+  FORM_ROW_INSET,
+  FORM_ROW_SHORT_VALUE_START,
+  FormCard,
+  FormRow,
+  FormStackedRow,
+} from "../UI/FormCard";
 import FormFooter from "../UI/FormFooter";
 import InfoButton from "../UI/InfoButton";
 import InfoModal from "../UI/InfoModal";
 import LoadingBarOverlay from "../UI/LoadingBarOverlay";
 import ModalForm from "../UI/ModalForm";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
+import MoreOptionsToggle from "../UI/MoreOptionsToggle";
 import NativeSwitch from "../UI/NativeSwitch";
+import { sheetLeading } from "../../util/sheet-leading";
 
 type BudgetField = "totalBudget" | "dailyBudget";
 
@@ -445,7 +459,7 @@ const TripForm = ({ navigation, route }) => {
   const header = (
     <ModalScreenHeader
       title={title}
-      leading="close"
+      leading={sheetLeading(navigation, route?.key, "close")}
       leadingTestID="trip-form-close"
       onLeadingPress={() => navigation.goBack()}
     />
@@ -456,19 +470,16 @@ const TripForm = ({ navigation, route }) => {
       <ModalForm>
         {header}
         {loadState === "loading" ? (
-          <LoadingBarOverlay
-            customText={i18n.t("loadingYourTrip")}
-            containerStyle={shadowRegressionStyles.toastSurface}
-          />
+          <LoadingBarOverlay customText={i18n.t("loadingYourTrip")} />
         ) : (
           <View
             testID="trip-form-load-failed"
-            style={{ padding: layout.space(4), gap: layout.space(3) }}
+            style={[
+              { padding: layout.space(3), gap: layout.space(3) },
+              controlWidthStyle(layout),
+            ]}
           >
-            <Text
-              accessibilityRole="alert"
-              style={[styles.text, { fontSize: layout.type(16) }]}
-            >
+            <Text accessibilityRole="alert" style={styles.loadFailed}>
               {i18n.t("tripFormLoadFailed")}
             </Text>
             <ActionRow
@@ -488,9 +499,6 @@ const TripForm = ({ navigation, route }) => {
     );
   }
 
-  const inputStyle = [styles.input, { fontSize: layout.type(18) }];
-  const labelStyle = [styles.label, { fontSize: layout.type(13) }];
-
   const renderBudgetField = (field: BudgetField) => {
     const label = `${i18n.t(
       field === "totalBudget" ? "totalBudgetLabel" : "dailyBudgetLabel"
@@ -500,31 +508,33 @@ const TripForm = ({ navigation, route }) => {
       suggestedField === field && !values.isDynamicDailyBudget
         ? suggestTripFormAmount(field, values)
         : null;
+    const invalid = invalidFields.includes(field);
     return (
-      <View>
-        <Input
-          label={label}
-          style={styles.field}
-          inputStyle={inputStyle}
-          textInputConfig={{
-            testID: `trip-form-${field}`,
-            accessibilityLabel: label,
-            keyboardType: "decimal-pad",
-            onChangeText: (amount: string) => {
-              changeValues({ [field]: amount });
-              setSuggestedField(other);
-            },
-            value: values[field],
-          }}
-          invalid={invalidFields.includes(field)}
-        />
+      <View key={field}>
+        <FormRow label={label} invalid={invalid} shortValue>
+          <Input
+            inputStyle={styles.rowInput}
+            placeholder="0"
+            textInputConfig={{
+              testID: `trip-form-${field}`,
+              accessibilityLabel: label,
+              keyboardType: "decimal-pad",
+              onChangeText: (amount: string) => {
+                changeValues({ [field]: amount });
+                setSuggestedField(other);
+              },
+              value: values[field],
+            }}
+            invalid={invalid}
+          />
+        </FormRow>
         {suggestion ? (
           <Pressable
             testID={`trip-form-suggest-${field}`}
             accessibilityRole="button"
             style={({ pressed }) => [
-              styles.textButton,
-              pressed && GlobalStyles.pressed,
+              styles.suggestion,
+              pressed && Pressed.dim,
             ]}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -532,7 +542,12 @@ const TripForm = ({ navigation, route }) => {
               setSuggestedField(null);
             }}
           >
-            <Text style={[styles.link, { fontSize: layout.type(15) }]}>
+            <Ionicons
+              name="sparkles-outline"
+              size={scaled(16)}
+              color={Colors.brand2}
+            />
+            <Text style={styles.suggestionText}>
               {i18n.t(
                 field === "totalBudget"
                   ? "tripFormUseTotal"
@@ -554,9 +569,7 @@ const TripForm = ({ navigation, route }) => {
 
   const dates =
     values.startDate && values.endDate
-      ? `${toShortFormat(new Date(values.startDate))} – ${toShortFormat(
-          new Date(values.endDate)
-        )}`
+      ? toShortSpan(new Date(values.startDate), new Date(values.endDate))
       : null;
 
   return (
@@ -565,15 +578,16 @@ const TripForm = ({ navigation, route }) => {
       <ScrollView
         style={styles.body}
         contentContainerStyle={{
-          paddingHorizontal: layout.space(4),
-          paddingBottom: layout.space(5),
+          padding: layout.space(3),
+          paddingBottom: layout.space(6),
         }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
         <View
           pointerEvents={isSaving ? "none" : "auto"}
-          style={{ gap: layout.space(3) }}
+          // One column reads best at the width of a phone, also on an iPad.
+          style={[{ gap: layout.space(3) }, controlWidthStyle(layout)]}
         >
           {isAtFreeLimit ? (
             <FreeLimitNotice
@@ -583,77 +597,61 @@ const TripForm = ({ navigation, route }) => {
               })}
             />
           ) : null}
-          {formMode === "addAnother" ? (
-            <Text
-              testID="trip-form-subtitle"
-              style={[styles.subtitle, { fontSize: layout.type(15) }]}
-            >
-              {i18n.t("tripFormSubtitleAddAnother")}
-            </Text>
-          ) : null}
 
-          <Input
-            label={i18n.t("tripNameLabel")}
-            style={styles.field}
-            inputStyle={inputStyle}
-            textInputConfig={{
-              testID: "trip-form-name",
-              accessibilityLabel: i18n.t("tripNameLabel"),
-              onChangeText: (tripName: string) => changeValues({ tripName }),
-              value: values.tripName,
-            }}
-            invalid={invalidFields.includes("tripName")}
-            autoFocus={formMode !== "edit"}
-          />
+          <View>
+            <Input
+              label={i18n.t("tripNameLabel")}
+              textInputConfig={{
+                testID: "trip-form-name",
+                accessibilityLabel: i18n.t("tripNameLabel"),
+                onChangeText: (tripName: string) => changeValues({ tripName }),
+                value: values.tripName,
+              }}
+              invalid={invalidFields.includes("tripName")}
+              autoFocus={formMode !== "edit"}
+            />
+            {formMode === "addAnother" ? (
+              <Text testID="trip-form-subtitle" style={styles.subtitle}>
+                {i18n.t("tripFormSubtitleAddAnother")}
+              </Text>
+            ) : null}
+          </View>
 
-          <Pressable
+          <MoreOptionsToggle
             testID="trip-form-optional-toggle"
-            accessibilityRole="button"
-            accessibilityState={{ expanded: isOptionalOpen }}
-            style={({ pressed }) => [
-              styles.optionalToggle,
-              pressed && GlobalStyles.pressed,
-            ]}
+            label={i18n.t("tripFormOptionalDetails")}
+            expanded={isOptionalOpen}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setIsOptionalOpen((isOpen) => !isOpen);
             }}
-          >
-            <Text style={[styles.link, { fontSize: layout.type(16) }]}>
-              {i18n.t("tripFormOptionalDetails")}
-            </Text>
-            <Ionicons
-              name={isOptionalOpen ? "chevron-up" : "chevron-down"}
-              size={layout.type(18)}
-              color={GlobalStyles.colors.primary700}
-            />
-          </Pressable>
+          />
 
           {isOptionalOpen ? (
-            <View
-              testID="trip-form-optional-section"
-              style={{ gap: layout.space(3) }}
-            >
-              <View>
-                <View style={styles.labelRow}>
-                  <Text style={labelStyle}>
-                    {i18n.t("infoHomeCurrencyTitle")}
-                  </Text>
+            <FormCard testID="trip-form-optional-section">
+              <FormRow
+                label={i18n.t("infoHomeCurrencyTitle")}
+                invalid={invalidFields.includes("tripCurrency")}
+                // The value is a currency code, and "Devise du domicile" is long.
+                shortValue
+                labelAction={
                   <InfoButton
                     testID="trip-form-currency-info"
                     accessibilityLabel={i18n.t("infoHomeCurrencyTitle")}
                     onPress={() => openInfo("currency")}
                   />
-                </View>
+                }
+              >
                 <CurrencyPicker
+                  variant="row"
+                  shortValue
                   placeholder={values.tripCurrency}
                   countryValue={pickedCurrency?.split(" ")[0] || ""}
                   setCountryValue={setPickedCurrency}
                   onChangeValue={pickCurrencyHandler}
                   valid={!invalidFields.includes("tripCurrency")}
-                  isPlain
                 />
-              </View>
+              </FormRow>
 
               {renderBudgetField("totalBudget")}
               {values.isDynamicDailyBudget
@@ -661,13 +659,7 @@ const TripForm = ({ navigation, route }) => {
                 : renderBudgetField("dailyBudget")}
 
               <View style={styles.switchRow}>
-                <Text
-                  style={[
-                    styles.text,
-                    styles.switchLabel,
-                    { fontSize: layout.type(15) },
-                  ]}
-                >
+                <Text style={styles.switchLabel}>
                   {i18n.t("tripFormDynamicLabel")}
                 </Text>
                 <InfoButton
@@ -691,49 +683,29 @@ const TripForm = ({ navigation, route }) => {
                 />
               </View>
 
-              <View>
-                <Text style={labelStyle}>{i18n.t("datePickerLabel")}</Text>
-                <Pressable
-                  testID="trip-form-dates"
-                  accessibilityRole="button"
-                  accessibilityLabel={`${i18n.t("datePickerLabel")}, ${
-                    dates ?? i18n.t("tripFormAddDates")
-                  }`}
-                  style={({ pressed }) => [
-                    styles.dateRow,
-                    invalidFields.includes("endDate") && styles.dateRowInvalid,
-                    pressed && GlobalStyles.pressed,
-                  ]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setIsDatePickerOpen(true);
-                  }}
-                >
-                  <Text
-                    style={[
-                      dates ? styles.text : styles.link,
-                      { fontSize: layout.type(18) },
-                    ]}
-                  >
-                    {dates ?? i18n.t("tripFormAddDates")}
-                  </Text>
-                  <Ionicons
-                    name="calendar-outline"
-                    size={layout.type(22)}
-                    color={GlobalStyles.colors.primary700}
-                  />
-                </Pressable>
-              </View>
-            </View>
+              <FormStackedRow
+                testID="trip-form-dates"
+                label={i18n.t("datePickerLabel")}
+                value={dates ?? i18n.t("tripFormAddDates")}
+                isPlaceholder={!dates}
+                icon="calendar-outline"
+                invalid={invalidFields.includes("endDate")}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsDatePickerOpen(true);
+                }}
+              />
+            </FormCard>
           ) : null}
 
           {isEditing ? (
-            <View style={{ marginTop: layout.space(3) }}>
+            <View style={{ marginTop: layout.space(2), gap: layout.space(2) }}>
               <ActionRow
                 testID="trip-form-share"
                 label={i18n.t("inviteTraveller")}
                 icon="share-outline"
                 showChevron={false}
+                style={styles.action}
                 onPress={() =>
                   void inviteNomads(
                     navigation,
@@ -749,6 +721,9 @@ const TripForm = ({ navigation, route }) => {
                   label={i18n.t("leaveTrip")}
                   icon="exit-outline"
                   showChevron={false}
+                  // The way out of the budget stands apart from what is
+                  // done with it.
+                  style={[styles.action, { marginTop: layout.space(3) }]}
                   onPress={() => void leaveHandler()}
                 />
               ) : null}
@@ -766,7 +741,10 @@ const TripForm = ({ navigation, route }) => {
         busyTestID="trip-form-saving"
       />
       <DatePickerModal
+        title={i18n.t("datePickerLabel")}
         showDatePickerRange={isDatePickerOpen}
+        startDate={values.startDate}
+        endDate={values.endDate}
         onCancelRange={() => setIsDatePickerOpen(false)}
         onConfirmRange={pickDatesHandler}
       />
@@ -797,62 +775,54 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
-  text: {
-    color: GlobalStyles.colors.textColor,
+  loadFailed: {
+    ...Type.callout,
   },
   subtitle: {
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    color: Colors.ink3,
+    marginTop: 6,
+    marginLeft: 4,
   },
-  label: {
-    color: GlobalStyles.colors.textColor,
-  },
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  field: {
-    marginHorizontal: 0,
-    marginVertical: 0,
-  },
-  input: {
-    minHeight: 44,
-    paddingHorizontal: 0,
+  /** A text field inside a row of the card: no well of its own, value on the right. */
+  rowInput: {
+    ...Type.numeric,
+    minHeight: CONTROL_HEIGHT,
+    paddingLeft: FORM_ROW_SHORT_VALUE_START,
+    paddingRight: FORM_ROW_INSET,
+    borderWidth: 0,
+    borderRadius: 0,
     backgroundColor: "transparent",
-    textAlign: "left",
+    textAlign: "right",
+    fontSize: scaled(16),
   },
-  link: {
-    color: GlobalStyles.colors.primary700,
-    fontWeight: "600",
-  },
-  textButton: {
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  optionalToggle: {
-    minHeight: 44,
+  suggestion: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: FORM_ROW_INSET,
+    paddingBottom: 10,
+  },
+  suggestionText: {
+    ...Type.footnoteStrong,
+    color: Colors.brand2,
+    flex: 1,
   },
   switchRow: {
-    minHeight: 44,
+    minHeight: CONTROL_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    paddingVertical: 8,
+    paddingLeft: FORM_ROW_INSET,
+    paddingRight: 14,
   },
   switchLabel: {
+    ...Type.callout,
     flex: 1,
   },
-  dateRow: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: GlobalStyles.colors.gray700,
-  },
-  dateRowInvalid: {
-    borderBottomColor: GlobalStyles.colors.error500,
+  action: {
+    marginBottom: 0,
   },
 });

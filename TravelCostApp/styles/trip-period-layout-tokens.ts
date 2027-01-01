@@ -1,142 +1,70 @@
+import { scaled } from "../constants/theme";
 import type { LayoutProfile } from "../util/layout";
-import { constantScale, dynamicScale } from "../util/scalingUtil";
 
-function sharedPeriodChrome(_layout: LayoutProfile) {
+/**
+ * What scrolls away under the header of a tab fades into the ground over
+ * this height, below the header. The header ends this much earlier, and what
+ * scrolls below it starts with this much free room: so nothing is faded
+ * while a list rests at its top, and nothing moved.
+ */
+export const PINNED_HEADER_FADE_HEIGHT = 8;
+
+/**
+ * Layout of the header that leads Expenses and Overview: date line, budget
+ * name and the period switch. The same on both tabs, so switching tabs does
+ * not move anything.
+ */
+export function tripPeriodLayoutTokens(layout: LayoutProfile) {
+  const gutter = layout.space(3);
+  // a phone on its side has no height to spare
+  const isCompact = layout.orientation === "landscape" && !layout.isLargeScreen;
+  const gapBelow = isCompact ? layout.space(1) : layout.space(2);
+
   return {
+    isCompact,
+    gutter,
+    titleFontSize: scaled(isCompact ? 22 : 28),
+    container: {
+      paddingHorizontal: gutter,
+      paddingTop: isCompact ? layout.space(1) : layout.space(2),
+      // the rest of the gap is the free room that leads what scrolls
+      paddingBottom: Math.max(0, gapBelow - PINNED_HEADER_FADE_HEIGHT),
+    },
+    /** The line with the date, the connection and the sync mark. */
+    periodDateHeader: {
+      minHeight: scaled(18),
+      marginBottom: 2,
+    },
+    titleRow: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: layout.space(2),
+      minHeight: 44,
+    },
+    /** The period switch. */
     periodHeaderRow: {
       flexDirection: "row" as const,
-      justifyContent: "space-evenly" as const,
-      alignItems: "stretch" as const,
-      zIndex: 10,
-    },
-    headerCard: {
-      flex: 1,
-      maxWidth: "50%" as const,
-      borderRadius: 10,
-      borderWidth: 1,
-    },
-  };
-}
-
-/** Preserves pre-#387 narrow portrait phone chrome. */
-function narrowPortraitPeriodChrome(_layout: LayoutProfile) {
-  const shared = sharedPeriodChrome(_layout);
-
-  return {
-    periodHeaderLabelFontSize: dynamicScale(28, false, 0.5),
-    periodHeaderRow: {
-      ...shared.periodHeaderRow,
-      gap: dynamicScale(12, true),
-      marginTop: dynamicScale(18, true),
-      paddingHorizontal: dynamicScale(12),
-      marginBottom: dynamicScale(12, true),
-    },
-    periodDateHeader: {
-      marginTop: dynamicScale(12, true),
-      marginLeft: dynamicScale(18),
-      marginBottom: dynamicScale(-4, true),
-    },
-    headerCard: {
-      ...shared.headerCard,
-      minHeight: dynamicScale(52, true),
-      paddingVertical: dynamicScale(4, true),
-    },
-    dropdownContainer: {
-      marginTop: dynamicScale(2, true),
-    },
-    summaryCard: undefined,
-    dividerBar: {
-      marginTop: dynamicScale(12, true),
-      marginBottom: dynamicScale(12, true),
-    },
-  };
-}
-
-function landscapePeriodChrome(layout: LayoutProfile) {
-  const shared = sharedPeriodChrome(layout);
-
-  return {
-    periodHeaderLabelFontSize: layout.type(28),
-    periodHeaderRow: {
-      ...shared.periodHeaderRow,
-      gap: layout.space(2),
-      marginTop: layout.space(3),
-      paddingHorizontal: layout.space(3),
-      marginBottom: layout.space(2),
-      justifyContent: "space-between" as const,
       alignItems: "center" as const,
-      marginHorizontal: layout.space(3),
-    },
-    periodDateHeader: {
-      marginTop: layout.space(1),
-      marginLeft: layout.space(3),
-      marginBottom: layout.space(1),
-      alignSelf: "center" as const,
-    },
-    headerCard: {
-      ...shared.headerCard,
-      minHeight: layout.space(6),
-      paddingVertical: layout.space(1),
-    },
-    dropdownContainer: {
-      marginTop: layout.space(1),
-    },
-    summaryCard: undefined,
-    dividerBar: {
-      marginTop: layout.space(3),
-      marginBottom: layout.space(2),
+      marginTop: isCompact ? 0 : layout.space(2),
+      maxWidth: layout.controlMaxWidth,
+      width: "100%" as const,
     },
   };
-}
-
-function widePeriodChrome(layout: LayoutProfile) {
-  const shared = sharedPeriodChrome(layout);
-
-  return {
-    periodHeaderLabelFontSize: layout.type(28),
-    periodHeaderRow: {
-      ...shared.periodHeaderRow,
-      gap: layout.space(3),
-      marginTop: layout.space(4),
-      paddingHorizontal: layout.space(3),
-      marginBottom: layout.space(3),
-    },
-    periodDateHeader: {
-      marginTop: layout.space(3),
-      marginLeft: layout.space(4),
-      marginBottom: layout.space(1),
-    },
-    headerCard: {
-      ...shared.headerCard,
-      minHeight: layout.space(6),
-      paddingVertical: layout.space(1),
-    },
-    dropdownContainer: {
-      marginTop: 0,
-    },
-    // same height as the period card beside it, about 90pt on a 13" iPad
-    summaryCard: {
-      marginTop: 0,
-      minHeight: Math.round(constantScale(56, 0.5)),
-      paddingVertical: layout.space(1),
-    },
-    dividerBar: {
-      marginTop: layout.space(3),
-      marginBottom: layout.space(2),
-    },
-  };
-}
-
-export function tripPeriodLayoutTokens(layout: LayoutProfile) {
-  if (layout.breakpoint === "wide") {
-    return widePeriodChrome(layout);
-  }
-
-  if (layout.orientation === "landscape") {
-    return landscapePeriodChrome(layout);
-  }
-
-  return narrowPortraitPeriodChrome(layout);
 }
 
 export type TripPeriodLayoutTokens = ReturnType<typeof tripPeriodLayoutTokens>;
+
+/**
+ * Where the period switch starts below the top of the header, while the
+ * lines above it have their least height. What stands beside the header
+ * lines up with the switch by this, until the header has been measured.
+ */
+export function periodRowOffset(tokens: TripPeriodLayoutTokens) {
+  return (
+    tokens.container.paddingTop +
+    tokens.periodDateHeader.minHeight +
+    tokens.periodDateHeader.marginBottom +
+    tokens.titleRow.minHeight +
+    tokens.periodHeaderRow.marginTop
+  );
+}

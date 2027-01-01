@@ -18,13 +18,14 @@ jest.mock("react-native-toast-message", () => ({
   },
 }));
 
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { Modal, StyleSheet } from "react-native";
 import * as Progress from "react-native-progress";
 
 import { i18n } from "../../i18n/i18n";
 import ExpensesSummary from "../../components/ExpensesOutput/ExpensesSummary";
 import { GlobalStyles } from "../../constants/styles";
+import { Colors, Radius } from "../../constants/theme";
 import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
@@ -49,6 +50,26 @@ describe("ExpensesSummary", () => {
     );
 
     expect(screen.getByText(/75/)).toBeTruthy();
+  });
+
+  it("wraps a long heading beside the budget status instead of cutting it", () => {
+    const expenses = [makeExpense({ calcAmount: 75, amount: 75 })];
+
+    const screen = renderWithAppProviders(
+      <ExpensesSummary expenses={expenses} periodName="month" />,
+      {
+        wrapNavigation: false,
+        trip: { dailyBudget: "45", totalBudget: "3500" },
+        expenses: {
+          expenses,
+          getRecentExpenses: () => expenses,
+        },
+      }
+    );
+
+    // "Diesen Monat ausgegeben" needs a second line on a phone
+    expect(screen.getByTestId("expenses-summary-heading").props.numberOfLines).toBe(2);
+    expect(screen.getByTestId("expenses-summary-status")).toBeTruthy();
   });
 
   it("still shows summary when leftover gate flag is set on an Active trip", () => {
@@ -148,7 +169,7 @@ describe("ExpensesSummary", () => {
     expect(screen.queryByTestId("expenses-summary-progress")).toBeNull();
   });
 
-  it("uses dropdown-matching shadow chrome on the budget summary pressable", () => {
+  it("is a white card with the shadow and the wide corners of a lead card", () => {
     const expenses = [makeExpense({ calcAmount: 75, amount: 75 })];
 
     const screen = renderWithAppProviders(
@@ -167,16 +188,16 @@ describe("ExpensesSummary", () => {
       string,
       unknown
     >;
-    const dropdownChrome = StyleSheet.flatten(
+    const card = StyleSheet.flatten(
       shadowRegressionStyles.expensesSummaryContainer
     ) as Record<string, unknown>;
 
-    expect(flat.borderWidth).toBe(dropdownChrome.borderWidth);
-    expect(flat.shadowColor).toBe(dropdownChrome.shadowColor);
-    expect(flat.flex).toBe(dropdownChrome.flex);
-    expect(flat.maxWidth).toBe(dropdownChrome.maxWidth);
-    expect(flat.alignItems).toBe("center");
-    expect(flat.paddingTop).toBeUndefined();
+    expect(flat.backgroundColor).toBe(Colors.surface);
+    expect(flat.borderRadius).toBe(Radius.xl);
+    expect(flat.shadowColor).toBe(card.shadowColor);
+    expect(flat.shadowOpacity).toBe(card.shadowOpacity);
+    // the sum and the meter read from the left edge, like the lists below
+    expect(flat.alignItems).toBeUndefined();
   });
 
   it("opens the budget overview modal on press and dismisses via close", () => {
@@ -193,14 +214,30 @@ describe("ExpensesSummary", () => {
       },
     );
 
-    expect(screen.queryByText(i18n.t("overview"))).toBeNull();
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
 
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
 
-    expect(screen.getByText(i18n.t("overview"))).toBeTruthy();
+    expect(screen.getByTestId("budget-overview-close")).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("budget-overview-close"));
 
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
+  });
+
+  it("titles the dialog with what it shows, not with the name of a tab", () => {
+    const expenses = [makeExpense({ calcAmount: 75, amount: 75 })];
+    const screen = renderWithAppProviders(
+      <ExpensesSummary expenses={expenses} periodName="month" />,
+      {
+        wrapNavigation: false,
+        expenses: { expenses, getRecentExpenses: () => expenses },
+      },
+    );
+
+    fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
+
+    expect(screen.getByRole("header", { name: i18n.t("budget") })).toBeTruthy();
     expect(screen.queryByText(i18n.t("overview"))).toBeNull();
   });
 
@@ -249,7 +286,7 @@ describe("ExpensesSummary", () => {
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
     fireEvent.press(screen.getByTestId("budget-overview-backdrop"));
 
-    expect(screen.queryByText(i18n.t("overview"))).toBeNull();
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
   });
 
   it("shows spent and budget instead of an empty card for a single traveller", () => {
@@ -269,7 +306,7 @@ describe("ExpensesSummary", () => {
 
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
 
-    expect(screen.getByText(i18n.t("overview"))).toBeTruthy();
+    expect(screen.getByTestId("budget-overview-close")).toBeTruthy();
     expect(
       screen.queryByText(new RegExp(i18n.t("budgetPerTraveller"))),
     ).toBeNull();
@@ -316,7 +353,7 @@ describe("ExpensesSummary", () => {
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
     fireEvent(screen.UNSAFE_getByType(Modal), "requestClose");
 
-    expect(screen.queryByText(i18n.t("overview"))).toBeNull();
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
   });
 
   describe("daily budget without a total budget", () => {
@@ -377,7 +414,7 @@ describe("ExpensesSummary", () => {
 
         expect(bar.props.color).toBe(primary500);
         expect(bar.props.progress).toBeCloseTo(105 / 420);
-        expect(bar.props.unfilledColor).toBe(GlobalStyles.colors.gray600);
+        expect(bar.props.unfilledColor).toBe(Colors.sunken);
       },
     );
 
@@ -413,9 +450,17 @@ describe("ExpensesSummary", () => {
           new RegExp(`${i18n.t("budgetPerTraveller")}: €210 / `),
         ),
       ).toBeTruthy();
+      // on the card's status mark and in the overview
       expect(
-        screen.getByText(new RegExp(i18n.t("trafficLightOverBudgetAndAverage"))),
+        within(screen.getByTestId("expenses-summary-status")).getByText(
+          i18n.t("trafficLightOverBudgetAndAverage"),
+        ),
       ).toBeTruthy();
+      expect(
+        screen.getAllByText(
+          new RegExp(i18n.t("trafficLightOverBudgetAndAverage")),
+        ),
+      ).toHaveLength(2);
     });
   });
 });

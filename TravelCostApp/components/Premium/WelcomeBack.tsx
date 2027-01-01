@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { DateTime } from "luxon";
 
 import { MAX_TRIPS_NONPREMIUM } from "../../confAppConstants";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { UserContext } from "../../store/user-context";
@@ -27,11 +27,10 @@ const WelcomeBack = ({ endedOn }: { endedOn: DateTime }) => {
     budgets > MAX_TRIPS_NONPREMIUM &&
       i18n.t("paywallBackBudgets", { count: budgets }),
   ].filter(Boolean);
-  const textSize = { fontSize: layout.type(16) };
 
   return (
     <View testID="paywall-welcome-back" style={{ gap: layout.space(1) }}>
-      <Text style={[styles.text, textSize]}>
+      <Text style={styles.text}>
         {[
           i18n.t("paywallBackEnded", { date: _toDayMonthString(endedOn) }),
           kept.length > 0 && i18n.t("paywallBackKept"),
@@ -40,9 +39,7 @@ const WelcomeBack = ({ endedOn }: { endedOn: DateTime }) => {
           .join(" ")}
       </Text>
       {kept.length > 0 ? (
-        <Text style={[styles.text, styles.kept, textSize]}>
-          {kept.join("   ")}
-        </Text>
+        <Text style={[styles.text, styles.kept]}>{kept.join("   ")}</Text>
       ) : null}
     </View>
   );
@@ -52,11 +49,12 @@ export default WelcomeBack;
 
 const styles = StyleSheet.create({
   text: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
+    color: Colors.ink2,
     textAlign: "center",
   },
   kept: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "700",
+    color: Colors.brand,
+    fontWeight: "600",
   },
 });

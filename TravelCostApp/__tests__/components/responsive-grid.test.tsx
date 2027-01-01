@@ -30,7 +30,6 @@ describe("ResponsiveGrid", () => {
     ) as Record<string, unknown>;
 
     expect(gridStyle.flexDirection).toBe("row");
-    expect(gridStyle.flexWrap).toBe("wrap");
 
     const [leftColumn, rightColumn] = screen.getAllByTestId("responsive-grid-column");
     expect(within(leftColumn).getByTestId("grid-item-one")).toBeTruthy();
@@ -38,6 +37,48 @@ describe("ResponsiveGrid", () => {
     expect(within(rightColumn).getByTestId("grid-item-two")).toBeTruthy();
     expect(within(rightColumn).getByTestId("grid-item-four")).toBeTruthy();
   });
+
+  it.each([
+    ["an iPad upright", 820, 1180],
+    ["a phone on its side", 844, 390],
+    ["an iPad on its side", 1180, 820],
+    ["a desktop window", 1512, 945],
+  ])(
+    "keeps the two columns side by side on %s: they share the row, so the gap cannot push one below the other",
+    (_name, width, height) => {
+      const layout = layoutFor({ width, height });
+      const screen = renderWithAppProviders(
+        <ResponsiveGrid
+          testID="responsive-grid"
+          layout={layout}
+          columnWidths={[2, 1]}
+          items={[
+            { key: "one", render: () => <Text>One</Text> },
+            { key: "two", render: () => <Text>Two</Text> },
+          ]}
+        />,
+        { wrapNavigation: false }
+      );
+      const grid = StyleSheet.flatten(
+        screen.getByTestId("responsive-grid").props.style
+      ) as Record<string, unknown>;
+      const [left, right] = screen
+        .getAllByTestId("responsive-grid-column")
+        .map(
+          (column) =>
+            StyleSheet.flatten(column.props.style) as Record<string, unknown>
+        );
+
+      // one row that does not wrap, with the page's gap between the columns
+      expect(grid.flexDirection).toBe("row");
+      expect(grid.flexWrap).toBeUndefined();
+      expect(grid.gap).toBe(layout.space(3));
+      // Each column starts from nothing and grows by its weight. Half of the
+      // row each, plus the gap, was more than the row.
+      expect(left).toMatchObject({ flexBasis: 0, flexGrow: 2, minWidth: 0 });
+      expect(right).toMatchObject({ flexBasis: 0, flexGrow: 1, minWidth: 0 });
+    }
+  );
 
   it("uses two columns from the modal breakpoint upward", () => {
     const layout = layoutFor({ width: 700, height: 900 });

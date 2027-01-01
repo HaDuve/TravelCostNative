@@ -1,15 +1,14 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
-import { ActivityIndicator } from "react-native-paper";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { GlobalStyles } from "../../constants/styles";
-import { dynamicScale } from "../../util/scalingUtil";
+import { Colors } from "../../constants/theme";
 
 interface MiniSyncIndicatorProps {
   isVisible: boolean;
   size?: number;
 }
 
+/** A small spinner beside the date while Expenses sync. Keeps its place when idle. */
 const MiniSyncIndicator: React.FC<MiniSyncIndicatorProps> = ({
   isVisible,
   size = 12,
@@ -17,7 +16,11 @@ const MiniSyncIndicator: React.FC<MiniSyncIndicatorProps> = ({
   return (
     <View style={[styles.container, { width: size, height: size }]}>
       {isVisible && (
-        <ActivityIndicator size={size} color={GlobalStyles.colors.primary500} />
+        <ActivityIndicator
+          size="small"
+          color={Colors.brand2}
+          style={{ transform: [{ scale: size / 20 }] }}
+        />
       )}
     </View>
   );
@@ -27,7 +30,6 @@ const styles = StyleSheet.create({
   container: {
     justifyContent: "center",
     alignItems: "center",
-    marginRight: dynamicScale(12, false, 0.5),
   },
 });
 

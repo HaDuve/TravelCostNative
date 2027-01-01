@@ -1,40 +1,69 @@
-import { useState } from "react";
-import React, {
-  Alert,
-  StyleSheet,
-  View,
-  Text,
-  ScrollView,
+import React, { useState } from "react";
+import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
-
-import { useHeaderHeight } from "@react-navigation/elements";
-
-import { i18n } from "../../i18n/i18n";
-
-import { useNavigation } from "@react-navigation/native";
-
-import ActionRow from "../UI/ActionRow";
-import AuthForm from "./AuthForm";
-import { GlobalStyles } from "../../constants/styles";
-import { useLayoutProfile } from "../../store/layout-context";
+import { useNavigation, type ParamListBase } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import PropTypes from "prop-types";
-import {
-  dynamicScale,
-} from "../../util/scalingUtil";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Colors, Pressed, Type } from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
+import { useKeyboardVisible } from "../../hooks/useKeyboardVisible";
+import { useLayoutProfile } from "../../store/layout-context";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
+import AuthForm from "./AuthForm";
 
-function AuthContent({ isLogin, onAuthenticate, isConnected }) {
-  const navigation = useNavigation();
-  const { isDesktop } = useLayoutProfile();
+/** The widest the form gets, on an iPad or a Mac. */
+const FORM_MAX_WIDTH = 420;
 
-  const [credentialsInvalid, setCredentialsInvalid] = useState({
-    name: false,
-    email: false,
-    password: false,
-  });
+const NOTHING_INVALID = { name: false, email: false, password: false };
+
+type AuthContentProps = {
+  isLogin?: boolean;
+  isConnected?: boolean;
+  onAuthenticate: (credentials: {
+    name: string;
+    email: string;
+    password: string;
+  }) => void | Promise<void>;
+  /** Why the last attempt failed, shown below the password. */
+  authError?: string | null;
+  /** Called when the Traveller starts to correct what was entered. */
+  onAuthErrorDismissed?: () => void;
+};
+
+/** A sign-in or sign-up screen: the form and the way to the other one. */
+function AuthContent({
+  isLogin,
+  onAuthenticate,
+  isConnected,
+  authError = null,
+  onAuthErrorDismissed,
+}: AuthContentProps) {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<ParamListBase>>();
+  const layout = useLayoutProfile();
+  const insets = useSafeAreaInsets();
+  // With the keyboard up, the fields and the button are what has to fit.
+  const isTyping = useKeyboardVisible();
+
+  const [credentialsInvalid, setCredentialsInvalid] = useState(NOTHING_INVALID);
+
+  /** A field that is being corrected no longer shows what was wrong with it. */
+  function fieldEditedHandler(field: keyof typeof NOTHING_INVALID) {
+    setCredentialsInvalid((invalid) =>
+      invalid[field] ? { ...invalid, [field]: false } : invalid,
+    );
+    if (authError) onAuthErrorDismissed?.();
+  }
 
   function switchAuthModeHandler() {
     trackEvent(VexoEvents.AUTH_MODE_SWITCHED, {
@@ -64,7 +93,7 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
     const passwordIsValid = password?.length > 5;
 
     if ((!nameIsValid || !emailIsValid || !passwordIsValid) && !isLogin) {
-      Alert.alert(i18n.t("authError"), i18n.t("invalidInput"));
+      // Each field says below itself what is wrong with it.
       setCredentialsInvalid({
         name: !nameIsValid,
         email: !emailIsValid,
@@ -72,6 +101,7 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
       });
       return;
     }
+    setCredentialsInvalid(NOTHING_INVALID);
 
     // Track auth form submission
     trackEvent(VexoEvents.AUTH_FORM_SUBMITTED, {
@@ -82,36 +112,51 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
     await onAuthenticate({ name, email, password });
   }
 
-  const headerHeight = useHeaderHeight();
-
   return (
     <KeyboardAvoidingView
-      behavior={Platform.select({ android: undefined, ios: "position" })}
-      keyboardVerticalOffset={Platform.select({
-        android: headerHeight,
-        ios: 0,
-      })}
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView style={styles.container}>
-        <View style={[styles.authContent, isDesktop && styles.authContentDesktop]}>
+      <ScrollView
+        testID="auth-scroll"
+        style={styles.screen}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.content,
+          isTyping && styles.contentTyping,
+          {
+            paddingHorizontal: layout.space(4),
+            paddingTop: insets.top + layout.space(isTyping ? 2 : 5),
+            paddingBottom: insets.bottom + layout.space(5),
+          },
+        ]}
+      >
+        <View testID="auth-content" style={styles.column}>
           <AuthForm
             isLogin={isLogin}
             isConnected={isConnected}
+            isCompact={isTyping}
             onSubmit={submitHandler}
+            onFieldEdited={fieldEditedHandler}
             credentialsInvalid={credentialsInvalid}
+            authError={authError}
           />
-          <View style={styles.buttons}>
-            <Text style={styles.secondaryText}>
+          <View style={styles.switchRow}>
+            <Text style={styles.switchText}>
               {isLogin ? i18n.t("noAccountText") : i18n.t("alreadyAccountText")}
             </Text>
-            <ActionRow
-              tier="secondary"
-              label={isLogin ? i18n.t("createNewUser") : i18n.t("loginInstead")}
-              icon="swap-horizontal-outline"
-              showChevron={false}
-              compact
+            <Pressable
+              testID="auth-switch-mode"
+              accessibilityRole="button"
+              hitSlop={12}
               onPress={switchAuthModeHandler}
-            />
+              style={({ pressed }) => pressed && Pressed.dim}
+            >
+              <Text style={styles.switchLink}>
+                {isLogin ? i18n.t("createNewUser") : i18n.t("loginInstead")}
+              </Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
@@ -125,54 +170,42 @@ AuthContent.propTypes = {
   onAuthenticate: PropTypes.func.isRequired,
   isLogin: PropTypes.bool,
   isConnected: PropTypes.bool,
+  authError: PropTypes.string,
+  onAuthErrorDismissed: PropTypes.func,
 };
 
 const styles = StyleSheet.create({
-  container: {
-    // flex: 1,
-    // backgroundColor: GlobalStyles.colors.backgroundColor,
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.canvas,
   },
-  authContent: {
-    padding: dynamicScale(16),
-    marginTop: dynamicScale(30, true),
-    marginBottom: dynamicScale(20, true),
-    marginHorizontal: dynamicScale(16),
-    ...Platform.select({
-      android: {
-        marginBottom: dynamicScale(60, true),
-      },
-    }),
-    borderRadius: 8,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    ...Platform.select({
-      ios: {
-        shadowColor: GlobalStyles.colors.textColor,
-        shadowOffset: { width: 1, height: 1 },
-        shadowOpacity: 0.35,
-        shadowRadius: 4,
-      },
-      android: {
-        elevation: 10,
-      },
-    }),
-  },
-  authContentDesktop: {
-    width: 480,
-    alignSelf: "center",
-    marginTop: 80,
-    paddingHorizontal: 32,
-  },
-  buttons: {
-    flexDirection: i18n.locale !== "en" ? "column" : "row",
-    marginTop: dynamicScale(16, true),
-    alignItems: "center",
+  content: {
+    flexGrow: 1,
     justifyContent: "center",
   },
-  secondaryText: {
-    fontSize: dynamicScale(14, false, 0.5),
-    paddingVertical: dynamicScale(8, true),
-    paddingHorizontal: dynamicScale(6),
-    color: GlobalStyles.colors.gray700,
-    fontWeight: "300",
+  contentTyping: {
+    justifyContent: "flex-start",
+  },
+  column: {
+    width: "100%",
+    maxWidth: FORM_MAX_WIDTH,
+    alignSelf: "center",
+  },
+  switchRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    columnGap: 6,
+    rowGap: 4,
+    marginTop: 28,
+  },
+  switchText: {
+    ...Type.subhead,
+    color: Colors.ink2,
+  },
+  switchLink: {
+    ...Type.subheadStrong,
+    color: Colors.brand2,
   },
 });

@@ -3,10 +3,9 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import { GlobalStyles } from "../../constants/styles";
+import { cardStyle, Colors, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
-import { actionRowCardShell } from "../../styles/action-row-tokens";
 import safeLogError from "../../util/error";
 import { fetchTips, giveTip, type Tip } from "../../util/tips";
 import { VexoEvents } from "../../util/vexo-constants";
@@ -58,30 +57,20 @@ const TipJar = () => {
 
   const isThanks = answer === "thanks";
   const isStacked = fontScale >= 1.4;
-  const textStyle = [
-    styles.text,
-    { fontSize: layout.type(16), lineHeight: layout.type(23) },
-  ];
 
   return (
     <Animated.View
       testID="about-me-tips"
       entering={FadeIn.duration(300)}
-      style={[
-        actionRowCardShell,
-        { gap: layout.space(1), padding: layout.space(4) },
-      ]}
+      style={[styles.card, { gap: layout.space(1), padding: layout.space(4) }]}
     >
-      <Text
-        accessibilityRole="header"
-        style={[styles.title, { fontSize: layout.type(20) }]}
-      >
+      <Text accessibilityRole="header" style={styles.title}>
         {i18n.t(isThanks ? "aboutMeTipThanksTitle" : "aboutMeTipTitle")}
       </Text>
       <Text
         testID={isThanks ? "about-me-thanks" : undefined}
         accessibilityRole={isThanks ? "alert" : undefined}
-        style={textStyle}
+        style={styles.text}
       >
         {i18n.t(isThanks ? "aboutMeTipThanks" : "aboutMeTipText")}
       </Text>
@@ -111,11 +100,7 @@ const TipJar = () => {
         <Text
           testID="about-me-tip-message"
           accessibilityRole="alert"
-          style={[
-            styles.text,
-            answer === "failed" && styles.error,
-            { fontSize: layout.type(14) },
-          ]}
+          style={[styles.message, answer === "failed" && styles.error]}
         >
           {i18n.t(
             answer === "pending" ? "aboutMeTipPending" : "aboutMeTipFailed",
@@ -129,15 +114,23 @@ const TipJar = () => {
 export default TipJar;
 
 const styles = StyleSheet.create({
+  card: {
+    ...cardStyle,
+  },
   title: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "700",
+    ...Type.title3,
   },
   text: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
+    color: Colors.ink2,
+    lineHeight: scaled(23),
+  },
+  message: {
+    ...Type.subhead,
+    color: Colors.ink2,
   },
   error: {
-    color: GlobalStyles.colors.error500,
+    color: Colors.negativeText,
   },
   row: {
     flexDirection: "row",

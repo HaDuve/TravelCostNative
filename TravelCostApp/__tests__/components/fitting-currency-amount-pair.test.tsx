@@ -165,4 +165,33 @@ describe("FittingCurrencyAmountPair", () => {
     expect(screen.getByText("∞")).toBeTruthy();
     expect(screen.queryByText("10k€")).toBeNull();
   });
+
+  it("measures the pair at the text size it is shown at", () => {
+    render(
+      <FittingCurrencyAmountPair
+        spent={10_000}
+        budget={20_000}
+        currency="EUR"
+        locale="de"
+        textStyle={{ fontSize: 12, fontWeight: "bold" }}
+        maxFontSizeMultiplier={1.3}
+        testID="fitting-currency-pair"
+      />
+    );
+
+    const probe = screen.getByTestId("fitting-currency-pair-full-probe", {
+      includeHiddenElements: true,
+    });
+    const shown = [
+      screen.getByText(/10\.000/),
+      screen.getByText("/"),
+      screen.getByText(/20\.000/),
+    ];
+
+    // A probe that grew further than the amounts would call a pair too wide
+    // that fits, and the other way round.
+    for (const text of [probe, ...shown]) {
+      expect(text.props.maxFontSizeMultiplier).toBe(1.3);
+    }
+  });
 });

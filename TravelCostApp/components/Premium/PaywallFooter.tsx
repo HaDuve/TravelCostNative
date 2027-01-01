@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 import { MODAL_MAX_WIDTH } from "../../util/modal-frame-layout";
 
@@ -40,8 +40,8 @@ export default PaywallFooter;
 
 const styles = StyleSheet.create({
   footer: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderTopColor: GlobalStyles.colors.gray500,
+    backgroundColor: Colors.canvas,
+    borderTopColor: Colors.line,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   content: {

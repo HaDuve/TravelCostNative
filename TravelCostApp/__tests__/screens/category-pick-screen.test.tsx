@@ -1,6 +1,11 @@
 import * as React from "react";
 import { Alert, FlatList, StyleSheet } from "react-native";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => {
   const ReactActual = require("react");
@@ -113,6 +118,11 @@ import {
 } from "../fixtures/app-providers";
 import { en } from "../../i18n/supportedLanguages";
 import { layoutFor } from "../../util/layout";
+import {
+  CATEGORY_LABEL_MAX_FONT_SCALE,
+  CATEGORY_TILE_BORDER,
+  CATEGORY_TILE_ICON,
+} from "../../styles/category-pick-layout-tokens";
 import {
   categoryPickTileMinHeight,
   fillLastCategoryRow,
@@ -389,7 +399,7 @@ describe("CategoryPickScreen", () => {
     expect(list.props.numColumns).toBe(3);
   });
 
-  it("grows category tile minHeight with large Dynamic Type fontScale", async () => {
+  it("grows category tile minHeight with large Dynamic Type fontScale, as far as the labels grow", async () => {
     useWindowDimensionsSpy.mockReturnValue({
       width: 390,
       height: 844,
@@ -409,10 +419,77 @@ describe("CategoryPickScreen", () => {
       typeof styleProp === "function" ? styleProp({ pressed: false }) : styleProp;
     const style = StyleSheet.flatten(resolved) as { minHeight?: number };
     const layout = layoutFor({ width: 390, height: 844 });
-    expect(style.minHeight).toBe(categoryPickTileMinHeight(layout, 2));
+    expect(style.minHeight).toBe(
+      categoryPickTileMinHeight(layout, CATEGORY_LABEL_MAX_FONT_SCALE)
+    );
     expect(style.minHeight).toBeGreaterThan(
       categoryPickTileMinHeight(layout, 1)
     );
+    // every label stops growing at the same point, so they stay one size
+    const label = within(tile).getByText("Food");
+    expect(label.props.maxFontSizeMultiplier).toBe(
+      CATEGORY_LABEL_MAX_FONT_SCALE
+    );
+  });
+
+  it("keeps the icons of a row on one line and the tag above them, whatever the label needs", async () => {
+    const { screen } = renderScreen(
+      { expenseId: "e1" },
+      { navigate: jest.fn(), goBack: jest.fn() },
+      WITHOUT_PREMIUM
+    );
+
+    expect(await screen.findByText("1 free")).toBeTruthy();
+
+    const contentOf = (testID: string) =>
+      StyleSheet.flatten(
+        within(screen.getByTestId(testID)).getByTestId(
+          "category-tile-content"
+        ).props.style
+      ) as { justifyContent?: string; paddingTop?: number };
+    const food = contentOf("category-pick-tile-food");
+    const newTile = contentOf("category-pick-tile-newCat");
+
+    // from the top: a second line of the label goes down, the icon stays
+    expect(food.justifyContent).toBe("flex-start");
+    expect(newTile.paddingTop).toBe(food.paddingTop);
+
+    const tag = StyleSheet.flatten(
+      screen.getByTestId("category-tile-tag").props.style
+    ) as { top: number; paddingVertical: number };
+    const tagText = within(
+      screen.getByTestId("category-tile-tag")
+    ).getByText(/.+/);
+    const tagLine = (
+      StyleSheet.flatten(tagText.props.style) as { lineHeight: number }
+    ).lineHeight;
+    // the glyph of the icon starts a good fifth into its square
+    const glyphTop =
+      CATEGORY_TILE_BORDER + (food.paddingTop as number) + CATEGORY_TILE_ICON * 0.2;
+    expect(tag.top + tagLine + tag.paddingVertical * 2).toBeLessThan(glyphTop);
+  });
+
+  it("stands every tile in the same plain cell, so the tiles of a row are equally wide", async () => {
+    const { screen } = renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("category-pick-tile-food")).toBeTruthy();
+    });
+
+    const tiles = screen.getAllByTestId(/^category-pick-tile-/);
+    const cells = screen
+      .getAllByTestId("category-pick-cell")
+      .map((cell) => StyleSheet.flatten(cell.props.style));
+
+    expect(tiles.map((tile) => tile.props.testID)).toContain(
+      "category-pick-tile-newCat"
+    );
+    expect(cells).toHaveLength(tiles.length);
+    cells.forEach((cell) => {
+      expect(cell).toEqual(cells[0]);
+      expect(cell.flex).toBe(1);
+      expect(cell.borderWidth).toBeUndefined();
+    });
   });
 
   it("does not show a full-screen spinner when picking a cached category", async () => {

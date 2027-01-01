@@ -104,19 +104,12 @@ const navigation = {
   goBack: jest.fn(),
 };
 
-function stackActionTestIds(stack: ReturnType<typeof renderWithAppProviders>) {
-  const stackNode = stack.getByTestId("action-row-stack");
-  return React.Children.toArray(stackNode.props.children).map(
-    (child: React.ReactElement) => child.props.testID
-  );
-}
-
 function rowShowsChevron(
   screen: ReturnType<typeof renderWithAppProviders>,
   testID: string
 ) {
   const row = screen.getByTestId(testID);
-  return within(row).queryAllByText("›").length > 0;
+  return within(row).queryAllByTestId("icon-chevron-forward").length > 0;
 }
 
 describe("form ActionRow footers", () => {
@@ -143,48 +136,11 @@ describe("form ActionRow footers", () => {
   });
 
   describe("ExpenseForm", () => {
-    it("stacks primary submit above cancel in the footer", async () => {
+    it("commits with one row and leaves through the X, without a Cancel", () => {
+      const onCancel = jest.fn();
       const screen = renderWithAppProviders(
         <ExpenseForm
-          onCancel={jest.fn()}
-          onSubmit={jest.fn(async () => {})}
-          submitButtonLabel={i18n.t("add")}
-          isEditing={false}
-          defaultValues={makeExpense({
-            amount: 0,
-            description: "",
-            whoPaid: "",
-            splitList: [],
-            listEQUAL: [],
-          })}
-          pickedCat="food"
-          navigation={navigation as any}
-          editedExpenseId="TEMP_EXPENSE_ID"
-          newCat={false}
-          iconName="food"
-          dateISO=""
-        />,
-        {
-          trip: {
-            tripid: "t1",
-            tripCurrency: "EUR",
-            travellers: [{ uid: "u1", userName: "Alice" }],
-            fetchAndSetTravellers: jest.fn(async () => {}),
-          },
-          user: { userName: "Alice", lastCurrency: "EUR", lastCountry: "DE" },
-        }
-      );
-
-      expect(stackActionTestIds(screen)).toEqual([
-        "expense-form-submit",
-        "expense-form-cancel",
-      ]);
-    });
-
-    it("hides chevrons on footer commits", async () => {
-      const screen = renderWithAppProviders(
-        <ExpenseForm
-          onCancel={jest.fn()}
+          onCancel={onCancel}
           onSubmit={jest.fn(async () => {})}
           submitButtonLabel={i18n.t("add")}
           isEditing={false}
@@ -214,7 +170,11 @@ describe("form ActionRow footers", () => {
       );
 
       expect(rowShowsChevron(screen, "expense-form-submit")).toBe(false);
-      expect(rowShowsChevron(screen, "expense-form-cancel")).toBe(false);
+      expect(screen.queryByTestId("expense-form-cancel")).toBeNull();
+      expect(screen.queryByText(i18n.t("cancel"))).toBeNull();
+
+      fireEvent.press(screen.getByTestId("expense-form-close"));
+      expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
     it("hides local price row when Ask AI for good prices is off", () => {

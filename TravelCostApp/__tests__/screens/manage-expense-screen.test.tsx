@@ -37,16 +37,24 @@ const { Toast } = jest.requireMock(
 
 function renderScreen(
   params: Record<string, unknown> = {},
-  expenses = [makeExpense({ id: "e1", description: "Ramen" })]
+  expenses = [makeExpense({ id: "e1", description: "Ramen" })],
+  /** The screens of the stack from the tabs up, the form last. */
+  stack?: string[]
 ) {
   const navigation = {
     navigate: jest.fn(),
     pop: jest.fn(),
     popToTop: jest.fn(),
     goBack: jest.fn(),
+    ...(stack
+      ? { getState: () => ({ routes: stack.map((key) => ({ key })) }) }
+      : {}),
   };
   renderWithAppProviders(
-    <ManageExpense route={{ params }} navigation={navigation} />,
+    <ManageExpense
+      route={{ params, key: stack?.[stack.length - 1] }}
+      navigation={navigation}
+    />,
     { wrapNavigation: false, expenses: { expenses } }
   );
   const calls = mockExpenseForm.mock.calls;
@@ -69,6 +77,25 @@ describe("ManageExpense screen", () => {
     expect(form.navigation).toBe(navigation);
     expect(form.onSubmit).toEqual(expect.any(Function));
     expect(form.onCancel).toEqual(expect.any(Function));
+  });
+
+  it("is left with the X as the first sheet above the tabs, and with the chevron after the category sheet", () => {
+    // edited from the list of Expenses: the form is the only sheet
+    expect(
+      renderScreen({ expenseId: "e1" }, undefined, ["tabs", "form"]).form
+        .leading
+    ).toBe("close");
+    // added with the plus button: the sheet that picks the category lies
+    // below, and leaving the form goes back to it
+    expect(
+      renderScreen({ pickedCat: "food" }, undefined, [
+        "tabs",
+        "category",
+        "form",
+      ]).form.leading
+    ).toBe("back");
+    // where the stack cannot be read, the X
+    expect(renderScreen().form.leading).toBe("close");
   });
 
   it("opens the form of the Expense that is edited, with its delete action", () => {

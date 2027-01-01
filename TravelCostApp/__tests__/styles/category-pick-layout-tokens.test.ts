@@ -1,10 +1,13 @@
 import {
+  CATEGORY_LABEL_MAX_FONT_SCALE,
   CATEGORY_TILE_BORDER,
+  CATEGORY_TILE_ICON,
   categoryGridFontSize,
   categoryPickLayoutTokens,
   categoryTileFontSize,
 } from "../../styles/category-pick-layout-tokens";
 import { ActionRowTokens } from "../../styles/action-row-tokens";
+import { scaled } from "../../constants/theme";
 import { layoutFor } from "../../util/layout";
 import { categoryPickTileMinHeight } from "../../util/category-pick";
 
@@ -27,12 +30,39 @@ describe("categoryPickLayoutTokens", () => {
     expect(tokens.tileBorderRadius).not.toBe(12);
   });
 
-  it("grows tile minHeight with fontScale", () => {
+  it("grows tile minHeight with fontScale, as far as the labels grow", () => {
     const normal = categoryPickLayoutTokens(layout, 1, 390);
-    const large = categoryPickLayoutTokens(layout, 2, 390);
+    const large = categoryPickLayoutTokens(layout, 1.15, 390);
+    const largest = categoryPickLayoutTokens(layout, 2, 390);
     expect(normal.tileMinHeight).toBe(categoryPickTileMinHeight(layout, 1));
-    expect(large.tileMinHeight).toBe(categoryPickTileMinHeight(layout, 2));
+    expect(large.tileMinHeight).toBe(categoryPickTileMinHeight(layout, 1.15));
     expect(large.tileMinHeight).toBeGreaterThan(normal.tileMinHeight);
+    // an accessibility size: labels and tiles stop at their limit
+    expect(largest.labelMaxFontScale).toBe(CATEGORY_LABEL_MAX_FONT_SCALE);
+    expect(largest.tileMinHeight).toBe(
+      categoryPickTileMinHeight(layout, CATEGORY_LABEL_MAX_FONT_SCALE)
+    );
+    expect(largest.tileLabelWidth).toBe(
+      categoryPickLayoutTokens(layout, CATEGORY_LABEL_MAX_FONT_SCALE, 390)
+        .tileLabelWidth
+    );
+  });
+
+  it("starts the icon where it stands above a label of one line", () => {
+    const tokens = categoryPickLayoutTokens(layout, 1, 390);
+    const inner = tokens.tileMinHeight - CATEGORY_TILE_BORDER * 2;
+    const oneLine = tokens.labelFontSize * 1.2;
+    const content =
+      scaled(CATEGORY_TILE_ICON) + tokens.tileLabelMarginTop + oneLine;
+
+    // icon and one line stand in the middle of the tile
+    expect(tokens.tileContentTop).toBe(Math.round((inner - content) / 2));
+    // a tag in the corner ends above the icon's glyph: see the screen test
+    expect(tokens.tileContentTop).toBeGreaterThanOrEqual(16);
+    // a second line still has room above the lower edge
+    expect(
+      tokens.tileContentTop + content + oneLine + tokens.tileContentBottom
+    ).toBeLessThanOrEqual(inner + oneLine);
   });
 
   it("shrinks a label only when its longest word would break", () => {

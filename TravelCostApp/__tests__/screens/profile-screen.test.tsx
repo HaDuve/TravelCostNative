@@ -84,6 +84,7 @@ import { getTravellers } from "../../util/http";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { i18n } from "../../i18n/i18n";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
 
 function profileUserOverrides(
   overrides: Record<string, unknown> = {},
@@ -396,6 +397,30 @@ describe("Profile screen", () => {
     assertNoNestedVerticalFlatLists(screen.root);
   });
 
+  it("lets a tap through to a dialog that is opened from the list while the keyboard is up", async () => {
+    const navigation = { navigate: jest.fn() };
+    const screen = renderWithAppProviders(
+      <ProfileScreen navigation={navigation as any} />,
+      {
+        wrapNavigation: false,
+        auth: { uid: "u1", logout: jest.fn() },
+        trip: { setCurrentTrip: jest.fn(async () => undefined), tripid: "t1" },
+        expenses: { setExpenses: jest.fn(), getExpensesSum: () => 0 },
+        user: profileUserOverrides({ tripHistory: ["t1"] }),
+      },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-scroll")).toBeTruthy();
+    });
+
+    // The local price dialog is a child of the list: a list that dismisses
+    // the keyboard on any tap takes the first tap on "More options" away.
+    expect(
+      screen.getByTestId("profile-scroll").props.keyboardShouldPersistTaps
+    ).toBe("handled");
+  });
+
   it("leaves the safe area to the app shell: the list starts right under the header", async () => {
     const navigation = { navigate: jest.fn() };
     const screen = renderWithAppProviders(
@@ -420,6 +445,12 @@ describe("Profile screen", () => {
     ) as Record<string, number>;
     expect(contentStyle.paddingTop).toBeLessThan(44);
     expect(contentStyle.paddingHorizontal).toBeGreaterThan(0);
+    // what is there is free room: the first row rests clear of the fade
+    // that hangs below the header
+    expect(contentStyle.paddingTop).toBeGreaterThanOrEqual(
+      PINNED_HEADER_FADE_HEIGHT,
+    );
+    expect(screen.getByTestId("profile-header-fade")).toBeTruthy();
   });
 
   it("keeps the title and its round buttons above the list, where they do not scroll away", async () => {

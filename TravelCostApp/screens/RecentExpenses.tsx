@@ -53,6 +53,11 @@ import { getMMKVObject, MMKV_KEYS } from "../store/mmkv";
 import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
 import { useFirstExpensesOffer } from "../hooks/useFirstExpensesOffer";
 import { useLayoutProfile } from "../store/layout-context";
+import {
+  periodRowOffset,
+  PINNED_HEADER_FADE_HEIGHT,
+  tripPeriodLayoutTokens,
+} from "../styles/trip-period-layout-tokens";
 import { openPaywall } from "../util/paywall";
 import { useSyncPremiumTrips } from "../util/nomad-limit";
 import { premiumMoments } from "../util/premium-moments";
@@ -367,6 +372,11 @@ function RecentExpenses({ navigation }) {
   );
   const recentExpenses = getRecentExpenses;
   const showSideColumn = layout.hasSideColumn && recentExpenses?.length > 0;
+  // The breakdown beside the list starts on the line of the period switch,
+  // so that the two switches and the cards below them stand side by side.
+  const [periodRowTop, setPeriodRowTop] = useState<number | null>(null);
+  const sideColumnTop =
+    periodRowTop ?? periodRowOffset(tripPeriodLayoutTokens(layout));
 
   const getExpensesSum = useCallback(
     () =>
@@ -392,7 +402,10 @@ function RecentExpenses({ navigation }) {
   // Scrolls away with the list, so a long day keeps the whole screen.
   const listHeader = (
     <View
+      testID="recent-expenses-list-header"
       style={{
+        // free room under the fade of the pinned header
+        paddingTop: PINNED_HEADER_FADE_HEIGHT,
         paddingHorizontal: layout.space(3),
         paddingBottom: layout.space(1),
         gap: layout.space(2),
@@ -479,6 +492,7 @@ function RecentExpenses({ navigation }) {
             setIsSelecting(false);
             userCtx.setPeriodString(value);
           }}
+          onPeriodRowLayout={showSideColumn ? setPeriodRowTop : undefined}
         />
         {showGoalQuestion ? (
           <FirstDayGoal
@@ -499,6 +513,7 @@ function RecentExpenses({ navigation }) {
             expenses={recentExpenses}
             periodName={PeriodValue}
             view="breakdown"
+            topSpace={sideColumnTop}
           />
         </View>
       )}

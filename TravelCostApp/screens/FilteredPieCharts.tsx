@@ -106,23 +106,26 @@ const FilteredPieCharts = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
+      {/* The header and the footer span the sheet, as on every other sheet:
+          the way out sits in the corner of the sheet, also where the sheet
+          is wider than what it shows. */}
+      <ModalScreenHeader
+        testID="filtered-pie-charts-header"
+        title={title}
+        titleLines={2}
+        subtitle={subtitle}
+        leading={sheetLeading(navigation, route?.key, "close")}
+        leadingTestID="filtered-pie-charts-close"
+        onLeadingPress={() => navigation.goBack()}
+        // The tabs follow at once and stay in place: nothing scrolls away
+        // under the header, and a fade would lie over the tabs.
+        fadeColor={null}
+      />
       <ModalFrame
         layout={layout}
         testID="filtered-pie-charts-modal-frame"
         style={styles.modalFrame}
       >
-        <ModalScreenHeader
-          testID="filtered-pie-charts-header"
-          title={title}
-          titleLines={2}
-          subtitle={subtitle}
-          leading={sheetLeading(navigation, route?.key, "close")}
-          leadingTestID="filtered-pie-charts-close"
-          onLeadingPress={() => navigation.goBack()}
-          // The tabs follow at once and stay in place: nothing scrolls away
-          // under the header, and a fade would lie over the tabs.
-          fadeColor={null}
-        />
         <View style={{ paddingBottom: layout.space(2) }}>
           <PillTabs<number>
             testID="filtered-pie-charts-tabs"
@@ -133,12 +136,14 @@ const FilteredPieCharts = ({ navigation, route }) => {
           />
         </View>
         <View style={styles.content}>{contents[view]}</View>
-        {addExpenseAction && (
-          <ModalFooter>
-            <ActionRowStack showChevron={false} actions={[addExpenseAction]} />
-          </ModalFooter>
-        )}
       </ModalFrame>
+      {addExpenseAction && (
+        <ModalFooter>
+          <ModalFrame layout={layout} testID="filtered-pie-charts-footer-frame">
+            <ActionRowStack showChevron={false} actions={[addExpenseAction]} />
+          </ModalFrame>
+        </ModalFooter>
+      )}
     </View>
   );
 };

@@ -70,6 +70,22 @@ describe("AppTabBar", () => {
     jest.mocked(Haptics.impactAsync).mockClear();
   });
 
+  it("makes a long name a little smaller before it cuts it, in the room of its tab", () => {
+    const { screen } = renderBar({
+      options: { Overview: { tabBarLabel: "Vue d'ensemble" } },
+    });
+
+    const label = screen.getByText("Vue d'ensemble");
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.minimumFontScale).toBeGreaterThanOrEqual(0.8);
+    // the name is as wide as its tab, so that "fits" means "fits the tab"
+    expect(StyleSheet.flatten(label.props.style)).toMatchObject({
+      alignSelf: "stretch",
+      textAlign: "center",
+    });
+  });
+
   it("shows every tab with its icon and its name", () => {
     const { screen } = renderBar();
 

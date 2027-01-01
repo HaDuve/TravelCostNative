@@ -90,13 +90,15 @@ jest.mock("react-native-toast-message/lib/src/Toast", () => ({
 }));
 
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
-import { RefreshControl } from "react-native";
+import { RefreshControl, StyleSheet } from "react-native";
 import RecentExpenses from "../../screens/RecentExpenses";
 import { fetchAndSetExpenses } from "../../components/ExpensesOutput/RecentExpensesUtil";
 import { refreshWithToast } from "../../util/refreshWithToast";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { assertNoNestedVerticalFlatLists } from "../../test-utils/scroll-composition";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
+import { layoutFor } from "../../util/layout";
 
 function expensesContextForList(
   listedExpenses: ReturnType<typeof makeExpense>[],
@@ -190,6 +192,29 @@ describe("RecentExpenses screen", () => {
       within(screen.getByTestId("expenses-summary-pressable")).getByText(/75/)
     ).toBeTruthy();
   });
+
+  it.each([
+    ["with Expenses", [makeExpense({ id: "e1", calcAmount: 75, amount: 75 })]],
+    ["without any", []],
+  ])(
+    "starts what scrolls with free room %s, so the budget card rests clear of the fade under the header",
+    (_name, monthExpenses) => {
+      const screen = renderWithAppProviders(
+        <RecentExpenses navigation={{ navigate: jest.fn() } as any} />,
+        {
+          expenses: expensesContextForList(monthExpenses),
+          user: { periodName: "month" },
+        }
+      );
+      const start = screen.getByTestId("recent-expenses-list-header");
+
+      expect(start).toHaveStyle({ paddingTop: PINNED_HEADER_FADE_HEIGHT });
+      // the card scrolls with it, as the first thing below the free room
+      expect(
+        within(start).getByTestId("expenses-summary-pressable")
+      ).toBeTruthy();
+    }
+  );
 
   it("switches the period with the control in its header", () => {
     const monthExpenses = [makeExpense({ id: "e1", calcAmount: 75, amount: 75 })];
@@ -591,6 +616,17 @@ describe("RecentExpenses screen", () => {
       });
       expect(screen.queryByTestId("first-day-goal")).toBeNull();
       expect(screen.getByTestId("naming-banner")).toBeTruthy();
+    });
+
+    it("keeps its distance from the header, whose fade it must not touch", async () => {
+      const screen = await show();
+      const goal = await screen.findByTestId("first-day-goal");
+      // without a provider, the layout is the one of a phone
+      const layout = layoutFor({ width: 390, height: 844 });
+
+      expect(
+        StyleSheet.flatten(goal.props.contentContainerStyle).paddingTop
+      ).toBe(layout.space(2) + PINNED_HEADER_FADE_HEIGHT);
     });
 
     it("can wait, and does not come back", async () => {

@@ -214,14 +214,30 @@ describe("ExpensesSummary", () => {
       },
     );
 
-    expect(screen.queryByText(i18n.t("overview"))).toBeNull();
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
 
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
 
-    expect(screen.getByText(i18n.t("overview"))).toBeTruthy();
+    expect(screen.getByTestId("budget-overview-close")).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("budget-overview-close"));
 
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
+  });
+
+  it("titles the dialog with what it shows, not with the name of a tab", () => {
+    const expenses = [makeExpense({ calcAmount: 75, amount: 75 })];
+    const screen = renderWithAppProviders(
+      <ExpensesSummary expenses={expenses} periodName="month" />,
+      {
+        wrapNavigation: false,
+        expenses: { expenses, getRecentExpenses: () => expenses },
+      },
+    );
+
+    fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
+
+    expect(screen.getByRole("header", { name: i18n.t("budget") })).toBeTruthy();
     expect(screen.queryByText(i18n.t("overview"))).toBeNull();
   });
 
@@ -270,7 +286,7 @@ describe("ExpensesSummary", () => {
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
     fireEvent.press(screen.getByTestId("budget-overview-backdrop"));
 
-    expect(screen.queryByText(i18n.t("overview"))).toBeNull();
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
   });
 
   it("shows spent and budget instead of an empty card for a single traveller", () => {
@@ -290,7 +306,7 @@ describe("ExpensesSummary", () => {
 
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
 
-    expect(screen.getByText(i18n.t("overview"))).toBeTruthy();
+    expect(screen.getByTestId("budget-overview-close")).toBeTruthy();
     expect(
       screen.queryByText(new RegExp(i18n.t("budgetPerTraveller"))),
     ).toBeNull();
@@ -337,7 +353,7 @@ describe("ExpensesSummary", () => {
     fireEvent.press(screen.getByTestId("expenses-summary-pressable"));
     fireEvent(screen.UNSAFE_getByType(Modal), "requestClose");
 
-    expect(screen.queryByText(i18n.t("overview"))).toBeNull();
+    expect(screen.queryByTestId("budget-overview-close")).toBeNull();
   });
 
   describe("daily budget without a total budget", () => {

@@ -16,6 +16,7 @@ import {
   multiplyAmountForRangedDuplicate,
   resolveAlreadyDividedAmountByDays,
   resolveAmountWhenCollapsingRangeToSingleDay,
+  type RangedPromptValues,
 } from "../../util/expense-form-range";
 
 describe("distributeRangedAmount", () => {
@@ -177,15 +178,12 @@ describe("resolveAmountWhenCollapsingRangeToSingleDay", () => {
 
 const formatAmount = (amount: number) => `$${amount.toFixed(2)}`;
 
+// The words are the caller's: these only show which number goes where.
 const promptLabels = {
-  duplString1: "Duplicating",
-  duplString2: "over",
-  duplString3: "days",
-  duplString4: "Resulting in a",
-  splitString1: "Splitting up the",
-  splitString2: "over",
-  splitString3: "days, each",
-  total: "Total",
+  duplicate: ({ perDay, total, days }: RangedPromptValues) =>
+    `${perDay} a day x ${days} = ${total}`,
+  split: ({ perDay, total, days }: RangedPromptValues) =>
+    `${total} / ${days} = ${perDay} a day`,
 };
 
 describe("buildRangedDuplicatePromptString", () => {
@@ -198,7 +196,7 @@ describe("buildRangedDuplicatePromptString", () => {
         labels: promptLabels,
       })
     ).toBe(
-      "Duplicating $50.00 over 3 days. \nResulting in a $150.00 Total"
+      "$50.00 a day x 3 = $150.00"
     );
   });
 });
@@ -214,7 +212,7 @@ describe("buildRangedSplitPromptString", () => {
         labels: promptLabels,
       })
     ).toBe(
-      "Splitting up the $150.00\nover 3 days, each $50.00"
+      "$150.00 / 3 = $50.00 a day"
     );
   });
 
@@ -228,7 +226,7 @@ describe("buildRangedSplitPromptString", () => {
         labels: promptLabels,
       })
     ).toBe(
-      "Splitting up the $150.00\nover 3 days, each $50.00"
+      "$150.00 / 3 = $50.00 a day"
     );
   });
 });
@@ -252,7 +250,7 @@ describe("buildRangedDuplOrSplitPromptString", () => {
         labels: promptLabels,
       })
     ).toBe(
-      "Duplicating $50.00 over 3 days. \nResulting in a $150.00 Total"
+      "$50.00 a day x 3 = $150.00"
     );
 
     expect(buildRangedDuplOrSplitPromptString(2, splitInput)).toBe(
@@ -271,16 +269,12 @@ describe("buildRangedDuplOrSplitPromptString", () => {
   });
 });
 
+// As ExpenseForm writes them: whole sentences of the app's language.
 function englishRangedPromptLabels() {
   return {
-    duplString1: i18n.t("duplString1"),
-    duplString2: i18n.t("duplString2"),
-    duplString3: i18n.t("duplString3"),
-    duplString4: i18n.t("duplString4"),
-    splitString1: i18n.t("splitString1"),
-    splitString2: i18n.t("splitString2"),
-    splitString3: i18n.t("splitString3"),
-    total: i18n.t("total"),
+    duplicate: (values: RangedPromptValues) =>
+      i18n.t("rangedPerDayText", values),
+    split: (values: RangedPromptValues) => i18n.t("rangedInTotalText", values),
   };
 }
 
@@ -299,7 +293,7 @@ describe("ranged prompts with formatExpenseWithCurrency", () => {
         formatAmount: formatEur,
         labels: englishRangedPromptLabels(),
       })
-    ).toBe("Duplicating €50 over 3 days. \nResulting in a €150 Total");
+    ).toBe("€50 on each of 3 days, €150 in total");
   });
 
   it("matches ExpenseForm split prompt formatting for EUR (new ranged expense)", () => {
@@ -311,7 +305,7 @@ describe("ranged prompts with formatExpenseWithCurrency", () => {
         formatAmount: formatEur,
         labels: englishRangedPromptLabels(),
       })
-    ).toBe("Splitting up the €150\nover 3 days, each €50");
+    ).toBe("€150 spread over 3 days, €50 per day");
   });
 
   it("matches ExpenseForm split prompt formatting for EUR (editing ranged split)", () => {
@@ -323,6 +317,6 @@ describe("ranged prompts with formatExpenseWithCurrency", () => {
         formatAmount: formatEur,
         labels: englishRangedPromptLabels(),
       })
-    ).toBe("Splitting up the €150\nover 3 days, each €50");
+    ).toBe("€150 spread over 3 days, €50 per day");
   });
 });

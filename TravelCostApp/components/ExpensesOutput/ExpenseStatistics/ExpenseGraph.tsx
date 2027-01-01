@@ -58,6 +58,7 @@ const ExpenseGraph = ({
   selectedPeriodStart = null as Date | null,
   onSelectPeriod = undefined as ((start: Date) => void) | undefined,
   header = undefined as React.ReactNode,
+  topSpace = 0,
   title = "",
 }) => {
   const { isPortrait } = useContext(OrientationContext);
@@ -311,6 +312,9 @@ const ExpenseGraph = ({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          maxFontSizeMultiplier={1.3}
           style={styles.chartTitle}
         >
           {title}
@@ -328,7 +332,11 @@ const ExpenseGraph = ({
                 strokeDasharray="6 4"
               />
             </Svg>
-            <Text numberOfLines={1} style={styles.legendText}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
+              style={styles.legendText}
+            >
               {`${i18n.t("budget")} ${formatExpenseWithCurrency(
                 budget,
                 tripCurrency,
@@ -429,7 +437,10 @@ const ExpenseGraph = ({
   return (
     <Animated.View entering={FadeIn.duration(200)} style={styles.container}>
       {useSideBySideGraph && (
-        <View style={styles.sideChart} testID="expense-graph-side-chart">
+        <View
+          style={[styles.sideChart, { paddingTop: topSpace }]}
+          testID="expense-graph-side-chart"
+        >
           {chartCard}
         </View>
       )}
@@ -441,7 +452,10 @@ const ExpenseGraph = ({
         refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <View style={styles.listHeader}>
+          <View
+            testID="expense-graph-list-header"
+            style={[styles.listHeader, { paddingTop: topSpace }]}
+          >
             {header}
             {!useSideBySideGraph && chartCard}
           </View>
@@ -472,6 +486,8 @@ ExpenseGraph.propTypes = {
   onSelectPeriod: PropTypes.func,
   /** Scrolls with the list, above the chart. */
   header: PropTypes.node,
+  /** Free room that leads what scrolls, below a pinned header. */
+  topSpace: PropTypes.number,
   /** Names the chart: "Last 7 days". */
   title: PropTypes.string,
 };

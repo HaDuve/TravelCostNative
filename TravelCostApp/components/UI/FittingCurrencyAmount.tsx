@@ -245,6 +245,11 @@ type FittingCurrencyAmountPairProps = {
   containerStyle?: StyleProp<ViewStyle>;
   rowStyle?: StyleProp<ViewStyle>;
   noBudget?: boolean;
+  /**
+   * How far the amounts grow with the text size of the device. Measured and
+   * shown alike, so the pair that is said to fit does fit.
+   */
+  maxFontSizeMultiplier?: number;
   testID?: string;
 };
 
@@ -261,6 +266,7 @@ export function FittingCurrencyAmountPair({
   containerStyle,
   rowStyle,
   noBudget = false,
+  maxFontSizeMultiplier,
   testID = "fitting-currency-pair",
 }: FittingCurrencyAmountPairProps) {
   const {
@@ -282,17 +288,28 @@ export function FittingCurrencyAmountPair({
         style={[textStyle, styles.fullProbe]}
         onTextLayout={onFullProbeTextLayout}
         numberOfLines={1}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
       >
         {fullProbeText}
       </Text>
       <View style={[styles.pairRow, rowStyle]}>
-        <Text style={textStyle} numberOfLines={1}>
+        <Text
+          style={textStyle}
+          numberOfLines={1}
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+        >
           {spentText}
         </Text>
-        <Text style={textStyle}>/</Text>
-        <Text style={textStyle} numberOfLines={1}>
+        <Text style={textStyle} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+          /
+        </Text>
+        <Text
+          style={textStyle}
+          numberOfLines={1}
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+        >
           {budgetText}
         </Text>
       </View>

@@ -45,6 +45,18 @@ export function _toShortFormat(dateTime: DateTime): string {
     year: "numeric",
   });
 }
+/**
+ * A span of days: "Jan 3 – Jan 12, 2027". The year is said once when both
+ * days are in it, so that the span fits the row of a form; a span over New
+ * Year says both: "Dec 30, 2026 – Jan 12, 2027".
+ */
+export function _toShortSpan(start: DateTime, end: DateTime): string {
+  const first =
+    start.year === end.year
+      ? inAppLanguage(start).toLocaleString({ month: "short", day: "numeric" })
+      : _toShortFormat(start);
+  return `${first} – ${_toShortFormat(end)}`;
+}
 /** "Thu", in the app language. */
 export function toShortWeekday(dateTime: DateTime): string {
   return inAppLanguage(dateTime).toLocaleString({ weekday: "short" });

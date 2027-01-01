@@ -78,14 +78,18 @@ import {
 } from "../util/category-pick";
 import {
   CATEGORY_TILE_BORDER,
+  CATEGORY_TILE_ICON,
   categoryGridFontSize,
   categoryPickLayoutTokens,
   categoryTileFontSize,
   type CategoryPickLayoutTokens,
 } from "../styles/category-pick-layout-tokens";
+import { sheetLeading } from "../util/sheet-leading";
 
 interface CategoryPickScreenProps {
   route: {
+    /** Where the screen lies in the stack: see `sheetLeading`. */
+    key?: string;
     params?: {
       expenseId?: string;
     };
@@ -146,9 +150,14 @@ function CategoryTileContent({
 
   return (
     <Animated.View
+      testID="category-tile-content"
       style={[
-        styles.centerStyle,
-        { paddingHorizontal: tokens.tilePaddingHorizontal },
+        styles.content,
+        {
+          paddingHorizontal: tokens.tilePaddingHorizontal,
+          paddingTop: tokens.tileContentTop,
+          paddingBottom: tokens.tileContentBottom,
+        },
         animatedStyle,
       ]}
     >
@@ -173,7 +182,7 @@ function CategoryTileContent({
           <Ionicons name="add" size={scaled(26)} color={Colors.brand2} />
         </View>
       ) : (
-        <IconChip icon={item.icon} color={color} size={48} />
+        <IconChip icon={item.icon} color={color} size={CATEGORY_TILE_ICON} />
       )}
       <Text
         style={[
@@ -190,12 +199,19 @@ function CategoryTileContent({
         ]}
         numberOfLines={isOneWord ? 1 : 2}
         adjustsFontSizeToFit
+        maxFontSizeMultiplier={tokens.labelMaxFontScale}
       >
         {label}
       </Text>
       {tag ? (
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{tag}</Text>
+        <View testID="category-tile-tag" style={styles.tag}>
+          <Text
+            style={styles.tagText}
+            numberOfLines={1}
+            maxFontSizeMultiplier={tokens.labelMaxFontScale}
+          >
+            {tag}
+          </Text>
         </View>
       ) : null}
     </Animated.View>
@@ -658,7 +674,7 @@ const CategoryPickScreen = ({ route, navigation }: CategoryPickScreenProps) => {
     <View style={styles.container}>
       <ModalScreenHeader
         title={i18n.t(isReordering ? "reorderCategories" : "pickCategoryTitle")}
-        leading="close"
+        leading={sheetLeading(navigation, route?.key, "close")}
         leadingTestID="category-pick-close"
         onLeadingPress={() => {
           if (isReordering) {
@@ -787,16 +803,18 @@ CategoryPickScreen.propTypes = {
   route: PropTypes.object,
 };
 
-const NEW_CHIP = scaled(48);
+const NEW_CHIP = scaled(CATEGORY_TILE_ICON);
 
 const styles = StyleSheet.create({
   // Premium only: the one place a free plan may still add a category.
+  // In the corner, above the icon: the icon starts below it in every
+  // language, also when the label takes two lines.
   tag: {
     position: "absolute",
     right: 6,
-    top: 6,
+    top: 4,
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 1,
     borderRadius: 8,
     backgroundColor: Colors.lime,
   },
@@ -832,9 +850,11 @@ const styles = StyleSheet.create({
   footerAction: {
     marginBottom: 0,
   },
-  centerStyle: {
+  // From the top, not centered: a label of two lines must not lift the icon
+  // out of the line of its neighbors.
+  content: {
     flex: 1,
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
   },
   dragAffordance: {

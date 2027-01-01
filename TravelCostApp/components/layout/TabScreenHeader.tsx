@@ -1,6 +1,7 @@
 import * as React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import PinnedHeaderFade, { pinnedHeaderStyle } from "./PinnedHeaderFade";
 import { Colors, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 import { tripPeriodLayoutTokens } from "../../styles/trip-period-layout-tokens";
@@ -61,6 +62,7 @@ function TabScreenHeader({
         </Text>
         {trailing}
       </View>
+      <PinnedHeaderFade testID={testID ? `${testID}-fade` : undefined} />
     </View>
   );
 }
@@ -69,6 +71,7 @@ export default TabScreenHeader;
 
 const styles = StyleSheet.create({
   container: {
+    ...pinnedHeaderStyle,
     width: "100%",
     backgroundColor: Colors.canvas,
   },

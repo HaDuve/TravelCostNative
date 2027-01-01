@@ -38,6 +38,7 @@ const Ticker: React.FC<TickerProps> = ({
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
+        allowFontScaling={false}
         style={[
           styles.hiddenText,
           {

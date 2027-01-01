@@ -30,6 +30,7 @@ import LayoutContextProvider from "../../store/layout-context";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { layoutFor } from "../../util/layout";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
 
 function renderSplitSummaryAt(width: number, height: number) {
   jest.spyOn(Dimensions, "get").mockReturnValue({
@@ -145,6 +146,25 @@ describe("SplitSummary tablet layout", () => {
     ).toBeTruthy();
     expect(screen.queryByTestId("split-summary-side-column")).toBeNull();
   });
+
+  it.each([
+    ["a phone", 390, 844],
+    ["an iPad on its side", 1194, 834],
+  ])(
+    "starts what scrolls with free room on %s, so the first card rests clear of the fade under the header",
+    async (_name, width, height) => {
+      const screen = renderSplitSummaryAt(width, height);
+      const list = await screen.findByTestId("split-summary-balance-list");
+      const side = screen.queryByTestId("split-summary-side-column");
+
+      expect(screen.getByTestId("split-summary-header-fade")).toBeTruthy();
+      for (const scrolled of side ? [list, side] : [list]) {
+        expect(
+          StyleSheet.flatten(scrolled.props.contentContainerStyle).paddingTop
+        ).toBeGreaterThanOrEqual(PINNED_HEADER_FADE_HEIGHT);
+      }
+    }
+  );
 
   it("leaves the page gutter to the cards, so rows are not squeezed twice", async () => {
     const layout = layoutFor({ width: 1194, height: 834 });

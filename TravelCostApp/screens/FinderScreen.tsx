@@ -6,10 +6,10 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import DatePickerModal from "../components/UI/DatePickerModal";
-import { getFormattedDate, toShortFormat } from "../util/date";
+import { getFormattedDate, toShortFormat, toShortSpan } from "../util/date";
 import { toExpenseNavigationDtos } from "../util/expense-navigation-dto";
 
 import { i18n } from "../i18n/i18n";
@@ -37,6 +37,7 @@ import {
 import { ExpensesContext } from "../store/expenses-context";
 import { TripContext } from "../store/trip-context";
 import { useLayoutProfile } from "../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../styles/trip-period-layout-tokens";
 import { travellerUserNames } from "../util/normalize-travellers";
 import { getCategoryLabel, getTripCategories } from "../util/category";
 import safeLogError from "../util/error";
@@ -67,6 +68,9 @@ const FinderScreen = () => {
   const [endDate, setEndDate] = useState(getFormattedDate(DateTime.now()));
   const openDatePickerRange = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // A search field that kept the focus would bring the keyboard back over
+    // the results once the calendar closes.
+    Keyboard.dismiss();
     setShowDatePickerRange(true);
   };
   const onCancelRange = useCallback(() => {
@@ -199,13 +203,13 @@ const FinderScreen = () => {
     checkedQuery,
   ]);
 
-  const shownStart = startDate ? toShortFormat(new Date(startDate)) : "";
-  const shownEnd = endDate ? toShortFormat(new Date(endDate)) : "";
   const dateValue = !checkedDate
     ? i18n.t("finderAnyDate")
-    : dateIsRanged
-      ? `${shownStart} – ${shownEnd}`
-      : shownStart;
+    : dateIsRanged && startDate && endDate
+      ? toShortSpan(new Date(startDate), new Date(endDate))
+      : startDate
+        ? toShortFormat(new Date(startDate))
+        : "";
 
   // What the charts are titled with: the search word and the days.
   const chartsTitle =
@@ -256,9 +260,13 @@ const FinderScreen = () => {
         const searchQuery = await asyncStoreGetItem("FINDER_searchQuery");
         // What stands in the search field always filters.
         if (checkedQuery || searchQuery) setCheckedQuery(!!searchQuery);
-        if (checkedDate) setCheckedDate(checkedDate);
-        if (startDate) setStartDate(startDate);
-        if (endDate) setEndDate(endDate);
+        // Days that did not filter are not picked up: while any date
+        // counts, the calendar opens on today, not on the day of last time.
+        if (checkedDate) {
+          setCheckedDate(checkedDate);
+          if (startDate) setStartDate(startDate);
+          if (endDate) setEndDate(endDate);
+        }
         if (searchQuery) setSearchQuery(searchQuery);
         setHasLoaded(true);
       } catch (error) {
@@ -340,6 +348,8 @@ const FinderScreen = () => {
         placeholder={i18n.t("finderSearchPlaceholder")}
         leadingIcon="search"
         suggestionsAs="chips"
+        // beside the results, the chips end at the column of the filters
+        suggestionsClipped={sideBySide}
         onClear={clearSearch}
         clearLabel={i18n.t("reset")}
         hideLabel
@@ -450,6 +460,8 @@ const FinderScreen = () => {
           expenses={filteredExpenses}
           isFiltering={isFiltering}
           onClearFilters={clearFilters}
+          // beside the filters, the results stand below the header themselves
+          topSpace={sideBySide ? PINNED_HEADER_FADE_HEIGHT : 0}
         />
       </View>
       <DatePickerModal
@@ -475,6 +487,8 @@ const styles = StyleSheet.create({
   filters: {
     // the suggestions of the search field open over the results
     zIndex: 2,
+    // free room under the fade of the pinned header
+    paddingTop: PINNED_HEADER_FADE_HEIGHT,
     paddingBottom: 8,
   },
   filtersColumn: {

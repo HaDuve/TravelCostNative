@@ -41,9 +41,12 @@ import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
 import { notifyTravelersAfterRangedSync } from "../util/notify-travelers-after-ranged-sync";
 import { VexoEvents } from "../util/vexo-constants";
 import { confirmDeleteExpense } from "../util/confirm-delete-expense";
+import { sheetLeading } from "../util/sheet-leading";
 
 interface ManageExpenseProps {
   route: {
+    /** Where the screen lies in the stack: see `sheetLeading`. */
+    key?: string;
     params?: {
       pickedCat?: string;
       tempValues?: any; // ExpenseData type
@@ -320,6 +323,7 @@ const ManageExpense = ({ route, navigation }: ManageExpenseProps) => {
   return (
     <ExpenseForm
       onCancel={cancelHandler}
+      leading={sheetLeading(navigation, route?.key, "close")}
       onSubmit={confirmHandler}
       onDelete={isEditing ? deleteExpenseHandler : undefined}
       pickedCat={pickedCat}

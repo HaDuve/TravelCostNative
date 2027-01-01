@@ -146,11 +146,14 @@ const styles = StyleSheet.create({
     // above the content that follows, so the fade lies over it
     zIndex: 1,
   },
+  // Hangs below the header by its own height. In points, not `top: "100%"`:
+  // iOS measures a percentage inside the header's padding, which put the
+  // fade over the title's second line and the lower edge of the button.
   fade: {
     position: "absolute",
     left: 0,
     right: 0,
-    top: "100%",
+    bottom: -FADE_HEIGHT,
     height: FADE_HEIGHT,
   },
   button: {

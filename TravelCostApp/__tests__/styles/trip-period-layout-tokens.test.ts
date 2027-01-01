@@ -1,7 +1,12 @@
 import { Dimensions } from "react-native";
 
+import { scaled } from "../../constants/theme";
 import { layoutFor } from "../../util/layout";
-import { tripPeriodLayoutTokens } from "../../styles/trip-period-layout-tokens";
+import {
+  periodRowOffset,
+  PINNED_HEADER_FADE_HEIGHT,
+  tripPeriodLayoutTokens,
+} from "../../styles/trip-period-layout-tokens";
 
 function tokensAt(width: number, height: number) {
   jest
@@ -25,7 +30,7 @@ describe("tripPeriodLayoutTokens", () => {
     expect(tokens.container).toEqual({
       paddingHorizontal: layout.space(3),
       paddingTop: layout.space(2),
-      paddingBottom: layout.space(2),
+      paddingBottom: layout.space(2) - PINNED_HEADER_FADE_HEIGHT,
     });
     expect(tokens.titleRow.minHeight).toBe(44);
     expect(tokens.titleRow.gap).toBe(layout.space(2));
@@ -38,9 +43,28 @@ describe("tripPeriodLayoutTokens", () => {
     expect(tokens.isCompact).toBe(true);
     expect(tokens.titleFontSize).toBe(22);
     expect(tokens.container.paddingTop).toBe(layout.space(1));
-    expect(tokens.container.paddingBottom).toBe(layout.space(1));
+    expect(tokens.container.paddingBottom).toBe(
+      layout.space(1) - PINNED_HEADER_FADE_HEIGHT,
+    );
     expect(tokens.periodHeaderRow.marginTop).toBe(0);
   });
+
+  it.each([
+    [390, 844, 2],
+    [820, 1180, 2],
+    [1376, 1032, 2],
+    [844, 390, 1],
+    [667, 375, 1],
+  ] as const)(
+    "ends the header early by the height of its fade at %dx%d, so what scrolls below keeps its distance",
+    (width, height, gapToken) => {
+      const { layout, tokens } = tokensAt(width, height);
+
+      expect(tokens.container.paddingBottom + PINNED_HEADER_FADE_HEIGHT).toBe(
+        layout.space(gapToken),
+      );
+    },
+  );
 
   it.each([
     [820, 1180],
@@ -48,6 +72,15 @@ describe("tripPeriodLayoutTokens", () => {
     [1512, 945],
   ])("keeps the full header at %dx%d", (width, height) => {
     expect(tokensAt(width, height).tokens.isCompact).toBe(false);
+  });
+
+  it("tells where the period switch starts, for what lines up with it beside the header", () => {
+    const { layout, tokens } = tokensAt(1376, 1032);
+
+    // padding, the date line with its gap, the title row, the gap to the switch
+    expect(periodRowOffset(tokens)).toBe(
+      layout.space(2) + scaled(18) + 2 + 44 + layout.space(2),
+    );
   });
 
   it("caps the period switch at the width of a control", () => {

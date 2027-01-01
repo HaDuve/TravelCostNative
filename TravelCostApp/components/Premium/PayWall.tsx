@@ -67,6 +67,7 @@ import PremiumComparison from "./PremiumComparison";
 import PremiumWelcome from "./PremiumWelcome";
 import TrialTimeline from "./TrialTimeline";
 import WelcomeBack from "./WelcomeBack";
+import { sheetLeading } from "../../util/sheet-leading";
 
 /** A phone on its side, or an iPhone SE of the first generation. */
 const LOW_WINDOW_HEIGHT = 600;
@@ -385,7 +386,7 @@ const PaywallScreen = ({ navigation, route }) => {
     <PremiumBackdrop>
       <ModalScreenHeader
         title={i18n.t("settingsPremiumMember")}
-        leading="close"
+        leading={sheetLeading(navigation, route?.key, "close")}
         leadingTestID="paywall-close"
         onLeadingPress={close}
         // the lime of the backdrop runs on below the header

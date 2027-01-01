@@ -9,6 +9,7 @@ import {
   scaled,
   Type,
 } from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
 import { ModalTokens } from "../../styles/modal-tokens";
 import { FORM_ROW_SHORT_VALUE_START, FORM_ROW_VALUE_START } from "./FormCard";
 
@@ -26,8 +27,10 @@ const CLOSE_WELL = scaled(36);
 const CLOSE_OUTDENT = -2;
 const CLOSE_GAP = 8;
 
+// The button around it is the library's and has no name of its own. It is
+// read with the name of what is inside.
 const CloseIcon = () => (
-  <View style={styles.closeWell}>
+  <View style={styles.closeWell} accessibilityLabel={i18n.t("close")}>
     <Ionicons
       name="close"
       size={ModalTokens.closeIconSize}
@@ -139,6 +142,9 @@ export function pickerModalProps({
       animationType: "slide" as const,
       presentationStyle: "pageSheet" as const,
     },
+    // A sheet opens in no direction. Naming one spares the library from
+    // measuring the field before every opening.
+    dropDownDirection: "BOTTOM" as const,
     modalTitle: title,
     // The library applies the picker's own `textStyle` on top, so size comes from there.
     modalTitleStyle: [styles.title, isLeftWithX && styles.titleBesideClose],
@@ -151,6 +157,10 @@ export function pickerModalProps({
       accessibilityLabel: searchPlaceholder,
     },
     flatListProps: LIST_PROPS,
+    // A search that finds nothing says so in the language of the app.
+    translation: { NOTHING_TO_SHOW: i18n.t("noResults") },
+    listMessageContainerStyle: styles.message,
+    listMessageTextStyle: styles.messageText,
     modalContentContainerStyle: styles.sheet,
     searchContainerStyle: [
       styles.header,
@@ -259,6 +269,14 @@ const styles = StyleSheet.create({
     opacity: 1,
   },
   separatorLabel: { height: 0, opacity: 0 },
+  // Below the search field, where the first row would be.
+  message: {
+    flex: 0,
+    alignItems: "flex-start",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  messageText: { ...Type.body, color: Colors.ink3 },
   close: {
     width: ModalTokens.touchTarget,
     height: ModalTokens.touchTarget,

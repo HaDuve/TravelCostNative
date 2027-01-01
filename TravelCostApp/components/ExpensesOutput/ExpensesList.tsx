@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { Alert, Platform, StyleSheet, TouchableOpacity } from "react-native";
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
 import { MemoizedExpenseItem } from "./ExpenseItem";
 import React, {
@@ -58,6 +59,10 @@ import IconChip from "../UI/IconChip";
 import { categoryColor } from "../../util/category-color";
 import { getCatSymbolMMKV } from "../../util/category";
 import { useLayoutProfile } from "../../store/layout-context";
+import {
+  SCROLL_TO_TOP_AT_REST,
+  scrollToTopAfter,
+} from "../../util/scroll-to-top";
 import { expenseListMetrics } from "../../styles/expense-list-row-layout-tokens";
 import {
   ExpenseListEntry,
@@ -136,10 +141,20 @@ function ExpensesList({
   );
   const [selected, setSelected] = useState<string[]>([]);
   const flatListRef = useRef(null);
-  // for scroll to top
-  const [contentVerticalOffset, setContentVerticalOffset] = useState(0);
-  const CONTENT_OFFSET_THRESHOLD = 300;
-  const showScrollToTop = contentVerticalOffset > CONTENT_OFFSET_THRESHOLD;
+  // The way back to the top: see scrollToTopAfter. Only the moment it comes
+  // or leaves is state, so the list is not drawn again with every move.
+  const scrollToTopRef = useRef(SCROLL_TO_TOP_AT_REST);
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const listScrollHandler = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scrollToTopRef.current = scrollToTopAfter(
+        scrollToTopRef.current,
+        event.nativeEvent.contentOffset.y
+      );
+      setShowScrollToTop(scrollToTopRef.current.shown);
+    },
+    []
+  );
   // What stands above the first row (the budget card on Expenses).
   const [headerHeight, setHeaderHeight] = useState(0);
 
@@ -732,9 +747,7 @@ function ExpensesList({
     >
       <Animated.FlatList
         scrollEnabled={true}
-        onScroll={(event) => {
-          setContentVerticalOffset(event.nativeEvent.contentOffset.y);
-        }}
+        onScroll={listScrollHandler}
         scrollEventThrottle={32}
         refreshControl={refreshControl}
         refreshing={refreshing}

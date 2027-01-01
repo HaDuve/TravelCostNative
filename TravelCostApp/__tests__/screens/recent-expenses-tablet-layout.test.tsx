@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Dimensions, StyleSheet } from "react-native";
-import { within } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -56,9 +56,20 @@ jest.mock("../../util/currencyExchange", () => ({
 jest.mock("../../components/ExpensesOutput/ExpensesOverview", () => {
   const React = require("react");
   return {
-    MemoizedExpensesOverview: ({ view }: { view?: string }) => {
+    MemoizedExpensesOverview: ({
+      view,
+      topSpace,
+    }: {
+      view?: string;
+      topSpace?: number;
+    }) => {
       const { View } = require("react-native");
-      return <View testID={`mock-overview-${view}`} />;
+      return (
+        <View
+          testID={`mock-overview-${view}`}
+          style={{ paddingTop: topSpace }}
+        />
+      );
     },
   };
 });
@@ -86,6 +97,11 @@ import LayoutContextProvider from "../../store/layout-context";
 import OrientationContextProvider from "../../store/orientation-context";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
+import {
+  periodRowOffset,
+  tripPeriodLayoutTokens,
+} from "../../styles/trip-period-layout-tokens";
+import { layoutFor } from "../../util/layout";
 
 const monthExpenses = [
   makeExpense({ id: "e1", calcAmount: 75, amount: 75 }),
@@ -199,6 +215,36 @@ describe("RecentExpenses tablet layout adapter", () => {
     expect(screen.getByTestId("mock-overview-breakdown")).toBeTruthy();
     // the sidebar has the button there
     expect(screen.queryByTestId("mock-add-expense-button")).toBeNull();
+  });
+
+  it("starts the breakdown beside the list on the line of the period switch", () => {
+    const screen = renderRecentExpensesWithLayout(1376, 1032);
+    const tokens = tripPeriodLayoutTokens(
+      layoutFor({ width: 1376, height: 1032 })
+    );
+
+    // below the date line and the title, which the list column has alone
+    expect(screen.getByTestId("mock-overview-breakdown")).toHaveStyle({
+      paddingTop: periodRowOffset(tokens),
+    });
+    // free room that scrolls away with the breakdown, not a cut-off column
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("recent-expenses-side-column").props.style
+      ).paddingTop
+    ).toBeUndefined();
+  });
+
+  it("keeps the breakdown on that line when a larger text size moves the switch down", () => {
+    const screen = renderRecentExpensesWithLayout(1376, 1032);
+
+    fireEvent(screen.getByTestId("period-header-row"), "layout", {
+      nativeEvent: { layout: { x: 16, y: 97, width: 560, height: 41 } },
+    });
+
+    expect(screen.getByTestId("mock-overview-breakdown")).toHaveStyle({
+      paddingTop: 97,
+    });
   });
 
   it("drops the breakdown on desktop when the period has no expenses", () => {

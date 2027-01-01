@@ -59,9 +59,12 @@ export default function AppTabBar({
                   color,
                   size: TAB_ICON_SIZE,
                 })}
+                {/* A long name gets a little smaller before it loses its end. */}
                 <Text
                   numberOfLines={1}
                   allowFontScaling={false}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   style={[styles.label, { color }]}
                 >
                   {label}
@@ -95,14 +98,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   content: {
+    // as wide as its tab: that is the room a name has to fit into
+    alignSelf: "stretch",
     alignItems: "center",
     gap: 3,
     paddingTop: 2,
+    paddingHorizontal: 2,
   },
   pressed: {
     opacity: 0.55,
   },
   label: {
     ...Type.tab,
+    alignSelf: "stretch",
+    textAlign: "center",
   },
 });

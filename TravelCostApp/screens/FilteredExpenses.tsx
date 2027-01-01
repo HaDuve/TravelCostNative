@@ -67,27 +67,32 @@ const FilteredExpenses = ({
 
   return (
     <View style={styles.container}>
+      {/* The header and the footer span the sheet, as on every other sheet:
+          the way out sits in the corner of the sheet, also where the sheet
+          is wider than what it shows. */}
+      <ModalScreenHeader
+        testID="filtered-expenses-header"
+        title={title}
+        titleLines={2}
+        subtitle={subtitle}
+        leading={sheetLeading(navigation, route?.key, "back")}
+        leadingTestID="filtered-expenses-back"
+        onLeadingPress={() => navigation.goBack()}
+      />
       <ModalFrame
         layout={layout}
         testID="filtered-expenses-modal-frame"
         style={styles.modalFrame}
       >
-        <ModalScreenHeader
-          testID="filtered-expenses-header"
-          title={title}
-          titleLines={2}
-          subtitle={subtitle}
-          leading={sheetLeading(navigation, route?.key, "back")}
-          leadingTestID="filtered-expenses-back"
-          onLeadingPress={() => navigation.goBack()}
-        />
         <View style={styles.embedded}>{list}</View>
-        {addExpenseAction && (
-          <ModalFooter>
-            <ActionRowStack showChevron={false} actions={[addExpenseAction]} />
-          </ModalFooter>
-        )}
       </ModalFrame>
+      {addExpenseAction && (
+        <ModalFooter>
+          <ModalFrame layout={layout} testID="filtered-expenses-footer-frame">
+            <ActionRowStack showChevron={false} actions={[addExpenseAction]} />
+          </ModalFrame>
+        </ModalFooter>
+      )}
     </View>
   );
 };

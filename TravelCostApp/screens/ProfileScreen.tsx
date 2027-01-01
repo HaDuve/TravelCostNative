@@ -45,6 +45,7 @@ import { setAttributesAsync } from "../components/Premium/PremiumConstants";
 import { getMMKVObject, MMKV_KEYS, setMMKVObject } from "../store/mmkv";
 import { NetworkContext } from "../store/network-context";
 import { useLayoutProfile } from "../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../styles/trip-period-layout-tokens";
 import GetLocalPriceButton from "../components/Settings/GetLocalPriceButton";
 import ActionRow from "../components/UI/ActionRow";
 import { ActionRowGrid } from "../components/UI/ActionRowStack";
@@ -253,6 +254,8 @@ const ProfileScreen = ({ navigation }) => {
     </View>
   );
 
+  // from this width on, the action rows stand two by two
+  const actionsInGrid = layout.breakpoint !== "narrow";
   const listFooter = (
     <View
       style={{ marginTop: layout.space(5), marginBottom: layout.space(5) }}
@@ -274,13 +277,13 @@ const ProfileScreen = ({ navigation }) => {
           },
           {
             key: "local-price",
-            ...(layout.isDesktop && { column: "left" as const }),
+            ...(actionsInGrid && { column: "left" as const }),
             render: () => <GetLocalPriceButton navigation={navigation} />,
           },
           {
             key: "feedback",
             // the local price row can be hidden and would leave this column empty
-            ...(layout.isDesktop && { column: "right" as const }),
+            ...(actionsInGrid && { column: "right" as const }),
             render: () => (
               <ActionRow
                 testID="profile-feedback"
@@ -324,6 +327,8 @@ const ProfileScreen = ({ navigation }) => {
           setRowRef={setRowRef}
           onSwitch={switchTrip}
           switchingTripId={switchingTripId}
+          // two cards of one row end on one line
+          fill={inGrid}
         />
       );
       return inGrid ? (
@@ -391,9 +396,16 @@ const ProfileScreen = ({ navigation }) => {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={tripListEmpty}
         showsVerticalScrollIndicator={false}
+        // The local price dialog is a child of this list. With its keyboard
+        // up, the list took the first tap on a button for itself.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingHorizontal: gutter, paddingTop: layout.space(1) },
+          {
+            paddingHorizontal: gutter,
+            // with the free room under the fade of the pinned header
+            paddingTop: layout.space(1) + PINNED_HEADER_FADE_HEIGHT,
+          },
         ]}
         ListFooterComponent={listFooter}
       />

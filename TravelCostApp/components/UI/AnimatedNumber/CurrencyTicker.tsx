@@ -1,11 +1,36 @@
-import { StyleSheet, View, StyleProp, TextStyle, Text } from "react-native";
+import {
+  StyleSheet,
+  View,
+  StyleProp,
+  TextStyle,
+  Text,
+  useWindowDimensions,
+} from "react-native";
 import React, { useMemo } from "react";
 import { Ticker, Tick } from "./index";
 import { useFittingCurrencyText } from "../FittingCurrencyAmount";
 
+/**
+ * How far the amount grows with the text size of the device. Beyond it the
+ * one amount would push everything else off the card.
+ */
+export const MAX_AMOUNT_FONT_SCALE = 1.3;
+
+/**
+ * The size of the digits in points, for the text size set on the device.
+ * Every box of the ticker is as high as its digits, so the digits take the
+ * text size here, once, and the system does not scale them a second time:
+ * that cut the lower half of the amount off at large text.
+ */
+export function amountFontSize(fontSize: number, fontScale: number): number {
+  const scale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
+  return Math.round(fontSize * Math.min(scale, MAX_AMOUNT_FONT_SCALE));
+}
+
 interface CurrencyTickerProps {
   value: number;
   currency: string;
+  /** Size of the digits at the standard text size of the device. */
   fontSize?: number;
   style?: StyleProp<TextStyle>;
   disableAnimation?: boolean;
@@ -71,13 +96,17 @@ export function splitFormattedCurrencyParts(
 const CurrencyTicker: React.FC<CurrencyTickerProps> = ({
   value,
   currency,
-  fontSize = 50,
+  fontSize: standardFontSize = 50,
   style,
   disableAnimation = false,
   testID = "currency-ticker",
   align = "center",
   minorScale = 1,
 }) => {
+  const fontSize = amountFontSize(
+    standardFontSize,
+    useWindowDimensions().fontScale
+  );
   // In the number format of the device, like every other amount in the app.
   const { displayText, fullText, onContainerLayout, onFullProbeTextLayout } =
     useFittingCurrencyText(value, currency);
@@ -119,6 +148,7 @@ const CurrencyTicker: React.FC<CurrencyTickerProps> = ({
           style={[textStyle, styles.fullProbe]}
           onTextLayout={onFullProbeTextLayout}
           numberOfLines={1}
+          allowFontScaling={false}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
         >
@@ -126,8 +156,10 @@ const CurrencyTicker: React.FC<CurrencyTickerProps> = ({
         </Text>
         {minorScale < 1 ? (
           <Text
+            testID={`${testID}-text`}
             style={textStyle}
             numberOfLines={1}
+            allowFontScaling={false}
             accessibilityLabel={formattedValue}
           >
             {parts.prefix ? (
@@ -146,7 +178,12 @@ const CurrencyTicker: React.FC<CurrencyTickerProps> = ({
             ) : null}
           </Text>
         ) : (
-          <Text style={textStyle} numberOfLines={1}>
+          <Text
+            testID={`${testID}-text`}
+            style={textStyle}
+            numberOfLines={1}
+            allowFontScaling={false}
+          >
             {formattedValue}
           </Text>
         )}
@@ -168,6 +205,7 @@ const CurrencyTicker: React.FC<CurrencyTickerProps> = ({
         style={[{ fontSize, fontWeight: "bold" }, styles.fullProbe]}
         onTextLayout={onFullProbeTextLayout}
         numberOfLines={1}
+        allowFontScaling={false}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
       >

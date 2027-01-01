@@ -66,6 +66,8 @@ type TripHistoryItemProps = {
   /** Makes this trip the Active trip; without it the card has no button. */
   onSwitch?: (tripid: string) => void;
   switchingTripId?: string | null;
+  /** Takes the whole height it is given, for a row of cards side by side. */
+  fill?: boolean;
 };
 
 function readCachedCard(tripid: string): TripCard | null {
@@ -82,6 +84,7 @@ function TripHistoryItem({
   trips,
   onSwitch,
   switchingTripId,
+  fill = false,
 }: TripHistoryItemProps) {
   const navigation = useNavigation();
   const tripCtx = useContext(TripContext);
@@ -189,11 +192,18 @@ function TripHistoryItem({
         if (event.nativeEvent.actionName === "switch") onSwitch?.(tripid);
       }}
       onPress={pressHandler}
-      style={({ pressed }) => pressed && Pressed.scale}
+      style={({ pressed }) => [
+        fill && styles.fill,
+        pressed && Pressed.scale,
+      ]}
     >
       <View
         testID={`trip-history-card-${tripid}`}
-        style={[styles.card, isActive && styles.activeCard]}
+        style={[
+          styles.card,
+          fill && styles.fill,
+          isActive && styles.activeCard,
+        ]}
       >
         {card ? (
           <>
@@ -276,6 +286,13 @@ function TripHistoryItem({
   );
 }
 
+/**
+ * Spent, total budget and daily budget share one line of the card. They grow
+ * with the text size of the device as far as that line has room: beyond it
+ * the budget was cut off ("888,29 €/1.5").
+ */
+const AMOUNT_MAX_FONT_SCALE = 1.3;
+
 /** Spent, set budgets and the bar. A budget-free trip only shows what is spent. */
 function TripCardAmounts({ card }: { card: TripCard }) {
   const { tripCurrency, sumOfExpenses, progress } = card;
@@ -284,7 +301,7 @@ function TripCardAmounts({ card }: { card: TripCard }) {
 
   if (isBudgetFree(card)) {
     return (
-      <Text style={amountStyle}>
+      <Text style={amountStyle} maxFontSizeMultiplier={AMOUNT_MAX_FONT_SCALE}>
         {formatExpenseWithCurrency(sumOfExpenses, tripCurrency)}
       </Text>
     );
@@ -300,9 +317,14 @@ function TripCardAmounts({ card }: { card: TripCard }) {
           containerStyle={styles.amountPair}
           rowStyle={styles.amountPairRow}
           noBudget={!hasTotalBudget(card)}
+          maxFontSizeMultiplier={AMOUNT_MAX_FONT_SCALE}
         />
         {hasDailyBudget(card) ? (
-          <Text style={styles.daily}>
+          <Text
+            style={styles.daily}
+            numberOfLines={1}
+            maxFontSizeMultiplier={AMOUNT_MAX_FONT_SCALE}
+          >
             {i18n.t("daily")}
             {": "}
             {formatExpenseWithCurrency(Number(card.dailyBudget), tripCurrency)}
@@ -342,9 +364,13 @@ TripHistoryItem.propTypes = {
   trips: PropTypes.array,
   onSwitch: PropTypes.func,
   switchingTripId: PropTypes.string,
+  fill: PropTypes.bool,
 };
 
 const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
   card: {
     ...cardStyle,
     padding: 16,

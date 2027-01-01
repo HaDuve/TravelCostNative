@@ -11,7 +11,7 @@ import {
   scaled,
 } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
-import { toShortFormat } from "../../util/date";
+import { toShortFormat, toShortSpan } from "../../util/date";
 
 /**
  * Shows the picked day or span of days and opens the calendar. "field"
@@ -27,8 +27,10 @@ const DatePickerContainer = ({
   testID = undefined,
 }) => {
   const start = startDate ? toShortFormat(new Date(startDate)) : "";
-  const end = endDate ? toShortFormat(new Date(endDate)) : "";
-  const value = dateIsRanged ? `${start} – ${end}` : start;
+  const value =
+    dateIsRanged && startDate && endDate
+      ? toShortSpan(new Date(startDate), new Date(endDate))
+      : start;
   const isRow = variant === "row";
 
   return (
@@ -43,8 +45,11 @@ const DatePickerContainer = ({
         pressed && Pressed.dim,
       ]}
     >
+      {/* A span over New Year names two years: smaller before it is cut. */}
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         style={[styles.value, isRow && styles.valueRow]}
       >
         {value}

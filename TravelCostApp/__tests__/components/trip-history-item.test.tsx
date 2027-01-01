@@ -273,4 +273,43 @@ describe("TripHistoryItem", () => {
     expect(screen.queryByTestId("trip-card-meter")).toBeNull();
     expect(screen.queryByText("∞")).toBeNull();
   });
+
+  it("lets the amounts grow with the text size only as far as their line has room", async () => {
+    const screen = renderWithAppProviders(
+      <TripHistoryItem tripid="t1" trips={["t1"]} />,
+      {
+        trip: {
+          tripid: "t1",
+          tripCurrency: "EUR",
+          totalBudget: "1500",
+          dailyBudget: "60",
+        },
+        expenses: { expenses: [makeExpense({ calcAmount: 888.29 })] },
+      }
+    );
+
+    const budget = await waitFor(() => screen.getByText("€1,500"));
+    const spent = screen.getByText("€888.29");
+    const daily = screen.getByText(new RegExp(`^${i18n.t("daily")}: `));
+
+    // At the largest text size the card read "888,29 €/1.5": the budget was gone.
+    for (const amount of [spent, budget, daily]) {
+      expect(amount.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.3);
+      expect(amount.props.numberOfLines).toBe(1);
+    }
+  });
+
+  it("holds the amount of a budget-free trip to the same size", () => {
+    const screen = renderWithAppProviders(
+      <TripHistoryItem tripid="t1" trips={["t1"]} />,
+      {
+        trip: { tripid: "t1", totalBudget: "0", dailyBudget: "0" },
+        expenses: { expenses: [makeExpense({ calcAmount: 75 })] },
+      }
+    );
+
+    expect(
+      screen.getByText("€75").props.maxFontSizeMultiplier
+    ).toBeLessThanOrEqual(1.3);
+  });
 });

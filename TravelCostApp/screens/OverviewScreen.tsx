@@ -30,6 +30,7 @@ import { TripContext } from "../store/trip-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { showBanner } from "../components/UI/ToastComponent";
 import { useLayoutProfile } from "../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../styles/trip-period-layout-tokens";
 import { OnboardingFlags } from "../types/onboarding";
 import { refreshWithToast } from "../util/refreshWithToast";
 import { getOfflineQueue } from "../util/offline-queue";
@@ -294,6 +295,7 @@ const OverviewScreen = ({ navigation }) => {
                 expenses={recentExpenses}
                 periodName={PeriodValue}
                 refreshControl={refreshControl}
+                topSpace={PINNED_HEADER_FADE_HEIGHT}
                 view="graph"
                 selectedPeriodStart={shownStart}
                 onSelectPeriod={pickPeriod}
@@ -305,6 +307,7 @@ const OverviewScreen = ({ navigation }) => {
                 expenses={breakdownExpenses}
                 periodName={PeriodValue}
                 refreshControl={refreshControl}
+                topSpace={PINNED_HEADER_FADE_HEIGHT}
                 view="breakdown"
                 header={summary}
                 periodLabel={
@@ -322,6 +325,7 @@ const OverviewScreen = ({ navigation }) => {
               expenses={recentExpenses}
               periodName={PeriodValue}
               refreshControl={refreshControl}
+              topSpace={PINNED_HEADER_FADE_HEIGHT}
               header={summary}
             />
           </View>

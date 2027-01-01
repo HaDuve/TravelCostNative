@@ -20,6 +20,8 @@ type FinderResultsListProps = {
   isFiltering?: boolean;
   /** Takes search word and date away again. */
   onClearFilters?: () => void;
+  /** Free room that leads the results, below a pinned header. */
+  topSpace?: number;
 };
 
 /** What the filters of the Finder find, while they are being set. */
@@ -27,6 +29,7 @@ export default function FinderResultsList({
   expenses,
   isFiltering = false,
   onClearFilters,
+  topSpace = 0,
 }: FinderResultsListProps) {
   const navigation = useNavigation();
 
@@ -59,7 +62,7 @@ export default function FinderResultsList({
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingTop: topSpace }]}
       ListEmptyComponent={
         isFiltering ? (
           <EmptyState
@@ -97,6 +100,7 @@ FinderResultsList.propTypes = {
   expenses: PropTypes.array.isRequired,
   isFiltering: PropTypes.bool,
   onClearFilters: PropTypes.func,
+  topSpace: PropTypes.number,
 };
 
 const styles = StyleSheet.create({

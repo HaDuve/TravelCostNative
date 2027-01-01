@@ -107,6 +107,24 @@ describe("Profile tablet layout", () => {
     expect(screen.getByTestId("my-budgets-join")).toBeTruthy();
   });
 
+  it.each([
+    ["an iPad upright", 1032, 1376],
+    ["a phone on its side", 844, 390],
+    ["a desktop window", 1512, 945],
+  ])(
+    "stands Feedback beside Summary on %s while the local price row is hidden, instead of leaving half of the row empty",
+    (_name, width, height) => {
+      const screen = renderProfileAt(width, height);
+      const [left, right] = within(
+        screen.getByTestId("profile-action-grid")
+      ).getAllByTestId("responsive-grid-column");
+
+      expect(within(left).getByTestId("my-budgets-summary")).toBeTruthy();
+      expect(within(right).getByTestId("profile-feedback")).toBeTruthy();
+      expect(screen.queryByTestId("profile-get-local-price")).toBeNull();
+    }
+  );
+
   it("keeps the title and the budgets in one centered page on an iPad on its side", () => {
     const screen = renderProfileAt(1180, 820);
     const page = screen.getByTestId("profile-page");
@@ -146,6 +164,26 @@ describe("Profile tablet layout", () => {
     expect(list.props.columnWrapperStyle).toEqual({
       gap: layoutFor({ width: 1512, height: 945 }).space(3),
     });
+  });
+
+  it("lets the two budgets of a row end on one line, however much each one shows", () => {
+    const screen = renderProfileAt(1512, 945, ["t1", "t2"]);
+
+    for (const tripid of ["t1", "t2"]) {
+      // the card takes the height of its row: the shorter one ends with the longer
+      expect(screen.getByTestId(`trip-history-card-${tripid}`)).toHaveStyle({
+        flex: 1,
+      });
+    }
+  });
+
+  it("keeps a budget at the height of what it shows where budgets stand one below the other", () => {
+    const screen = renderProfileAt(390, 844, ["t1", "t2"]);
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId("trip-history-card-t1").props.style)
+        .flex
+    ).toBeUndefined();
   });
 
   it("keeps the last of an odd number of budgets in its half of the row", () => {

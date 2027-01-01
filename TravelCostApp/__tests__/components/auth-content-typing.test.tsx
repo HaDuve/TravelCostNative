@@ -1,7 +1,8 @@
 import * as React from "react";
-import { DeviceEventEmitter } from "react-native";
+import { DeviceEventEmitter, StyleSheet } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
+import { Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 
 jest.mock("@react-navigation/native", () => {
@@ -93,5 +94,28 @@ describe("sign-up form while it is filled in", () => {
 
     expect(screen.getByTestId("auth-app-icon")).toBeTruthy();
     expect(screen.getByTestId("auth-subtitle")).toBeTruthy();
+  });
+
+  it("closes up the form while the keyboard is up, so that the button stays in sight", () => {
+    const gapOf = (testID: string) =>
+      StyleSheet.flatten(screen.getByTestId(testID).props.style).gap;
+    renderSignup();
+    const atRest = { form: gapOf("auth-form"), fields: gapOf("auth-fields") };
+
+    keyboard("keyboardWillShow");
+
+    expect(gapOf("auth-form")).toBeLessThan(atRest.form);
+    expect(gapOf("auth-fields")).toBeLessThan(atRest.fields);
+    // A title, three fields and the button have four gaps between them: what
+    // they give back is more than the line that says what is wrong with a field.
+    const givenBack =
+      2 * (atRest.form - gapOf("auth-form")) +
+      2 * (atRest.fields - gapOf("auth-fields"));
+    expect(givenBack).toBeGreaterThanOrEqual(Type.footnote.lineHeight);
+
+    keyboard("keyboardWillHide");
+
+    expect(gapOf("auth-form")).toBe(atRest.form);
+    expect(gapOf("auth-fields")).toBe(atRest.fields);
   });
 });

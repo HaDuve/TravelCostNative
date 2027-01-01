@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Dimensions, StyleSheet, Text } from "react-native";
+import { Dimensions, processColor, StyleSheet, Text } from "react-native";
 import { fireEvent, within } from "@testing-library/react-native";
 
 jest.mock("expo-haptics", () => ({
@@ -10,7 +10,9 @@ jest.mock("expo-haptics", () => ({
 import TripPeriodChrome, {
   type TripPeriodChromeProps,
 } from "../../components/layout/TripPeriodChrome";
+import { Colors, withAlpha } from "../../constants/theme";
 import LayoutContextProvider from "../../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { layoutFor } from "../../util/layout";
 
@@ -125,6 +127,35 @@ describe("TripPeriodChrome", () => {
     expect(within(status).getByText("Offline")).toBeTruthy();
     expect(within(status).getByTestId("icon-cloud-offline-outline")).toBeTruthy();
     expect(screen.getByTestId("header-action")).toBeTruthy();
+  });
+
+  it("lets what scrolls away under it fade into the ground instead of ending at an edge", () => {
+    const screen = renderTripPeriodChrome(390, 844);
+    const fade = screen.getByTestId("period-header-fade");
+    const style = flattenStyle(screen, "period-header-fade");
+
+    // from the ground of the screen to nothing
+    expect(fade.props.colors).toEqual([
+      processColor(Colors.canvas),
+      processColor(withAlpha(Colors.canvas, 0)),
+    ]);
+    // below the header, by its own height in points
+    expect(style.position).toBe("absolute");
+    expect(style.height).toBe(PINNED_HEADER_FADE_HEIGHT);
+    expect(style.bottom).toBe(-PINNED_HEADER_FADE_HEIGHT);
+    // never in the way of a tap on the list
+    expect(fade.props.pointerEvents).toBe("none");
+  });
+
+  it("tells where its period switch starts, for what lines up with it beside the header", () => {
+    const onPeriodRowLayout = jest.fn();
+    const screen = renderTripPeriodChrome(1376, 1032, { onPeriodRowLayout });
+
+    fireEvent(screen.getByTestId("period-header-row"), "layout", {
+      nativeEvent: { layout: { x: 16, y: 83, width: 560, height: 41 } },
+    });
+
+    expect(onPeriodRowLayout).toHaveBeenCalledWith(83);
   });
 
   it("shows no status mark while there is nothing to say", () => {

@@ -13,6 +13,7 @@ jest.mock("expo-localization", () => ({
 }));
 
 import DatePickerModal from "../../components/UI/DatePickerModal";
+import { CALENDAR_MAX_FONT_SCALE } from "../../components/UI/DayRangeCalendar";
 import { i18n } from "../../i18n/i18n";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
@@ -337,6 +338,31 @@ describe("DatePickerModal", () => {
     jest
       .mocked(Localization.getCalendars)
       .mockReturnValue([{ firstWeekday: 2 }] as never);
+  });
+
+  it("lets its words grow with the text size only as far as a column is wide", () => {
+    renderWithAppProviders(
+      <DatePickerModal
+        showDatePickerRange
+        onCancelRange={jest.fn()}
+        onConfirmRange={jest.fn()}
+      />,
+    );
+
+    const weekdays = screen.getAllByTestId("calendar-weekday", {
+      includeHiddenElements: true,
+    });
+
+    expect(weekdays).toHaveLength(7);
+    // at an accessibility size "Mon" and "Wed" were cut to "M…" and "W…"
+    weekdays.forEach((weekday) =>
+      expect(weekday.props.maxFontSizeMultiplier).toBe(CALENDAR_MAX_FONT_SCALE),
+    );
+    // the picked days stay on their one line, and the day numbers do not grow
+    const picked = screen.getByTestId("date-picker-picked");
+    expect(picked.props.maxFontSizeMultiplier).toBe(CALENDAR_MAX_FONT_SCALE);
+    expect(picked.props.adjustsFontSizeToFit).toBe(true);
+    expect(CALENDAR_MAX_FONT_SCALE).toBeLessThanOrEqual(1.3);
   });
 
   it("says how several days are picked, and is titled with what the days are for", () => {

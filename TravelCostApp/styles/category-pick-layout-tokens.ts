@@ -1,3 +1,4 @@
+import { scaled } from "../constants/theme";
 import type { LayoutProfile } from "../util/layout";
 import {
   categoryPickColumnCount,
@@ -8,6 +9,19 @@ import { ActionRowTokens } from "./action-row-tokens";
 /** The border every tile draws on each side, picked or not. */
 export const CATEGORY_TILE_BORDER = 2;
 
+/** The square that holds the icon of a tile. */
+export const CATEGORY_TILE_ICON = 48;
+
+/**
+ * How far the labels and the tiles grow with the text size of the device.
+ * Beyond it the labels would come out in different sizes: the short ones
+ * large, the long ones fitted into their tile.
+ */
+export const CATEGORY_LABEL_MAX_FONT_SCALE = 1.2;
+
+/** Line height of a label as a share of its font size, in the system font. */
+const LABEL_LINE_HEIGHT = 1.2;
+
 /** Layout tokens for CategoryPickScreen — spacing/type from #387 layout module. */
 export function categoryPickLayoutTokens(
   layout: LayoutProfile,
@@ -17,6 +31,14 @@ export function categoryPickLayoutTokens(
   const tileWidth =
     (screenWidth - layout.space(2) * 2) / categoryPickColumnCount(layout) -
     layout.space(1) * 2;
+  const labelScale = Math.min(
+    Math.max(fontScale, 1),
+    CATEGORY_LABEL_MAX_FONT_SCALE
+  );
+  const tileMinHeight = categoryPickTileMinHeight(layout, labelScale);
+  const labelFontSize = layout.type(15);
+  const tileLabelMarginTop = layout.space(1) / 2;
+  const oneLine = labelFontSize * LABEL_LINE_HEIGHT * labelScale;
   return {
     editButtonPaddingHorizontal: layout.space(1),
     listPaddingHorizontal: layout.space(2),
@@ -26,16 +48,33 @@ export function categoryPickLayoutTokens(
     bottomBarSafeAreaFloor: layout.space(2),
     tileMargin: layout.space(1),
     tilePaddingHorizontal: layout.space(1) / 2,
-    tileLabelMarginTop: layout.space(1) / 2,
-    tileMinHeight: categoryPickTileMinHeight(layout, fontScale),
+    tileLabelMarginTop,
+    tileMinHeight,
+    /**
+     * Where the icon starts in a tile: where it stands when the label has
+     * one line. A second line goes down from there, so the icons of a row
+     * stay on one line and the tag in the corner stays clear of them.
+     */
+    tileContentTop: Math.max(
+      layout.space(1),
+      Math.round(
+        (tileMinHeight -
+          CATEGORY_TILE_BORDER * 2 -
+          (scaled(CATEGORY_TILE_ICON) + tileLabelMarginTop + oneLine)) /
+          2
+      )
+    ),
+    /** What stays free under the last line of a label. */
+    tileContentBottom: layout.space(1) - 2,
+    /** The labels follow the text size of the device up to this factor. */
+    labelMaxFontScale: CATEGORY_LABEL_MAX_FONT_SCALE,
     /** Shared interactive-surface radius (ActionRow), not a one-off 12. */
     tileBorderRadius: ActionRowTokens.borderRadius,
     editFontSize: layout.type(16),
-    labelFontSize: layout.type(15),
+    labelFontSize,
     /** Room for a label at font scale 1, inside the border and the padding. */
     tileLabelWidth:
-      (tileWidth - CATEGORY_TILE_BORDER * 2 - layout.space(1)) /
-      Math.max(fontScale, 1),
+      (tileWidth - CATEGORY_TILE_BORDER * 2 - layout.space(1)) / labelScale,
   };
 }
 

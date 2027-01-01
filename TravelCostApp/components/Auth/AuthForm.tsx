@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import PropTypes from "prop-types";
 
 import { Colors, Elevation, scaled, Type } from "../../constants/theme";
@@ -21,6 +28,7 @@ function AuthForm({
   isConnected,
   isCompact = false,
   onFieldEdited = undefined,
+  authError = null,
 }) {
   const [enteredEmail, setEnteredEmail] = useState("");
   const [enteredName, setenteredName] = useState("");
@@ -39,6 +47,11 @@ function AuthForm({
     if (!isLogin) return;
     loadLastEmail();
   }, []);
+
+  // The loading screen took the focus away: say the reason out loud as well.
+  useEffect(() => {
+    if (authError) AccessibilityInfo.announceForAccessibility(authError);
+  }, [authError]);
 
   const {
     name: nameIsInvalid,
@@ -71,7 +84,10 @@ function AuthForm({
   }
 
   return (
-    <View style={styles.form}>
+    <View
+      testID="auth-form"
+      style={[styles.form, isCompact && styles.formCompact]}
+    >
       <View style={styles.intro}>
         {/* while typing, the fields and the button get the room above the keyboard */}
         {!isCompact && (
@@ -96,7 +112,10 @@ function AuthForm({
         )}
       </View>
 
-      <View style={styles.fields}>
+      <View
+        testID="auth-fields"
+        style={[styles.fields, isCompact && styles.fieldsCompact]}
+      >
         {!isLogin && (
           <Input
             label={i18n.t("nameLabel")}
@@ -145,6 +164,15 @@ function AuthForm({
           onSubmitEditing={submitHandler}
           testID="auth-password-input"
         />
+        {authError ? (
+          <Text
+            testID="auth-error"
+            accessibilityRole="alert"
+            style={styles.authError}
+          >
+            {authError}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.submit}>
@@ -177,11 +205,18 @@ AuthForm.propTypes = {
   isCompact: PropTypes.bool,
   /** Called with "name", "email" or "password" when that field changes. */
   onFieldEdited: PropTypes.func,
+  /** Why the last attempt failed: it is about both fields, so below them. */
+  authError: PropTypes.string,
 };
 
 const styles = StyleSheet.create({
   form: {
     gap: 28,
+  },
+  // Above the keyboard the form closes up, so that the button stays in sight
+  // when a field or two say what is wrong with them.
+  formCompact: {
+    gap: 20,
   },
   intro: {
     alignItems: "center",
@@ -212,6 +247,16 @@ const styles = StyleSheet.create({
   },
   fields: {
     gap: 16,
+  },
+  fieldsCompact: {
+    gap: 12,
+  },
+  authError: {
+    ...Type.footnote,
+    color: Colors.negativeText,
+    marginLeft: 4,
+    // closer to the fields it is about than they are to each other
+    marginTop: -6,
   },
   submit: {
     gap: 10,

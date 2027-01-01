@@ -181,4 +181,18 @@ describe("BreakdownList", () => {
     ).toBe(1);
     expect(screen.getByText(euros(80)).props.numberOfLines).toBe(1);
   });
+
+  it("lets name, sum and share grow with the text size only as far as the row has room", () => {
+    const screen = renderList(CATEGORIES());
+
+    // A row has one height. Larger than this, "Accommodation" lost its end
+    // to the sum beside it.
+    for (const text of [
+      screen.getByText("Accommodation"),
+      screen.getByText(euros(600)),
+      screen.getByText("60%"),
+    ]) {
+      expect(text.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.2);
+    }
+  });
 });

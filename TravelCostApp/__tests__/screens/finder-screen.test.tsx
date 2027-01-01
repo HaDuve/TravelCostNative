@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Dimensions, FlatList, StyleSheet } from "react-native";
+import { Dimensions, FlatList, Keyboard, StyleSheet } from "react-native";
 import {
   act,
   fireEvent,
@@ -52,8 +52,9 @@ import FinderScreen from "../../screens/FinderScreen";
 import { i18n } from "../../i18n/i18n";
 import { ExpensesContext } from "../../store/expenses-context";
 import LayoutContextProvider from "../../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
 import type { ExpenseData } from "../../util/expense";
-import { toShortFormat } from "../../util/date";
+import { getFormattedDate, toShortFormat, toShortSpan } from "../../util/date";
 import { formatExpenseWithCurrency } from "../../util/string";
 import { VexoEvents } from "../../util/vexo-constants";
 import { makeExpense } from "../fixtures/expense";
@@ -340,6 +341,53 @@ describe("Finder screen", () => {
       expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
     });
 
+    it("puts the keyboard away when the calendar opens, so that it does not come back over the results", async () => {
+      const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
+      const screen = await renderFinder();
+      search(screen, "ta");
+
+      fireEvent.press(dateRow(screen));
+
+      expect(dismiss).toHaveBeenCalled();
+      expect(datePicker().showDatePickerRange).toBe(true);
+    });
+
+    it("opens the calendar on today while any date counts, whatever day it stood on last time", async () => {
+      asyncStorage.asyncStoreGetItem.mockImplementation(async (key: string) =>
+        key === "FINDER_startDate" || key === "FINDER_endDate"
+          ? "2026-05-11"
+          : null
+      );
+      const screen = await renderFinder();
+
+      fireEvent.press(dateRow(screen));
+
+      // the day is what counts: the stored value carries the time as well
+      const today = getFormattedDate(new Date()).slice(0, 10);
+      expect(within(dateRow(screen)).getByText(i18n.t("finderAnyDate"))).toBeTruthy();
+      expect(datePicker().startDate.slice(0, 10)).toBe(today);
+      expect(datePicker().endDate.slice(0, 10)).toBe(today);
+    });
+
+    it("picks up the days of last time while they filter", async () => {
+      asyncStorage.asyncStoreGetItem.mockImplementation(async (key: string) =>
+        key === "FINDER_startDate"
+          ? "2026-05-11"
+          : key === "FINDER_endDate"
+            ? "2026-05-12"
+            : null
+      );
+      asyncStorage.asyncStoreGetObject.mockImplementation(async (key: string) =>
+        key === "FINDER_checkedDate" ? true : null
+      );
+      const screen = await renderFinder();
+
+      await waitFor(() => expect(found(screen)).toEqual(["Night train", "Taxi"]));
+      expect(datePicker().startDate).toBe("2026-05-11");
+      expect(datePicker().endDate).toBe("2026-05-12");
+      expect(screen.getByTestId("finder-date-clear")).toBeTruthy();
+    });
+
     it("keeps the Expenses of the picked days, the last day included", async () => {
       const screen = await renderFinder();
       const from = new Date(2026, 4, 11);
@@ -353,7 +401,7 @@ describe("Finder screen", () => {
       expect(found(screen)).toEqual(["Night train", "Taxi"]);
       expect(
         within(dateRow(screen)).getByText(
-          `${toShortFormat(from)} – ${toShortFormat(to)}`
+          toShortSpan(from, to)
         )
       ).toBeTruthy();
       expect(summary(screen)).toBe(
@@ -476,7 +524,7 @@ describe("Finder screen", () => {
       fireEvent.press(screen.getByTestId("finder-show-results"));
 
       expect(mockNavigate.mock.calls[0][1].dayString).toBe(
-        `transport, ${toShortFormat(from)} – ${toShortFormat(to)}`
+        `transport, ${toShortSpan(from, to)}`
       );
     });
 
@@ -537,6 +585,8 @@ describe("Finder screen", () => {
       expect(bodyDirection(screen)).toBeUndefined();
       expect(styleOf(screen, "finder-filters").width).toBeUndefined();
       expect(screen.getByTestId("finder-results-list")).toBeTruthy();
+      // nothing stands beside the chips: they run on to the edge of the screen
+      expect(styleOf(screen, "autocomplete-suggestions").overflow).toBe("visible");
     });
 
     it.each([
@@ -548,6 +598,8 @@ describe("Finder screen", () => {
       expect(bodyDirection(screen)).toBe("row");
       expect(styleOf(screen, "finder-filters").width).toBe(380);
       expect(found(screen)).toEqual(["Ramen", "Night train", "Taxi"]);
+      // the chips end at their column: they lay over the first result
+      expect(styleOf(screen, "autocomplete-suggestions").overflow).toBe("hidden");
 
       fireEvent.press(screen.getByText("Night train"));
       expect(mockNavigate).toHaveBeenCalledWith("ManageExpense", {
@@ -567,6 +619,34 @@ describe("Finder screen", () => {
       expect(page.getByTestId("finder-filters")).toBeTruthy();
       // the results end where the filters end
       expect(styleOf(screen, "finder-results-list").maxWidth).toBeUndefined();
+    });
+
+    it("starts the filters with free room, so the search field rests clear of the fade under the header", async () => {
+      const screen = await renderFinder({ size: [390, 844] });
+
+      expect(screen.getByTestId("finder-header-fade")).toBeTruthy();
+      expect(styleOf(screen, "finder-filters").paddingTop).toBe(
+        PINNED_HEADER_FADE_HEIGHT
+      );
+      // the results follow the filters there, not the header
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId("finder-results-list").props.contentContainerStyle
+        ).paddingTop
+      ).toBe(0);
+    });
+
+    it("starts the results with the same free room where they stand beside the filters", async () => {
+      const screen = await renderFinder({ size: [1376, 1032] });
+
+      expect(styleOf(screen, "finder-filters").paddingTop).toBe(
+        PINNED_HEADER_FADE_HEIGHT
+      );
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId("finder-results-list").props.contentContainerStyle
+        ).paddingTop
+      ).toBe(PINNED_HEADER_FADE_HEIGHT);
     });
 
     it("keeps the search suggestions above the results", async () => {

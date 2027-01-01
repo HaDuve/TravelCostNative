@@ -50,6 +50,13 @@ const MONTH_HEIGHT = scaled(48);
 /** The most weeks a month touches. Every month gets the room of that many. */
 const WEEKS = 6;
 
+/**
+ * How far the words of the calendar grow with the text size of the device.
+ * Its columns are as wide as a finger needs, not as a word: beyond this,
+ * "Mon" and "Wed" were cut to "M…" and "W…". The day numbers do not grow.
+ */
+export const CALENDAR_MAX_FONT_SCALE = 1.2;
+
 /** 4 January 2026 is a Sunday: the week from it on has every weekday once. */
 const A_SUNDAY = DateTime.local(2026, 1, 4);
 
@@ -223,7 +230,11 @@ function DayRangeCalendar({
           }}
           style={({ pressed }) => [styles.title, pressed && Pressed.dim]}
         >
-          <Text style={styles.titleText} numberOfLines={1}>
+          <Text
+            style={styles.titleText}
+            numberOfLines={1}
+            maxFontSizeMultiplier={CALENDAR_MAX_FONT_SCALE}
+          >
             {isChoosingMonth ? shown.year : monthTitle(shown)}
           </Text>
           <Ionicons
@@ -272,6 +283,7 @@ function DayRangeCalendar({
               >
                 <Text
                   numberOfLines={1}
+                  maxFontSizeMultiplier={CALENDAR_MAX_FONT_SCALE}
                   style={[styles.monthName, isShown && styles.monthNameShown]}
                 >
                   {name}
@@ -295,6 +307,7 @@ function DayRangeCalendar({
                 key={column}
                 testID="calendar-weekday"
                 numberOfLines={1}
+                maxFontSizeMultiplier={CALENDAR_MAX_FONT_SCALE}
                 style={styles.weekday}
               >
                 {name}

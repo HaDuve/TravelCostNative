@@ -24,6 +24,8 @@ import { TOUCH_TARGET } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { asyncStoreSafeClear } from "../../store/async-storage";
+import { LayoutContext } from "../../store/layout-context";
+import { layoutFor } from "../../util/layout";
 import { StyleSheet } from "react-native";
 
 const profileToolbarProviders = {
@@ -49,14 +51,19 @@ describe("Profile toolbar", () => {
     alertSpy?.mockRestore();
   });
 
-  function renderToolbar(user: Record<string, unknown> = {}) {
+  function renderToolbar(
+    user: Record<string, unknown> = {},
+    window = { width: 390, height: 844 }
+  ) {
     const navigation = { navigate: jest.fn() };
     const setHasNewChanges = jest.fn();
     const screen = renderWithAppProviders(
-      <ProfileToolbar
-        navigation={navigation as any}
-        setIsFetchingLogout={jest.fn()}
-      />,
+      <LayoutContext.Provider value={layoutFor(window)}>
+        <ProfileToolbar
+          navigation={navigation as any}
+          setIsFetchingLogout={jest.fn()}
+        />
+      </LayoutContext.Provider>,
       {
         ...profileToolbarProviders,
         user: { ...profileToolbarProviders.user, setHasNewChanges, ...user },
@@ -121,6 +128,21 @@ describe("Profile toolbar", () => {
     fireEvent.press(screen.getByTestId("profile-toolbar-settings"));
 
     expect(navigation.navigate).toHaveBeenCalledWith("Settings");
+  });
+
+  it("leaves the settings to the sidebar where a desktop window has one, instead of offering them twice", () => {
+    // a 13 inch iPad on its side
+    const { screen } = renderToolbar({}, { width: 1376, height: 1032 });
+
+    expect(
+      screen.getAllByRole("button").map((button) => button.props.accessibilityLabel)
+    ).toEqual([i18n.t("appChanges"), i18n.t("signoutBtn")]);
+  });
+
+  it("keeps the settings at hand on an iPad that shows the tab bar", () => {
+    const { screen } = renderToolbar({}, { width: 1032, height: 1376 });
+
+    expect(screen.getByTestId("profile-toolbar-settings")).toBeTruthy();
   });
 
   it("offers a freshly created account nothing but the way out", () => {

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import Swipeable from "react-native-gesture-handler/Swipeable";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -16,6 +16,11 @@ export type TripListRowProps = {
   setRowRef: (index: number, ref: Swipeable | null) => void;
   onSwitch?: (tripid: string) => void;
   switchingTripId?: string | null;
+  /**
+   * Takes the whole height it is given: in a row of two, the shorter card
+   * ends where the longer one does.
+   */
+  fill?: boolean;
 };
 
 function TripListRow({
@@ -28,6 +33,7 @@ function TripListRow({
   setRowRef,
   onSwitch,
   switchingTripId,
+  fill = false,
 }: TripListRowProps) {
   const card = (
     <TripHistoryItem
@@ -35,8 +41,10 @@ function TripListRow({
       trips={trips}
       onSwitch={onSwitch}
       switchingTripId={switchingTripId}
+      fill={fill}
     />
   );
+  const fillStyle = fill ? styles.fill : undefined;
 
   if (!canLeave) {
     return card;
@@ -48,8 +56,10 @@ function TripListRow({
 
   if (Platform.OS === "android") {
     return (
-      <GestureHandlerRootView>
+      <GestureHandlerRootView style={fillStyle}>
         <Swipeable
+          containerStyle={fillStyle}
+          childrenContainerStyle={fillStyle}
           renderLeftActions={leaveAction}
           onSwipeableOpen={() => onSwipeableOpen(index)}
           ref={(ref) => {
@@ -65,6 +75,8 @@ function TripListRow({
 
   return (
     <Swipeable
+      containerStyle={fillStyle}
+      childrenContainerStyle={fillStyle}
       renderRightActions={leaveAction}
       onSwipeableOpen={() => onSwipeableOpen(index)}
       ref={(ref) => {
@@ -78,3 +90,9 @@ function TripListRow({
 }
 
 export default TripListRow;
+
+const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
+});

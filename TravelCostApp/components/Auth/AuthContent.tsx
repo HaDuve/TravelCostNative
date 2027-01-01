@@ -26,8 +26,28 @@ const FORM_MAX_WIDTH = 420;
 
 const NOTHING_INVALID = { name: false, email: false, password: false };
 
+type AuthContentProps = {
+  isLogin?: boolean;
+  isConnected?: boolean;
+  onAuthenticate: (credentials: {
+    name: string;
+    email: string;
+    password: string;
+  }) => void | Promise<void>;
+  /** Why the last attempt failed, shown below the password. */
+  authError?: string | null;
+  /** Called when the Traveller starts to correct what was entered. */
+  onAuthErrorDismissed?: () => void;
+};
+
 /** A sign-in or sign-up screen: the form and the way to the other one. */
-function AuthContent({ isLogin, onAuthenticate, isConnected }) {
+function AuthContent({
+  isLogin,
+  onAuthenticate,
+  isConnected,
+  authError = null,
+  onAuthErrorDismissed,
+}: AuthContentProps) {
   const navigation =
     useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const layout = useLayoutProfile();
@@ -42,6 +62,7 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
     setCredentialsInvalid((invalid) =>
       invalid[field] ? { ...invalid, [field]: false } : invalid,
     );
+    if (authError) onAuthErrorDismissed?.();
   }
 
   function switchAuthModeHandler() {
@@ -119,6 +140,7 @@ function AuthContent({ isLogin, onAuthenticate, isConnected }) {
             onSubmit={submitHandler}
             onFieldEdited={fieldEditedHandler}
             credentialsInvalid={credentialsInvalid}
+            authError={authError}
           />
           <View style={styles.switchRow}>
             <Text style={styles.switchText}>
@@ -148,6 +170,8 @@ AuthContent.propTypes = {
   onAuthenticate: PropTypes.func.isRequired,
   isLogin: PropTypes.bool,
   isConnected: PropTypes.bool,
+  authError: PropTypes.string,
+  onAuthErrorDismissed: PropTypes.func,
 };
 
 const styles = StyleSheet.create({

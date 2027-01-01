@@ -4,14 +4,6 @@ const en = {
   specString2: "(can be hidden via settings)",
   specString3: "Special expense ",
   specString4: "Special expense?",
-  // duplstrings
-  duplString1: "Duplicating",
-  duplString2: "over",
-  duplString3: "days",
-  duplString4: "Resulting in a",
-  splitString1: "Splitting up the",
-  splitString2: "over",
-  splitString3: "days, each",
 
   // standard strings
   signoutBtn: "Sign out",
@@ -201,8 +193,8 @@ const en = {
   getLocalPriceModalTitle: "Get local price",
   getLocalPriceModalSubtitle:
     "What product or service would you like to check the price of?",
-  getLocalPricePlaceholder:
-    "e.g., Coffee, Coworking space, Apartment rental...",
+  // short enough for the field of a phone: a longer one lost its end
+  getLocalPricePlaceholder: "e.g. coffee, coworking, rent",
   getLocalPriceError: "Please enter a product or service name",
   getLocalPriceSubmit: "Check price",
 
@@ -280,6 +272,8 @@ const en = {
     "Could not create user, please check your input and try again later.",
   authErrorText:
     "Failed to login. Wrong password or Username? Please try again later.",
+  loginWrongCredentialsText: "Wrong email or password.",
+  loginFailedText: "Could not log in. Please try again.",
   loginLoadText: "Logging in user...",
   createUserLoadText: "Creating user...",
   noAccountText: "Don't have an account?",
@@ -318,8 +312,18 @@ const en = {
   rangedDatesTitle: "Long-term expenses",
   rangedDatesText:
     "Do you want to multiply or split the costs over several days?",
-  duplicateExpenses: "Duplicate",
-  splitUpExpenses: "Split up",
+  // A Ranged expense: is the amount one day's, or what all days cost?
+  rangedAskTitle: "%{amount} per day or in total?",
+  rangedAskTitlePlain: "Per day or in total?",
+  rangedAskText: "Per day: %{duplicate}.\n\nIn total: %{split}.",
+  rangedAskTextPlain:
+    "Per day: the amount counts on each of the %{days} days.\n\nIn total: the amount is spread over the %{days} days.",
+  rangedPerDay: "Per day",
+  rangedInTotal: "In total",
+  rangedPerDayText: "%{perDay} on each of %{days} days, %{total} in total",
+  rangedInTotalText: "%{total} spread over %{days} days, %{perDay} per day",
+  rangedPerDayPlain: "Counts on each of %{days} days",
+  rangedInTotalPlain: "Spread over %{days} days",
 
   paywallHeadDefault: "Every budget, no limits",
   paywallSubDefault: "Premium works on your iPhone, iPad and Mac.",
@@ -549,7 +553,7 @@ const en = {
   settingsSkipCatHint: "The category is picked from your description",
   settingsShowAdvancedHint:
     "Opens the form with country, currency, dates and splits",
-  settingsAskAiHint: "Adds a price check to Profile and to the expense form",
+  settingsAskAiHint: "Adds a price check to Budgets and to the expense form",
   settingsTravellerIconHint: "Who paid and who shares each expense",
   settingsInternetSpeedHint: "Shown next to the date in Expenses and Overview",
   settingsTrafficLightHint:
@@ -902,14 +906,6 @@ const de = {
   specString2: "(über Einstellungen ausblendbar)",
   specString3: "Besondere Ausgabe ",
   specString4: "Besondere Ausgabe?",
-  // duplstrings
-  duplString1: "Dupliziere",
-  duplString2: "über",
-  duplString3: "Tage",
-  duplString4: "Ergibt",
-  splitString1: "Aufteilen von",
-  splitString2: "über",
-  splitString3: "Tage, jeweils",
 
   // standard strings
   signoutBtn: "Abmelden",
@@ -1105,7 +1101,7 @@ const de = {
   getLocalPriceModalTitle: "Lokale Preise anzeigen",
   getLocalPriceModalSubtitle:
     "Für welches Produkt oder welche Dienstleistung möchtest du den Preis prüfen?",
-  getLocalPricePlaceholder: "z.B. Kaffee, Coworking Space, Wohnungsmiete...",
+  getLocalPricePlaceholder: "z. B. Kaffee, Coworking, Miete",
   getLocalPriceError: "Bitte gib einen Produkt- oder Dienstleistungsnamen ein",
   getLocalPriceSubmit: "Preis prüfen",
 
@@ -1187,6 +1183,8 @@ const de = {
     "Benutzer konnte nicht erstellt werden, bitte überprüfe deine Eingabe und versuche es später erneut.",
   authErrorText:
     "Anmeldung fehlgeschlagen. Falsches Passwort oder Benutzername? Bitte versuche es später erneut.",
+  loginWrongCredentialsText: "E-Mail oder Passwort ist falsch.",
+  loginFailedText: "Anmeldung nicht möglich. Bitte versuche es noch einmal.",
   loginLoadText: "Benutzer anmelden...",
   createUserLoadText: "Benutzer erstellen...",
   noAccountText: "Du hast noch kein Konto?",
@@ -1225,8 +1223,18 @@ const de = {
   rangedDatesTitle: "Langfristige Ausgaben",
   rangedDatesText:
     "Möchtest du die Kosten über mehrere Tage vervielfachen oder aufsplitten?",
-  duplicateExpenses: "Vervielfachen",
-  splitUpExpenses: "Aufsplitten",
+  // A Ranged expense: is the amount one day's, or what all days cost?
+  rangedAskTitle: "%{amount} pro Tag oder insgesamt?",
+  rangedAskTitlePlain: "Pro Tag oder insgesamt?",
+  rangedAskText: "Pro Tag: %{duplicate}.\n\nInsgesamt: %{split}.",
+  rangedAskTextPlain:
+    "Pro Tag: Der Betrag zählt an jedem der %{days} Tage.\n\nInsgesamt: Der Betrag wird auf die %{days} Tage verteilt.",
+  rangedPerDay: "Pro Tag",
+  rangedInTotal: "Insgesamt",
+  rangedPerDayText: "%{perDay} an jedem von %{days} Tagen, insgesamt %{total}",
+  rangedInTotalText: "%{total} verteilt auf %{days} Tage, %{perDay} pro Tag",
+  rangedPerDayPlain: "Zählt an jedem von %{days} Tagen",
+  rangedInTotalPlain: "Verteilt auf %{days} Tage",
 
   // Paywall and Premium
   paywallHeadDefault: "Alle Budgets, keine Limits",
@@ -1461,7 +1469,7 @@ const de = {
   settingsSkipCatHint: "Die Kategorie ergibt sich aus deiner Beschreibung",
   settingsShowAdvancedHint:
     "Öffnet das Formular mit Land, Währung, Datum und Aufteilung",
-  settingsAskAiHint: "Preischeck im Profil und im Ausgabenformular",
+  settingsAskAiHint: "Preischeck unter Budgets und im Ausgabenformular",
   settingsTravellerIconHint: "Wer bezahlt hat und wer sich beteiligt",
   settingsInternetSpeedHint: "Steht neben dem Datum in Ausgaben und Übersicht",
   settingsTrafficLightHint:
@@ -1652,8 +1660,8 @@ const de = {
   deleteRangeAllDays: "Alle Tage löschen",
   unsavedChanges: "Ungespeicherte Änderungen",
   unsavedChangesMessage:
-    "Sie haben ungespeicherte Änderungen. Möchten Sie sie wiederherstellen?",
-  discard: "Löschen",
+    "Du hast ungespeicherte Änderungen. Möchtest du sie wiederherstellen?",
+  discard: "Verwerfen",
   restore: "Wiederherstellen",
   unsavedItems: "Ungespeicherte Elemente",
   amount: "Betrag",
@@ -1830,15 +1838,7 @@ const fr = {
   specString1: "(caché)",
   specString2: "(peut être masqué via les paramètres)",
   specString3: "Dépense spéciale ",
-  specString4: "Dépense spéciale?",
-  // duplstrings
-  duplString1: "Duplication de",
-  duplString2: "sur",
-  duplString3: "jours.",
-  duplString4: "Résultant en un",
-  splitString1: "Répartition de ",
-  splitString2: "sur",
-  splitString3: "jours, chacun",
+  specString4: "Dépense spéciale\u00A0?",
 
   // standard strings
   signoutBtn: "Se déconnecter",
@@ -2005,7 +2005,8 @@ const fr = {
     "Vous êtes prêt. 🚀 \n\nSuivez vos dépenses — seul ou à plusieurs.",
   // Tabbar labels
   expensesTab: "Dépenses",
-  overviewTab: "Vue d'ensemble",
+  // Five tabs share the width of a phone: "Vue d'ensemble" lost its end.
+  overviewTab: "Aperçu",
   profileTab: "Profil",
   settingsTab: "Paramètres",
 
@@ -2013,7 +2014,7 @@ const fr = {
   logoutLabel: "Déconnexion",
   simplifySplitsLabel: "Résumé des soldes",
   resetAppIntroductionLabel: "Réinitialiser l'introduction de l'application",
-  supportFeedbackLabel: "Commentaires?",
+  supportFeedbackLabel: "Commentaires\u00A0?",
   supportFeedbackHint: "Dites-nous quoi améliorer",
 
   // Feedback Modal
@@ -2032,8 +2033,7 @@ const fr = {
   getLocalPriceModalTitle: "Obtenir le prix local",
   getLocalPriceModalSubtitle:
     "Pour quel produit ou service aimerais-tu vérifier le prix\u00A0?",
-  getLocalPricePlaceholder:
-    "ex. Café, Espace de coworking, Location d'appartement...",
+  getLocalPricePlaceholder: "ex. café, coworking, loyer",
   getLocalPriceError: "Veuillez entrer un nom de produit ou de service",
   getLocalPriceSubmit: "Vérifier le prix",
 
@@ -2112,15 +2112,17 @@ const fr = {
   checkConnectionError:
     "Veuillez vérifier votre connexion internet et réessayer",
   exceptionError: "Erreur exceptionnelle",
-  authError: "Authentification échouée!",
+  authError: "Authentification échouée\u00A0!",
   createErrorText:
     "Impossible de créer l'utilisateur, veuillez vérifier vos informations et réessayer plus tard.",
   authErrorText:
     "Échec de la connexion. Mot de passe ou nom d'utilisateur incorrect\u00A0? Veuillez réessayer plus tard.",
+  loginWrongCredentialsText: "E-mail ou mot de passe incorrect.",
+  loginFailedText: "Connexion impossible. Veuillez réessayer.",
   loginLoadText: "Connexion de l'utilisateur...",
   createUserLoadText: "Création de l'utilisateur...",
-  noAccountText: "Vous n'avez pas de compte?",
-  alreadyAccountText: "Vous avez déjà un compte?",
+  noAccountText: "Vous n'avez pas de compte\u00A0?",
+  alreadyAccountText: "Vous avez déjà un compte\u00A0?",
   createNewUser: "Créer un compte",
   loginInstead: "Se connecter",
   loginText: "Se connecter",
@@ -2156,8 +2158,20 @@ const fr = {
   rangedDatesTitle: "Dépenses à long terme",
   rangedDatesText:
     "Souhaitez-vous multiplier ou fractionner les coûts sur plusieurs jours\u00A0?",
-  duplicateExpenses: "Dupliquer",
-  splitUpExpenses: "Séparer",
+  // A Ranged expense: is the amount one day's, or what all days cost?
+  rangedAskTitle: "%{amount} par jour ou au total\u00A0?",
+  rangedAskTitlePlain: "Par jour ou au total\u00A0?",
+  rangedAskText:
+    "Par jour\u00A0: %{duplicate}.\n\nAu total\u00A0: %{split}.",
+  rangedAskTextPlain:
+    "Par jour\u00A0: le montant compte chacun des %{days} jours.\n\nAu total\u00A0: le montant est réparti sur les %{days} jours.",
+  rangedPerDay: "Par jour",
+  rangedInTotal: "Au total",
+  rangedPerDayText:
+    "%{perDay} chaque jour pendant %{days} jours, %{total} au total",
+  rangedInTotalText: "%{total} répartis sur %{days} jours, %{perDay} par jour",
+  rangedPerDayPlain: "Compte chacun des %{days} jours",
+  rangedInTotalPlain: "Réparti sur %{days} jours",
 
   // The space that does not break keeps "sans limite" on one line.
   paywallHeadDefault: "Tous vos budgets, sans\u00A0limite",
@@ -2287,7 +2301,7 @@ const fr = {
     "🔍 Recherche des prix locaux actuels et données saisonnières...",
   gptAnalyzingData:
     "🧠 Analyse des tendances du marché et des insights de prix...",
-  getLocalPriceTitle: "Prix Local",
+  getLocalPriceTitle: "Prix local",
   getLocalPriceHint: "Vérifiez les prix avec l'IA en voyage",
   getLocalPriceExpenseHint:
     'Obtenir le prix local pour «\u00A0%{product}\u00A0» en %{country}',
@@ -2393,10 +2407,10 @@ const fr = {
   settingsShowAdvancedHint:
     "Ouvre le formulaire avec pays, devise, dates et répartition",
   settingsAskAiHint:
-    "Vérifiez les prix depuis le Profil et le formulaire de dépense",
+    "Vérifiez les prix depuis Budgets et le formulaire de dépense",
   settingsTravellerIconHint: "Qui a payé et qui partage chaque dépense",
   settingsInternetSpeedHint:
-    "Affichée à côté de la date dans Dépenses et Vue d'ensemble",
+    "Affichée à côté de la date dans Dépenses et Aperçu",
   settingsTrafficLightHint:
     "Orange\u00A0: budget dépassé. Rouge\u00A0: votre moyenne le dépasse aussi.",
   settingsHideSpecialHint:
@@ -2585,8 +2599,8 @@ const fr = {
   deleteRangeAllDays: "Supprimer tous les jours",
   unsavedChanges: "Modifications non sauvegardées",
   unsavedChangesMessage:
-    "Vous avez des modifications non sauvegardées. Souhaitez-vous les restaurer?",
-  discard: "Supprimer",
+    "Vous avez des modifications non sauvegardées. Souhaitez-vous les restaurer\u00A0?",
+  discard: "Ignorer",
   restore: "Restaurer",
   unsavedItems: "Éléments non sauvegardés",
   amount: "Montant",
@@ -2604,12 +2618,12 @@ const fr = {
   shareTripDescription:
     "Les autres nomades reçoivent un message avec un code d'invitation. Une fois dans ce budget, vous suivez les dépenses ensemble.",
   shareTripSend: "Envoyer l'invitation",
-  placeholderSharedExpense: "Dépense partagée?",
+  placeholderSharedExpense: "Dépense partagée\u00A0?",
   placeholderSharedBetween: "Partagé entre ...\u00A0?",
   devOfflineQueue: "File d'attente hors ligne",
   loadingChangelog: "Chargement du journal des modifications",
   appChanges: "Modifications de l'application",
-  whatsNew: "Quoi de neuf?",
+  whatsNew: "Quoi de neuf\u00A0?",
   yourExpoPushToken: "Votre token de push Expo:",
   bodyLabel: "Corps:",
 
@@ -2631,9 +2645,9 @@ const fr = {
   noInternetConnection: "Aucune connexion Internet",
   notifications: "Notifications",
   enableNotificationsSettings:
-    "Veuillez activer les notifications dans les paramètres!",
+    "Veuillez activer les notifications dans les paramètres\u00A0!",
   neverAskAgain: "Ne plus jamais demander",
-  enterTotalBudgetNumber: "Veuillez entrer un nombre de budget total!",
+  enterTotalBudgetNumber: "Veuillez entrer un nombre de budget total\u00A0!",
   chatGPTError: "Erreur Chat GPT",
   noSplitsToSimplify: "Rien à simplifier",
   couldNotSimplifySplits: "Impossible de simplifier les soldes",
@@ -2717,7 +2731,7 @@ const fr = {
   budgetOver: "%{amount} de trop",
   budgetOf: "sur %{amount}",
   selectExpenses: "Sélectionner des dépenses",
-  selectedCount: "%{count} sélectionnées",
+  selectedCount: "Sélection\u00A0: %{count}",
   selectAll: "Tout sélectionner",
   deselectAll: "Tout désélectionner",
   moveToBudget: "Déplacer vers un autre budget",
@@ -2764,14 +2778,6 @@ const ru = {
   specString2: "(может быть скрыто через настройки)",
   specString3: "Специальный расход ",
   specString4: "Специальный расход?",
-  // duplstrings
-  duplString1: "Дублирование",
-  duplString2: "на протяжении",
-  duplString3: "дней",
-  duplString4: "nИтог - ",
-  splitString1: "Разделение",
-  splitString2: "nна",
-  splitString3: "дней, каждый - ",
 
   // standard strings
   signoutBtn: "Выйти",
@@ -2964,7 +2970,7 @@ const ru = {
   getLocalPriceModalTitle: "Получить местную цену",
   getLocalPriceModalSubtitle:
     "Для какого продукта или услуги вы хотите проверить цену?",
-  getLocalPricePlaceholder: "напр. Кофе, Коворкинг, Аренда квартиры...",
+  getLocalPricePlaceholder: "напр. кофе, коворкинг, аренда",
   getLocalPriceError: "Пожалуйста, введите название продукта или услуги",
   getLocalPriceSubmit: "Проверить цену",
 
@@ -3045,6 +3051,8 @@ const ru = {
     "Не удалось создать пользователя, пожалуйста, проверьте введенные данные и попробуйте еще раз позже.",
   authErrorText:
     "Не удалось войти. Неверный пароль или имя пользователя? Пожалуйста, попробуйте еще раз позже.",
+  loginWrongCredentialsText: "Неверный email или пароль.",
+  loginFailedText: "Не удалось войти. Попробуйте ещё раз.",
   loginLoadText: "Вход пользователя...",
   createUserLoadText: "Создание пользователя...",
   noAccountText: "У вас нет аккаунта?",
@@ -3084,8 +3092,18 @@ const ru = {
   // duplOrSplitUp
   rangedDatesTitle: "Долгосрочные расходы",
   rangedDatesText: "Хотите умножить или разделить затраты на несколько дней?",
-  duplicateExpenses: "Дублировать",
-  splitUpExpenses: "Разделить",
+  // A Ranged expense: is the amount one day's, or what all days cost?
+  rangedAskTitle: "%{amount} в день или всего?",
+  rangedAskTitlePlain: "В день или всего?",
+  rangedAskText: "В день: %{duplicate}.\n\nВсего: %{split}.",
+  rangedAskTextPlain:
+    "В день: сумма считается за каждый день (дней: %{days}).\n\nВсего: сумма распределяется на все дни (дней: %{days}).",
+  rangedPerDay: "В день",
+  rangedInTotal: "Всего",
+  rangedPerDayText: "%{perDay} в день, дней: %{days}, всего %{total}",
+  rangedInTotalText: "%{total} на все дни (дней: %{days}), %{perDay} в день",
+  rangedPerDayPlain: "Считается за каждый день, дней: %{days}",
+  rangedInTotalPlain: "Распределяется на все дни, дней: %{days}",
 
   paywallHeadDefault: "Все бюджеты без\u00A0ограничений",
   paywallSubDefault: "Премиум работает на iPhone, iPad и Mac.",
@@ -3315,7 +3333,7 @@ const ru = {
   settingsSkipCatHint: "Категория определяется по описанию",
   settingsShowAdvancedHint:
     "Открывает форму со страной, валютой, датами и разделением",
-  settingsAskAiHint: "Проверка цен в профиле и в форме расхода",
+  settingsAskAiHint: "Проверка цен на вкладке «Бюджеты» и в форме расхода",
   settingsTravellerIconHint: "Кто заплатил и кто участвует в расходе",
   settingsInternetSpeedHint: "Показывается рядом с датой в расходах и обзоре",
   settingsTrafficLightHint:
@@ -3514,7 +3532,7 @@ const ru = {
   unsavedChanges: "Несохраненные изменения",
   unsavedChangesMessage:
     "У вас есть несохраненные изменения. Хотите ли вы их восстановить?",
-  discard: "Удалить",
+  discard: "Сбросить",
   restore: "Восстановить",
   unsavedItems: "Несохраненные элементы",
   amount: "Сумма",

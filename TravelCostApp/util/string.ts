@@ -122,12 +122,21 @@ export function processTitleStringFilteredPiecharts(
   },
 ) {
   // period name can be translated or not
-  const nonTranslatedPeriodNames = ["day", "week", "month", "year", "all"];
+  const nonTranslatedPeriodNames = [
+    "day",
+    "week",
+    "month",
+    "year",
+    "total",
+    "all",
+  ];
   const dictionaryToTranslate = {
     day: "today",
     week: "thisWeek",
     month: "thisMonth",
     year: "thisYear",
+    // the Overview calls the whole Trip "total": its title read "total · €127"
+    total: "totalLabel",
     all: "totalLabel",
   };
   // only the bare name: "Yesterday" contains "day" too

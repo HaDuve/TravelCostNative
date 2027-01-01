@@ -267,10 +267,35 @@ describe("Autocomplete", () => {
       expect(screen.queryByTestId("autocomplete-suggestions")).toBeNull();
     });
 
-    it("offers nothing at rest while it holds a search", () => {
+    it("offers what fits a search it holds, tapped or not", () => {
+      const screen = searchField({ value: "a4" });
+
+      expect(screen.getByTestId("autocomplete-suggestion-0-text")).toHaveTextContent(
+        "a4"
+      );
+      expect(screen.queryByTestId("autocomplete-suggestion-1")).toBeNull();
+    });
+
+    it("offers nothing while it holds a search that no suggestion fits", () => {
       const screen = searchField({ value: "taxi" });
 
       expect(screen.queryByTestId("autocomplete-suggestions")).toBeNull();
+    });
+
+    it("keeps the chips it offered while typing when the keyboard goes", () => {
+      jest.useFakeTimers();
+      const screen = searchField();
+
+      fireEvent(screen.getByTestId("autocomplete-field"), "focus");
+      fireEvent.changeText(screen.getByTestId("autocomplete-field"), "a");
+      fireEvent(screen.getByTestId("autocomplete-field"), "blur");
+      act(() => {
+        jest.advanceTimersByTime(AUTOCOMPLETE_BLUR_DISMISS_MS + 1);
+      });
+
+      // Nothing below the field moves because the field lost the focus.
+      expect(screen.getByTestId("autocomplete-suggestion-7")).toBeTruthy();
+      jest.useRealTimers();
     });
 
     it("takes what is typed as it is: no capital letter, no correction", () => {
@@ -282,15 +307,69 @@ describe("Autocomplete", () => {
       expect(field.props.returnKeyType).toBe("search");
     });
 
-    it("applies a chip when it is pressed", () => {
+    it("applies a chip when it is pressed, and keeps it among the others, marked", () => {
       const onChange = jest.fn();
       const screen = searchField({ onChange });
+      const chipFill = (index: number) =>
+        flattenStyle(
+          screen.getByTestId(`autocomplete-suggestion-${index}`).props.style
+        ).backgroundColor;
+      const restingFill = chipFill(1);
 
-      fireEvent(screen.getByTestId("autocomplete-field"), "focus");
       fireEvent.press(screen.getByTestId("autocomplete-suggestion-1"));
 
       expect(onChange).toHaveBeenCalledWith("a2");
-      expect(screen.queryByTestId("autocomplete-suggestions")).toBeNull();
+      // The row does not go away: what is below the field stays where it is.
+      expect(screen.getByTestId("autocomplete-suggestion-0-text")).toHaveTextContent(
+        "a1"
+      );
+      expect(screen.getByTestId("autocomplete-suggestion-7")).toBeTruthy();
+      expect(
+        screen.getByTestId("autocomplete-suggestion-1").props.accessibilityState
+      ).toEqual({ selected: true });
+      expect(
+        screen.getByTestId("autocomplete-suggestion-0").props.accessibilityState
+      ).toEqual({ selected: false });
+      expect(chipFill(1)).not.toBe(restingFill);
+      expect(chipFill(0)).toBe(restingFill);
+    });
+
+    it("searches for another chip in one tap, and takes the search back when the marked chip is tapped", () => {
+      const onChange = jest.fn();
+      const onClear = jest.fn();
+      const screen = searchField({ onChange, onClear });
+
+      fireEvent.press(screen.getByTestId("autocomplete-suggestion-1"));
+      fireEvent.press(screen.getByTestId("autocomplete-suggestion-4"));
+
+      expect(onChange).toHaveBeenLastCalledWith("a5");
+      expect(
+        screen.getByTestId("autocomplete-suggestion-4").props.accessibilityState
+      ).toEqual({ selected: true });
+      expect(
+        screen.getByTestId("autocomplete-suggestion-1").props.accessibilityState
+      ).toEqual({ selected: false });
+
+      fireEvent.press(screen.getByTestId("autocomplete-suggestion-4"));
+
+      expect(onClear).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("autocomplete-field").props.value).toBe("");
+      expect(screen.getByTestId("autocomplete-suggestion-7")).toBeTruthy();
+      expect(
+        screen.getByTestId("autocomplete-suggestion-4").props.accessibilityState
+      ).toEqual({ selected: false });
+    });
+
+    it("offers what fits again once a picked search is edited", () => {
+      const screen = searchField();
+
+      fireEvent.press(screen.getByTestId("autocomplete-suggestion-1"));
+      fireEvent.changeText(screen.getByTestId("autocomplete-field"), "a9");
+
+      expect(screen.getByTestId("autocomplete-suggestion-0-text")).toHaveTextContent(
+        "a9"
+      );
+      expect(screen.queryByTestId("autocomplete-suggestion-1")).toBeNull();
     });
 
     it("shows the icon and makes room for it in the field", () => {

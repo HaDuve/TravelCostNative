@@ -17,7 +17,7 @@ import ExpenseGraph from "../../components/ExpensesOutput/ExpenseStatistics/Expe
 const firstDay = new Date("2026-01-12T00:00:00.000Z");
 const lastDay = new Date("2026-01-18T00:00:00.000Z");
 
-function renderGraph(periodName: string, calcAmount: number) {
+function renderGraph(periodName: string, calcAmount: number, title = "") {
   const expenses = [makeExpense({ calcAmount })];
   // one range per period back, so that every bar and row has its own day
   const range = (periodsBack: number, days: number) => ({
@@ -32,6 +32,7 @@ function renderGraph(periodName: string, calcAmount: number) {
       startingPoint={0}
       tripCtx={trip}
       navigation={{ navigate: jest.fn() }}
+      title={title}
     />,
     {
       trip,
@@ -82,5 +83,29 @@ describe("ExpenseGraph with a daily budget and no total budget", () => {
     expect(mockChart).toHaveBeenLastCalledWith(
       expect.objectContaining({ budget: periodBudget })
     );
+  });
+});
+
+describe("ExpenseGraph title and legend at large text", () => {
+  it("makes the title smaller before it cuts it, and lets it grow only so far", () => {
+    const screen = renderGraph("week", 10, "Last 7 weeks");
+
+    const title = screen.getByText("Last 7 weeks");
+
+    // It shares its line with the legend: at the largest text size
+    // "Last 7 days" read "Last 7 d…".
+    expect(title.props.numberOfLines).toBe(1);
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
+    expect(title.props.minimumFontScale).toBeLessThan(1);
+    expect(title.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.3);
+  });
+
+  it("holds the budget in the legend to its line", () => {
+    const screen = renderGraph("week", 10, "Last 7 weeks");
+
+    const legend = screen.getByText(/€420/);
+
+    expect(legend.props.numberOfLines).toBe(1);
+    expect(legend.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.2);
   });
 });

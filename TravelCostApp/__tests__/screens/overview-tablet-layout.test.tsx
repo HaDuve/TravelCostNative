@@ -36,6 +36,7 @@ import OrientationContextProvider from "../../store/orientation-context";
 import { makeExpense } from "../fixtures/expense";
 import { AppProviders, renderWithAppProviders } from "../fixtures/app-providers";
 import { i18n } from "../../i18n/i18n";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
 
 const monthExpenses = [
   makeExpense({ id: "e1", calcAmount: 75, amount: 75, category: "Food" }),
@@ -201,6 +202,39 @@ describe("Overview layout", () => {
       expect(setIsShowingGraph).toHaveBeenCalledWith(expected);
     }
   );
+
+  it.each([
+    ["the breakdown", false, "breakdown-header"],
+    ["the trend", true, "expense-graph-list-header"],
+  ])(
+    "starts %s with free room, so the budget card rests clear of the fade under the header",
+    (_name, isShowingGraph, testID) => {
+      const screen = renderOverviewWithLayout(390, 844, {
+        isShowingGraph,
+        expenses: graphExpensesContext,
+      });
+      const start = screen.getByTestId(testID);
+
+      expect(start).toHaveStyle({ paddingTop: PINNED_HEADER_FADE_HEIGHT });
+      // the card scrolls with it, as the first thing below the free room
+      expect(
+        within(start).getByTestId("expenses-summary-pressable")
+      ).toBeTruthy();
+    }
+  );
+
+  it("starts both columns of a desktop window with the same free room", () => {
+    const screen = renderOverviewWithLayout(1512, 945, {
+      expenses: graphExpensesContext,
+    });
+
+    expect(screen.getByTestId("expense-graph-list-header")).toHaveStyle({
+      paddingTop: PINNED_HEADER_FADE_HEIGHT,
+    });
+    expect(screen.getByTestId("breakdown-header")).toHaveStyle({
+      paddingTop: PINNED_HEADER_FADE_HEIGHT,
+    });
+  });
 
   it("names both views for VoiceOver, since they are icons", () => {
     const screen = renderOverviewWithLayout(390, 844);

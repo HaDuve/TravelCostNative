@@ -7,6 +7,7 @@ import {
   _getFormattedDate,
   _isToday,
   _toShortFormat,
+  _toShortSpan,
   _toDayMonthString,
   _getPreviousMondayDate,
 } from "./dateTime";
@@ -44,6 +45,13 @@ export function toShortFormat(date: DateOrDateTime) {
     return _toShortFormat(date);
   }
   return _toShortFormat(DateTime.fromJSDate(date));
+}
+
+/** A span of days with the year said once when both days are in it. */
+export function toShortSpan(start: DateOrDateTime, end: DateOrDateTime) {
+  const asDateTime = (date: DateOrDateTime) =>
+    date instanceof DateTime ? date : DateTime.fromJSDate(date);
+  return _toShortSpan(asDateTime(start), asDateTime(end));
 }
 
 export function toDayMonthString(date: DateOrDateTime) {

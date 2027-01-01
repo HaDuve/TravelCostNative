@@ -383,16 +383,50 @@ describe("ExpensesList scrolling and swipe-to-delete with day headers", () => {
     expect(screen.queryByTestId("expense-item-select-mark")).toBeNull();
   });
 
+  const scrollTo = (screen: ReturnType<typeof renderList>, y: number) =>
+    fireEvent.scroll(list(screen), {
+      nativeEvent: { contentOffset: { y } },
+    });
+
+  it("keeps the rows free of the way back to the top while the list is read downwards", () => {
+    const screen = renderList(weekExpenses(), "week");
+
+    scrollTo(screen, 400);
+    scrollTo(screen, 900);
+
+    expect(screen.queryByText(i18n.t("scrollToTop"))).toBeNull();
+  });
+
+  it("offers the way back to the top once the list is moved up again, until it is moved down", () => {
+    const screen = renderList(weekExpenses(), "week");
+    scrollTo(screen, 900);
+
+    scrollTo(screen, 800);
+    expect(screen.getByText(i18n.t("scrollToTop"))).toBeTruthy();
+
+    scrollTo(screen, 900);
+    expect(screen.queryByText(i18n.t("scrollToTop"))).toBeNull();
+  });
+
   it("scroll to top lands on the first row", () => {
     const screen = renderList(weekExpenses(), "week");
-    fireEvent.scroll(list(screen), {
-      nativeEvent: { contentOffset: { y: 400 } },
-    });
+    scrollTo(screen, 900);
+    scrollTo(screen, 800);
     scrollToOffsetSpy.mockClear();
 
     fireEvent.press(screen.getByText(i18n.t("scrollToTop")));
 
     expect(lastScrollOffset()).toBe(0);
+  });
+
+  it("takes the way back to the top away once the list is there", () => {
+    const screen = renderList(weekExpenses(), "week");
+    scrollTo(screen, 900);
+    scrollTo(screen, 800);
+
+    scrollTo(screen, 0);
+
+    expect(screen.queryByText(i18n.t("scrollToTop"))).toBeNull();
   });
 
   it("shows the bar while the screen selects, and leaves the way out to the screen", () => {

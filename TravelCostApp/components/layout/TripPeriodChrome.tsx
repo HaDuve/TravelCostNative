@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import PropTypes from "prop-types";
 
+import PinnedHeaderFade, { pinnedHeaderStyle } from "./PinnedHeaderFade";
 import SegmentedControl from "../UI/SegmentedControl";
 import { Colors, Radius, scaled, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
@@ -27,6 +28,11 @@ export type TripPeriodChromeProps = {
   periodValue: string;
   periodItems: PeriodItem[];
   onPeriodValueChange: (value: string) => void;
+  /**
+   * Called with the distance of the period switch from the top of the
+   * header, for what stands beside the header and lines up with the switch.
+   */
+  onPeriodRowLayout?: (top: number) => void;
 };
 
 /**
@@ -43,6 +49,7 @@ function TripPeriodChrome({
   periodValue,
   periodItems,
   onPeriodValueChange,
+  onPeriodRowLayout,
 }: TripPeriodChromeProps) {
   const layout = useLayoutProfile();
   const tokens = tripPeriodLayoutTokens(layout);
@@ -126,16 +133,25 @@ function TripPeriodChrome({
       </View>
 
       {!tokens.isCompact && (
-        <View testID="period-header-row" style={tokens.periodHeaderRow}>
+        <View
+          testID="period-header-row"
+          style={tokens.periodHeaderRow}
+          onLayout={
+            onPeriodRowLayout &&
+            ((event) => onPeriodRowLayout(event.nativeEvent.layout.y))
+          }
+        >
           {periodSwitch}
         </View>
       )}
+      <PinnedHeaderFade testID="period-header-fade" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    ...pinnedHeaderStyle,
     width: "100%",
     backgroundColor: Colors.canvas,
   },
@@ -191,6 +207,7 @@ TripPeriodChrome.propTypes = {
   periodValue: PropTypes.string.isRequired,
   periodItems: PropTypes.array.isRequired,
   onPeriodValueChange: PropTypes.func.isRequired,
+  onPeriodRowLayout: PropTypes.func,
 };
 
 export default TripPeriodChrome;

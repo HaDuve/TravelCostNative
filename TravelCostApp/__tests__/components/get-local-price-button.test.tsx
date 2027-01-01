@@ -242,7 +242,7 @@ describe("GetLocalPriceButton", () => {
     fireEvent.press(screen.getByTestId("profile-get-local-price"));
     fireEvent.changeText(
       screen.getByPlaceholderText(
-        "e.g., Coffee, Coworking space, Apartment rental...",
+        i18n.t("getLocalPricePlaceholder"),
       ),
       "Coffee",
     );
@@ -288,7 +288,7 @@ describe("GetLocalPriceButton", () => {
     fireEvent.press(screen.getByTestId("profile-get-local-price"));
     fireEvent.changeText(
       screen.getByPlaceholderText(
-        "e.g., Coffee, Coworking space, Apartment rental...",
+        i18n.t("getLocalPricePlaceholder"),
       ),
       "Coworking",
     );
@@ -318,7 +318,7 @@ describe("GetLocalPriceButton", () => {
     fireEvent.press(screen.getByTestId("profile-get-local-price"));
     fireEvent.changeText(
       screen.getByPlaceholderText(
-        "e.g., Coffee, Coworking space, Apartment rental...",
+        i18n.t("getLocalPricePlaceholder"),
       ),
       "Apartment rental",
     );

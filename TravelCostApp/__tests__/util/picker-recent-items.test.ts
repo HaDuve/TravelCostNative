@@ -3,6 +3,7 @@ import {
   buildPinnedPickerDropdownItems,
   getRecentPickerCountries,
   getRecentPickerCurrencies,
+  pickerCountryName,
 } from "../../util/picker-recent-items";
 
 describe("getRecentPickerCountries", () => {
@@ -183,5 +184,28 @@ describe("buildPinnedPickerDropdownItems", () => {
       },
       ...allItems,
     ]);
+  });
+});
+
+describe("pickerCountryName", () => {
+  it("names a country in English and in the language of the app, so that a search finds it by either", () => {
+    expect(pickerCountryName("Indonesia", "Indonesien")).toBe(
+      "Indonesia - Indonesien",
+    );
+  });
+
+  it("names it once where both languages call it by the same word", () => {
+    expect(pickerCountryName("Vietnam", "Vietnam")).toBe("Vietnam");
+  });
+
+  it("names it in English alone where the app has no second name for it", () => {
+    expect(pickerCountryName("Indonesia")).toBe("Indonesia");
+    expect(pickerCountryName("Indonesia", "")).toBe("Indonesia");
+  });
+
+  it("starts with the English name, which is what the form stores", () => {
+    expect(
+      pickerCountryName("Austria", "Österreich").split("- ")[0].trim(),
+    ).toBe("Austria");
   });
 });

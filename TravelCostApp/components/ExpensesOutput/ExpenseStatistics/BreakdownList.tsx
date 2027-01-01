@@ -45,6 +45,11 @@ type BreakdownListProps = {
 };
 
 const ROW_HEIGHT = scaled(68);
+/**
+ * A row has one height, and name and amount share its first line. Up to
+ * here both fit: larger, "Accommodation" was cut to "Accommodati…".
+ */
+const ROW_MAX_FONT_SCALE = 1.2;
 
 /** "39%", and "<1%" for a share that would round to nothing. */
 function shareLabel(share: number): string {
@@ -91,16 +96,29 @@ function BreakdownList({
             {item.leading}
             <View style={styles.rowMain}>
               <View style={styles.rowTitle}>
-                <Text numberOfLines={1} style={styles.label}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={ROW_MAX_FONT_SCALE}
+                  style={styles.label}
+                >
                   {item.label}
                 </Text>
-                <Text numberOfLines={1} style={styles.amount}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={ROW_MAX_FONT_SCALE}
+                  style={styles.amount}
+                >
                   {amount}
                 </Text>
               </View>
               <View style={styles.rowShare}>
                 <MeterBar progress={share} color={item.color} />
-                <Text style={styles.share}>{shareLabel(share)}</Text>
+                <Text
+                  maxFontSizeMultiplier={ROW_MAX_FONT_SCALE}
+                  style={styles.share}
+                >
+                  {shareLabel(share)}
+                </Text>
               </View>
             </View>
             <Ionicons

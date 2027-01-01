@@ -119,6 +119,7 @@ import {
 import {
   buildRangedDuplOrSplitPromptString,
   countInclusiveDaysInRange,
+  type RangedPromptValues,
 } from "../../util/expense-form-range";
 import { NetworkContext } from "../../store/network-context";
 import { SettingsContext } from "../../store/settings-context";
@@ -169,6 +170,12 @@ const splitTypes: { [key: string]: splitType } & {
 
 export type ExpenseFormProps = {
   onCancel: () => void;
+  /**
+   * How the form is left: with the X where it is the first sheet above the
+   * tabs, with the chevron where it followed another sheet, like the one
+   * that picks the category.
+   */
+  leading?: "close" | "back";
   onSubmit: (expenseData: ExpenseFormSubmitPayload) => Promise<void>;
   submitButtonLabel: string;
   isEditing: boolean;
@@ -185,6 +192,7 @@ export type ExpenseFormProps = {
 
 const ExpenseForm: React.FC<ExpenseFormProps> = ({
   onCancel,
+  leading = "close",
   onSubmit,
   submitButtonLabel,
   isEditing,
@@ -519,18 +527,24 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     }
   }, [dateISO]);
 
+  // Without an amount there are no sums to name: the sentences say what the
+  // answer does instead.
+  const hasAmountForRange = Number(amountValue) > 0;
   const rangedPromptLabels = useMemo(
     () => ({
-      duplString1: i18n.t("duplString1"),
-      duplString2: i18n.t("duplString2"),
-      duplString3: i18n.t("duplString3"),
-      duplString4: i18n.t("duplString4"),
-      splitString1: i18n.t("splitString1"),
-      splitString2: i18n.t("splitString2"),
-      splitString3: i18n.t("splitString3"),
-      total: i18n.t("total"),
+      duplicate: (values: RangedPromptValues) =>
+        i18n.t(
+          hasAmountForRange ? "rangedPerDayText" : "rangedPerDayPlain",
+          values
+        ),
+      split: (values: RangedPromptValues) =>
+        i18n.t(
+          hasAmountForRange ? "rangedInTotalText" : "rangedInTotalPlain",
+          values
+        ),
     }),
-    [i18n.locale]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [i18n.locale, hasAmountForRange]
   );
 
   const rangedPromptInput = useMemo(
@@ -557,14 +571,22 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     [rangedPromptInput]
   );
 
+  // The days the Expense had before the calendar gave it a span: where
+  // Cancel in the question about that span goes back to.
+  const datesBeforeRangeRef = useRef<{
+    startDate: typeof startDate;
+    endDate: typeof endDate;
+  } | null>(null);
+
   const onConfirmRange = (expenseOut) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setShowDatePickerRange(false);
+    datesBeforeRangeRef.current = { startDate, endDate };
     // hotfixing datebug for asian countries
-    const startDate = DateTime.fromJSDate(expenseOut.startDate).toJSDate();
-    const endDate = DateTime.fromJSDate(expenseOut.endDate).toJSDate();
-    const startDateFormat = getFormattedDate(startDate);
-    const endDateFormat = getFormattedDate(endDate);
+    const pickedStartDate = DateTime.fromJSDate(expenseOut.startDate).toJSDate();
+    const pickedEndDate = DateTime.fromJSDate(expenseOut.endDate).toJSDate();
+    const startDateFormat = getFormattedDate(pickedStartDate);
+    const endDateFormat = getFormattedDate(pickedEndDate);
     setStartDate(startDateFormat);
     setEndDate(endDateFormat);
 
@@ -597,24 +619,49 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
   useLayoutEffect(() => {
     if (!shouldPromptForMode) return;
     consumeModePrompt();
+    // Is the amount one day's (Ranged duplicate) or what all the days cost
+    // (Ranged split)? Both answers say what they come to.
     Alert.alert(
-      `${i18n.t("duplicateExpenses")} / ${i18n.t("splitUpExpenses")}`, //i18n.t("duplOrSplit"),
-      `${i18n.t("duplicateExpenses")}: ${duplOrSplitString(1)}\n\n ${i18n.t(
-        "splitUpExpenses"
-      )}: ${duplOrSplitString(2)}`, //i18n.t("duplOrSplitText"),
+      hasAmountForRange
+        ? i18n.t("rangedAskTitle", {
+            amount: formatExpenseWithCurrency(
+              Number(amountValue),
+              inputs.currency.value
+            ),
+          })
+        : i18n.t("rangedAskTitlePlain"),
+      hasAmountForRange
+        ? i18n.t("rangedAskText", {
+            duplicate: duplOrSplitString(DuplicateOption.duplicate),
+            split: duplOrSplitString(DuplicateOption.split),
+          })
+        : i18n.t("rangedAskTextPlain", { days: daysBeween }),
       [
         {
-          text: i18n.t("duplicateExpenses"), //i18n.t("duplicate"),
+          text: i18n.t("rangedPerDay"),
           onPress: () => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             confirmDuplicate();
           },
         },
         {
-          text: i18n.t("splitUpExpenses"), //i18n.t("split"),
+          text: i18n.t("rangedInTotal"),
           onPress: () => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             confirmSplit();
+          },
+        },
+        {
+          // No span after all: back to the days the Expense had before.
+          text: i18n.t("cancel"),
+          style: "cancel",
+          onPress: () => {
+            const before = datesBeforeRangeRef.current;
+            if (before) {
+              setStartDate(before.startDate);
+              setEndDate(before.endDate);
+            }
+            clearMode();
           },
         },
       ],
@@ -631,6 +678,8 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     consumeModePrompt,
     confirmDuplicate,
     confirmSplit,
+    clearMode,
+    hasAmountForRange,
   ]);
 
   useEffect(() => {
@@ -1317,6 +1366,10 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       userNames
     );
     if (listSplits) {
+      // Nobody picked yet means the signed-in Traveller paid. Say so now, so
+      // that the shares show who paid and the kind of Split above them, as
+      // they do for a saved Expense.
+      if (whoPaid === null) setWhoPaidWithLogging(userCtx.userName);
       setSplitType(tempSplitType);
       const splitsWithoutOrder = resetEditOrder(listSplits);
       setSplitList(splitsWithoutOrder);
@@ -1881,7 +1934,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     <ModalForm>
       <ModalScreenHeader
         title={i18n.t(isEditing ? "editExp" : "addExp")}
-        leading="close"
+        leading={leading}
         onLeadingPress={onCancel}
         leadingTestID="expense-form-close"
         trailing={

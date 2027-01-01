@@ -6,7 +6,7 @@ import {
   TextInput,
   Pressable,
 } from "react-native";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import PropTypes from "prop-types";
 
@@ -38,7 +38,9 @@ const MAX_CHIPS = 8;
  * with its label above it; "row" is a line of a card, with the label as its
  * placeholder. A search field offers its suggestions as one line of chips,
  * so that what it finds keeps its room. With showOnEmpty the chips are there
- * before the field is tapped: nothing below it moves when the keyboard opens.
+ * before the field is tapped, and they stay when one of them is picked, with
+ * that one marked: nothing below the field moves when the keyboard opens or a
+ * chip is tapped. Tapping the marked chip takes the search back.
  */
 const Autocomplete = ({
   value: origValue,
@@ -51,6 +53,7 @@ const Autocomplete = ({
   variant = "field" as "field" | "row",
   hideLabel = false,
   suggestionsAs = "list" as "list" | "chips",
+  suggestionsClipped = false,
   leadingIcon = undefined as
     | React.ComponentProps<typeof Ionicons>["name"]
     | undefined,
@@ -64,6 +67,11 @@ const Autocomplete = ({
   const [menuVisible, setMenuVisible] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
   const [isFocused, setIsFocused] = useState(false);
+  // The chip that was tapped and the chips it stood among.
+  const [picked, setPicked] = useState<{
+    value: string;
+    from: string[];
+  } | null>(null);
   const isSelectingRef = useRef(false);
   const blurDismissTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -100,11 +108,22 @@ const Autocomplete = ({
   }
 
   const selectSuggestion = (autotext: string) => {
+    if (keepsChips && value === autotext) {
+      // The marked chip is tapped again: the search is taken back.
+      clearBlurDismiss();
+      setPicked(null);
+      setValue("");
+      setMenuVisible(false);
+      if (onClear) onClear();
+      else origOnChange("");
+      return;
+    }
     if (value === autotext && !menuVisible) {
       return;
     }
     clearBlurDismiss();
     isSelectingRef.current = true;
+    if (keepsChips) setPicked({ value: autotext, from: suggestions });
     origOnChange(autotext);
     setValue(autotext);
     setMenuVisible(false);
@@ -129,14 +148,33 @@ const Autocomplete = ({
   const showsClear = !!onClear && !!value;
 
   const asChips = suggestionsAs === "chips";
+  // A search field keeps its chips on the screen, focused or not: what is
+  // below them stays where it is.
+  const keepsChips = asChips && showOnEmpty;
   // An empty search field says what can be searched for, tapped or not.
-  const isResting = asChips && showOnEmpty && !value;
+  const isResting = keepsChips && !value;
+  // Until the text is edited, a picked chip stays among the chips it was
+  // picked from.
+  const pickedFrom =
+    keepsChips && picked && picked.value === value ? picked.from : null;
+  const fittingValue = useMemo(
+    () => (keepsChips && value && !pickedFrom ? filterData(value) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [keepsChips, value, pickedFrom, data],
+  );
   const offered = isResting
     ? [...new Set(data)]
-    : menuVisible && filteredData
-      ? filteredData
-      : [];
-  const suggestions = offered.slice(0, asChips ? MAX_CHIPS : MAX_LISTED);
+    : pickedFrom
+      ? pickedFrom
+      : keepsChips
+        ? fittingValue
+        : menuVisible && filteredData
+          ? filteredData
+          : [];
+  const suggestions: string[] = offered.slice(
+    0,
+    asChips ? MAX_CHIPS : MAX_LISTED,
+  );
   // What is searched for is typed as it is found: no capital, no correction.
   const searchTraits = asChips
     ? ({
@@ -242,26 +280,34 @@ const Autocomplete = ({
           horizontal
           keyboardShouldPersistTaps="always"
           showsHorizontalScrollIndicator={false}
-          style={styles.chips}
+          style={[styles.chips, suggestionsClipped && styles.chipsClipped]}
           contentContainerStyle={styles.chipsContent}
         >
-          {suggestions.map((autotext, i) => (
-            <Pressable
-              key={i}
-              testID={`autocomplete-suggestion-${i}`}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.chip, pressed && Pressed.dim]}
-              onPress={() => selectSuggestion(autotext)}
-            >
-              <Text
-                testID={`autocomplete-suggestion-${i}-text`}
-                style={styles.chipText}
-                numberOfLines={1}
+          {suggestions.map((autotext, i) => {
+            const isPicked = keepsChips && autotext === value;
+            return (
+              <Pressable
+                key={i}
+                testID={`autocomplete-suggestion-${i}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isPicked }}
+                style={({ pressed }) => [
+                  styles.chip,
+                  isPicked && styles.chipPicked,
+                  pressed && Pressed.dim,
+                ]}
+                onPress={() => selectSuggestion(autotext)}
               >
-                {autotext}
-              </Text>
-            </Pressable>
-          ))}
+                <Text
+                  testID={`autocomplete-suggestion-${i}-text`}
+                  style={[styles.chipText, isPicked && styles.chipTextPicked]}
+                  numberOfLines={1}
+                >
+                  {autotext}
+                </Text>
+              </Pressable>
+            );
+          })}
         </ScrollView>
       )}
       {suggestions.length > 0 && !asChips && (
@@ -391,6 +437,10 @@ const styles = StyleSheet.create({
     // the chips run to the edges of the field, and past them when scrolled
     overflow: "visible",
   },
+  // Something stands beside the field: the chips end where the field ends.
+  chipsClipped: {
+    overflow: "hidden",
+  },
   chipsContent: {
     gap: 8,
   },
@@ -406,6 +456,15 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...Type.subhead,
+  },
+  // The chip that is searched for, filled as the chosen pill of a switch
+  // is. The weight stays: a chip that got wider would push its neighbours.
+  chipPicked: {
+    backgroundColor: Colors.brand,
+    borderColor: Colors.brand,
+  },
+  chipTextPicked: {
+    color: Colors.onBrand,
   },
 });
 
@@ -424,6 +483,11 @@ Autocomplete.propTypes = {
   hideLabel: PropTypes.bool,
   /** "chips" puts the suggestions in one line that scrolls sideways. */
   suggestionsAs: PropTypes.oneOf(["list", "chips"]),
+  /**
+   * Chips run past the edges of the field to the edges of the screen. Set
+   * when something stands beside the field: they would run over it.
+   */
+  suggestionsClipped: PropTypes.bool,
   /** An icon inside the field, before the text: a search field. */
   leadingIcon: PropTypes.string,
   /** Shows an X inside the field while it has text. */

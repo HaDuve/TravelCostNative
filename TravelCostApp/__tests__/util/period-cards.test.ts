@@ -69,6 +69,11 @@ describe("title of a breakdown row", () => {
     expect(title("month")).toBe("This month · €5");
   });
 
+  it("names the whole Trip as the period switch does, not by its key", () => {
+    expect(title("total")).toBe("Total · €5");
+    expect(title("all")).toBe("Total · €5");
+  });
+
   it.each(["Yesterday · €9", "Yesterday ·", "Yesterday"])(
     "keeps the name in %p",
     (name) => {

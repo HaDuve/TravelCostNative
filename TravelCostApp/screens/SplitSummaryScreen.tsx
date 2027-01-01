@@ -69,6 +69,7 @@ import { VexoEvents } from "../util/vexo-constants";
 import TabPage from "../components/layout/TabPage";
 import TabScreenHeader from "../components/layout/TabScreenHeader";
 import { useLayoutProfile } from "../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../styles/trip-period-layout-tokens";
 
 type BalanceView = "all" | "simplified";
 
@@ -482,7 +483,9 @@ const SplitSummaryScreen = ({ navigation }) => {
       testID="split-summary-balance-list"
       style={styles.list}
       contentContainerStyle={{
-        paddingTop: twoColumns ? 0 : layout.space(1),
+        // with the free room under the fade of the pinned header
+        paddingTop:
+          (twoColumns ? 0 : layout.space(1)) + PINNED_HEADER_FADE_HEIGHT,
         paddingBottom: layout.space(5),
       }}
       data={shownSplits}
@@ -532,6 +535,7 @@ const SplitSummaryScreen = ({ navigation }) => {
               testID="split-summary-side-column"
               style={styles.sideColumn}
               contentContainerStyle={{
+                paddingTop: PINNED_HEADER_FADE_HEIGHT,
                 paddingLeft: gutter,
                 paddingBottom: layout.space(5),
                 gap: layout.space(3),

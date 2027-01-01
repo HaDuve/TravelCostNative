@@ -66,6 +66,13 @@ export type SegmentedControlProps<T extends string> = {
 /** Where a segment lies in the track. */
 type Box = { x: number; width: number };
 
+/**
+ * The labels keep their size at every text size of the device, as the labels
+ * of the system's own segmented control do. Grown, they no longer fit side
+ * by side, and each one is then fitted on its own: four labels, four sizes.
+ */
+export const SEGMENT_LABEL_MAX_FONT_SCALE = 1;
+
 const TRACK_PADDING = 3;
 const TRACK_BORDER = StyleSheet.hairlineWidth;
 const SEGMENT_HEIGHT = scaled(34);
@@ -95,7 +102,7 @@ function SegmentFace({ label, icon, color, isChosen }: SegmentFaceProps) {
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             numberOfLines={1}
-            maxFontSizeMultiplier={1.3}
+            maxFontSizeMultiplier={SEGMENT_LABEL_MAX_FONT_SCALE}
             style={[styles.label, styles.labelChosen, styles.labelRoom]}
           >
             {label}
@@ -104,7 +111,7 @@ function SegmentFace({ label, icon, color, isChosen }: SegmentFaceProps) {
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
-            maxFontSizeMultiplier={1.3}
+            maxFontSizeMultiplier={SEGMENT_LABEL_MAX_FONT_SCALE}
             style={[
               styles.label,
               styles.labelShown,

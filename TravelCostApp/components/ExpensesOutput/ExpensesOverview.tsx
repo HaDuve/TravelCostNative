@@ -38,6 +38,7 @@ const ExpensesOverview = ({
   selectedPeriodStart = null as Date | null,
   onSelectPeriod = undefined as ((start: Date) => void) | undefined,
   header = undefined as React.ReactNode,
+  topSpace = 0,
 }) => {
   const tripCtx = useContext(TripContext);
   const layout = useLayoutProfile();
@@ -94,7 +95,10 @@ const ExpensesOverview = ({
   }
 
   const breakdownHeader = (
-    <View style={styles.breakdownHeader}>
+    <View
+      testID="breakdown-header"
+      style={[styles.breakdownHeader, { paddingTop: topSpace }]}
+    >
       {header}
       <View style={{ paddingHorizontal: layout.space(3), gap: 6 }}>
         {!!periodLabel && (
@@ -137,6 +141,7 @@ const ExpensesOverview = ({
           selectedPeriodStart={selectedPeriodStart}
           onSelectPeriod={onSelectPeriod}
           header={header}
+          topSpace={topSpace}
           title={titleString}
         />
       ) : (
@@ -177,6 +182,7 @@ const areEqual = (prevProps, nextProps) => {
     prevProps.periodLabel === nextProps.periodLabel &&
     prevProps.onSelectPeriod === nextProps.onSelectPeriod &&
     prevProps.header === nextProps.header &&
+    prevProps.topSpace === nextProps.topSpace &&
     isSamePeriodStart(
       prevProps.selectedPeriodStart,
       nextProps.selectedPeriodStart,
@@ -202,6 +208,8 @@ ExpensesOverview.propTypes = {
   onSelectPeriod: PropTypes.func,
   /** Scrolls with the content, above it: the budget card. */
   header: PropTypes.node,
+  /** Free room that leads what scrolls, below a pinned header. */
+  topSpace: PropTypes.number,
 };
 
 const styles = StyleSheet.create({

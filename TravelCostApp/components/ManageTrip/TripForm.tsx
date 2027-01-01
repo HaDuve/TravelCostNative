@@ -40,7 +40,7 @@ import {
 import { TripContext, TripData } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
 import { activateTrip } from "../../util/activate-trip";
-import { getFormattedDate, toShortFormat } from "../../util/date";
+import { getFormattedDate, toShortSpan } from "../../util/date";
 import safeLogError from "../../util/error";
 import {
   fetchTrip,
@@ -100,6 +100,7 @@ import ModalForm from "../UI/ModalForm";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
 import MoreOptionsToggle from "../UI/MoreOptionsToggle";
 import NativeSwitch from "../UI/NativeSwitch";
+import { sheetLeading } from "../../util/sheet-leading";
 
 type BudgetField = "totalBudget" | "dailyBudget";
 
@@ -458,7 +459,7 @@ const TripForm = ({ navigation, route }) => {
   const header = (
     <ModalScreenHeader
       title={title}
-      leading="close"
+      leading={sheetLeading(navigation, route?.key, "close")}
       leadingTestID="trip-form-close"
       onLeadingPress={() => navigation.goBack()}
     />
@@ -568,9 +569,7 @@ const TripForm = ({ navigation, route }) => {
 
   const dates =
     values.startDate && values.endDate
-      ? `${toShortFormat(new Date(values.startDate))} – ${toShortFormat(
-          new Date(values.endDate)
-        )}`
+      ? toShortSpan(new Date(values.startDate), new Date(values.endDate))
       : null;
 
   return (

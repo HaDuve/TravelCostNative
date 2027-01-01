@@ -23,6 +23,7 @@ import { INVITE_APP_STORE_URL } from "../../util/trip-invite";
 import ActionRow from "../UI/ActionRow";
 import IconChip from "../UI/IconChip";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
+import { sheetLeading } from "../../util/sheet-leading";
 
 /** Opens the share sheet with an invite that the Join screen can read. */
 async function onShare(tripid: string) {
@@ -66,7 +67,7 @@ const ShareTripButton = ({ route, navigation }) => {
     <View style={styles.container}>
       <ModalScreenHeader
         title={i18n.t("shareTripTitle")}
-        leading="close"
+        leading={sheetLeading(navigation, route?.key, "close")}
         leadingTestID="share-trip-close"
         onLeadingPress={() => navigation.goBack()}
       />

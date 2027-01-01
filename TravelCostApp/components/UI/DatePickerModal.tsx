@@ -14,10 +14,13 @@ import {
   startOfDay,
   type DayRange,
 } from "../../util/calendar-month";
-import { toShortFormat } from "../../util/date";
+import { toShortFormat, toShortSpan } from "../../util/date";
 import ActionRow from "./ActionRow";
 import AppModal from "./AppModal";
-import DayRangeCalendar, { type ShownMonth } from "./DayRangeCalendar";
+import DayRangeCalendar, {
+  CALENDAR_MAX_FONT_SCALE,
+  type ShownMonth,
+} from "./DayRangeCalendar";
 
 /** What the picker hands over: the first and the last day, at midnight. */
 export type PickedDays = { startDate: Date; endDate: Date };
@@ -93,7 +96,7 @@ const DatePickerModal = ({
   const isPeriod =
     range.end != null && range.end.getTime() !== range.start.getTime();
   const picked = isPeriod
-    ? `${toShortFormat(range.start)} – ${toShortFormat(range.end)}`
+    ? toShortSpan(range.start, range.end)
     : toShortFormat(range.start);
 
   return (
@@ -112,7 +115,8 @@ const DatePickerModal = ({
           style={styles.picked}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.8}
+          minimumFontScale={0.7}
+          maxFontSizeMultiplier={CALENDAR_MAX_FONT_SCALE}
         >
           {picked}
         </Text>
@@ -127,7 +131,11 @@ const DatePickerModal = ({
             setRange((current) => pickDay(current, day));
           }}
         />
-        <Text testID="date-picker-hint" style={styles.hint}>
+        <Text
+          testID="date-picker-hint"
+          style={styles.hint}
+          maxFontSizeMultiplier={1.5}
+        >
           {i18n.t("datePickerPeriodHint")}
         </Text>
         <ActionRow

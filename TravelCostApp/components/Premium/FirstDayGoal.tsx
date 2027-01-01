@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text } from "react-native";
 import { Colors, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
 import { MODAL_MAX_WIDTH } from "../../util/modal-frame-layout";
 import {
   GOALS,
@@ -42,6 +43,8 @@ const FirstDayGoal = ({ onAnswer }: FirstDayGoalProps) => {
         {
           gap: layout.space(1),
           padding: layout.space(2),
+          // It stands below the pinned header of Expenses.
+          paddingTop: layout.space(2) + PINNED_HEADER_FADE_HEIGHT,
           // The add button floats over the end of the screen.
           paddingBottom: layout.space(7) * 2,
         },

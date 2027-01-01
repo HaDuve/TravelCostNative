@@ -10,6 +10,7 @@ jest.mock("expo-haptics", () => ({
 }));
 
 import SegmentedControl, {
+  SEGMENT_LABEL_MAX_FONT_SCALE,
   type SegmentedOption,
 } from "../../components/UI/SegmentedControl";
 import { Colors, TOUCH_TARGET } from "../../constants/theme";
@@ -221,6 +222,24 @@ describe("SegmentedControl", () => {
       const { fontWeight, opacity } = StyleSheet.flatten(room.props.style);
       expect([fontWeight, opacity]).toEqual(["600", 0]);
     });
+  });
+
+  it("keeps every label at one size, whatever text size the device is set to", () => {
+    const { screen } = renderSwitch({ width: "content" });
+
+    const labels = screen.getAllByText(/^(Day|Week|Month)$/, {
+      includeHiddenElements: true,
+    });
+
+    // the one that is read and the one that holds its room, for each option
+    expect(labels.length).toBeGreaterThanOrEqual(6);
+    labels.forEach((label) => {
+      // grown, each label would be fitted on its own: four labels, four sizes
+      expect(label.props.maxFontSizeMultiplier).toBe(
+        SEGMENT_LABEL_MAX_FONT_SCALE,
+      );
+    });
+    expect(SEGMENT_LABEL_MAX_FONT_SCALE).toBe(1);
   });
 
   it("writes the chosen option in the main text color on a white thumb", () => {

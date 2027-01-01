@@ -22,7 +22,7 @@ jest.mock("react-native-toast-message", () => ({
 }));
 jest.mock("expo-constants", () => ({
   __esModule: true,
-  default: { expoConfig: { version: "1.3.007" } },
+  default: { expoConfig: { version: "2.0.0" } },
 }));
 jest.mock("../../components/Settings/DevContent", () => () => null);
 jest.mock("../../components/Settings/SyncAllDataRow", () => () => null);
@@ -356,7 +356,7 @@ describe("SettingsScreen", () => {
     it("shows the version number and no update when there is none", async () => {
       const screen = await renderSettings();
 
-      expect(screen.getByText("1.3.007")).toBeTruthy();
+      expect(screen.getByText("2.0.0")).toBeTruthy();
       expect(screen.queryByTestId("settings-apply-update")).toBeNull();
     });
 

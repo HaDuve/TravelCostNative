@@ -63,7 +63,11 @@ function renderForm({
 }
 
 function keyboard(
-  event: "keyboardWillShow" | "keyboardDidShow" | "keyboardWillHide",
+  event:
+    | "keyboardWillShow"
+    | "keyboardDidShow"
+    | "keyboardWillHide"
+    | "keyboardWillChangeFrame",
   endCoordinates: Keyboard = PHONE_KEYBOARD,
 ) {
   act(() => {
@@ -142,6 +146,10 @@ describe("keyboardCover", () => {
 
 describe("ModalForm", () => {
   afterEach(() => {
+    // React Native remembers a keyboard that was never hidden.
+    act(() => {
+      DeviceEventEmitter.emit("keyboardDidHide", {});
+    });
     jest.restoreAllMocks();
     MockNativeMethods.measureInWindow.mockReset();
   });
@@ -243,5 +251,52 @@ describe("ModalForm", () => {
     keyboard("keyboardDidShow", docked);
 
     expect(lift()).toBe(360);
+  });
+
+  it("leaves the footer of an iPad sheet where it is for the bar a hardware keyboard shows above the number keys", () => {
+    renderForm({ window: PAD, sheet: PAD_SHEET });
+
+    // iOS reports 161 pt of full width, and nothing but "Done" at its right
+    keyboard("keyboardWillShow", {
+      screenX: 0,
+      screenY: 607,
+      width: 1024,
+      height: 161,
+    });
+
+    expect(lift()).toBe(0);
+  });
+
+  it("lifts the footer when the full keyboard is called up without being shown anew", () => {
+    renderForm({ window: PAD, sheet: PAD_SHEET });
+
+    keyboard("keyboardWillChangeFrame", {
+      screenX: 0,
+      screenY: 368,
+      width: 1024,
+      height: 400,
+    });
+
+    expect(lift()).toBe(360);
+  });
+
+  it("pays no heed to a changed frame of a keyboard that floats or leaves", () => {
+    renderForm({ window: PAD, sheet: PAD_SHEET });
+
+    keyboard("keyboardWillChangeFrame", {
+      screenX: 300,
+      screenY: 300,
+      width: 320,
+      height: 260,
+    });
+    expect(lift()).toBe(0);
+
+    keyboard("keyboardWillChangeFrame", {
+      screenX: 0,
+      screenY: 768,
+      width: 1024,
+      height: 400,
+    });
+    expect(lift()).toBe(0);
   });
 });

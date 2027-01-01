@@ -33,6 +33,24 @@ export function insetBehindKeyboard(bottomInset: number, room: number): number {
   return Math.max(0, bottomInset - room);
 }
 
+// Lower than any keyboard of an iPad that has keys.
+const ACCESSORY_BAR_LIMIT = 200;
+
+/**
+ * Whether iOS reports the bar of a hardware keyboard above the number keys.
+ * On an iPad it calls that a keyboard 161 pt high, and all that shows of it
+ * is "Done" at the side: nothing a sheet has to make room for.
+ */
+function isAccessoryBar(
+  sheet: WindowFrame,
+  keyboard: KeyboardMetrics,
+  windowHeight: number,
+): boolean {
+  // only a sheet that floats, as on an iPad: a phone's ends at the bottom
+  const floats = sheet.y + sheet.height < windowHeight - 1;
+  return floats && keyboard.height < ACCESSORY_BAR_LIMIT;
+}
+
 /**
  * How much of the bottom of a sheet the keyboard covers.
  *
@@ -107,12 +125,14 @@ const ModalForm = ({ children }: { children: React.ReactNode }) => {
       if (keyboardRef.current !== keyboard) return;
       // The keyboard covers the bottom inset, but for the room that keeps
       // the action from touching the keyboard.
-      liftBy(
-        Math.max(
-          0,
-          keyboardCover(sheet, keyboard) - latest.current.behindKeyboard,
-        ),
-      );
+      const covered = isAccessoryBar(
+        sheet,
+        keyboard,
+        latest.current.viewport.height,
+      )
+        ? 0
+        : keyboardCover(sheet, keyboard);
+      liftBy(Math.max(0, covered - latest.current.behindKeyboard));
     };
     // Without a measurement: a sheet that ends at the bottom of the screen.
     const window = latest.current.viewport;
@@ -150,8 +170,7 @@ const ModalForm = ({ children }: { children: React.ReactNode }) => {
       keyboardRef.current = Keyboard.metrics?.() ?? null;
       makeRoom();
     }
-    // iOS says "hide" for a keyboard that floats or is split as well, so
-    // these are all it takes.
+    // iOS says "hide" for a keyboard that floats or is split as well.
     const rising = Keyboard.addListener("keyboardWillShow", (event) => {
       keyboardRef.current = event.endCoordinates;
       makeRoom(event);
@@ -162,6 +181,23 @@ const ModalForm = ({ children }: { children: React.ReactNode }) => {
       keyboardRef.current = event.endCoordinates;
       makeRoom();
     });
+    // The full keyboard called up while the bar of a hardware keyboard
+    // shows changes the frame without a new "show". Only a keyboard docked
+    // at the bottom counts: a floating one and a leaving one do not.
+    const changing = Keyboard.addListener(
+      "keyboardWillChangeFrame",
+      (event) => {
+        const frame = event.endCoordinates;
+        const { width, height } = latest.current.viewport;
+        const isDocked =
+          frame.width >= width - 1 &&
+          frame.screenY < height &&
+          frame.screenY + frame.height >= height - 1;
+        if (!isDocked) return;
+        keyboardRef.current = frame;
+        makeRoom(event);
+      },
+    );
     const leaving = Keyboard.addListener("keyboardWillHide", () => {
       keyboardRef.current = null;
       makeRoom();
@@ -169,6 +205,7 @@ const ModalForm = ({ children }: { children: React.ReactNode }) => {
     return () => {
       rising.remove();
       risen.remove();
+      changing.remove();
       leaving.remove();
     };
   }, [makeRoom]);

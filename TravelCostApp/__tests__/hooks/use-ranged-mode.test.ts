@@ -5,6 +5,7 @@ import { DuplicateOption } from "../../util/expense";
 import {
   buildRangedDuplOrSplitPromptString,
   distributeRangedAmount,
+  type RangedPromptValues,
 } from "../../util/expense-form-range";
 
 function renderRangedMode(
@@ -177,14 +178,10 @@ describe("useRangedMode", () => {
 
   it("uses split prompt figures that match per-day amounts used when saving", () => {
     const promptLabels = {
-      duplString1: "Duplicating",
-      duplString2: "over",
-      duplString3: "days",
-      duplString4: "Resulting in a",
-      splitString1: "Splitting up the",
-      splitString2: "over",
-      splitString3: "days, each",
-      total: "Total",
+      duplicate: ({ perDay, total, days }: RangedPromptValues) =>
+        `${perDay} a day x ${days} = ${total}`,
+      split: ({ perDay, total, days }: RangedPromptValues) =>
+        `${total} / ${days} = ${perDay} a day`,
     };
     const formatAmount = (amount: number) => `$${amount.toFixed(2)}`;
     const amount = 50;
@@ -203,9 +200,7 @@ describe("useRangedMode", () => {
       labels: promptLabels,
     });
 
-    expect(splitPrompt).toBe(
-      "Splitting up the $150.00\nover 3 days, each $50.00"
-    );
+    expect(splitPrompt).toBe("$150.00 / 3 = $50.00 a day");
 
     const duplicatePrompt = buildRangedDuplOrSplitPromptString(1, {
       amount,
@@ -215,8 +210,6 @@ describe("useRangedMode", () => {
       labels: promptLabels,
     });
 
-    expect(duplicatePrompt).toBe(
-      "Duplicating $50.00 over 3 days. \nResulting in a $150.00 Total"
-    );
+    expect(duplicatePrompt).toBe("$50.00 a day x 3 = $150.00");
   });
 });

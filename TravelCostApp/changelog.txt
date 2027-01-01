@@ -7,6 +7,29 @@ Formatting rules (not shown in-app; see .cursor/skills/update-budget-app/changel
 
 __Newest Changes:
 
+2.0.0
+- A new look for the whole app, on iPhone, iPad and Mac
+- See what is left of your budget above your expenses
+- Clear charts with your budget line, and a ranked list of where the money goes
+- Finder shows results and their sum while you type
+- Balances: what you get back and what you still owe, at a glance
+- Add an expense with the amount first
+- A new calendar for one day or several
+- Bugfixes and performance improvements
+
+__Other Changes:
+
+1.3.007a!
+- Fixed joining a budget by invite
+- Fixed adding the first expense on a new account
+- Fixed sync replacing your edit with an older copy
+- Sync loads only what changed
+- Simplify works with every amount and shows no zero payments
+- Moving expenses to another budget keeps each day of a multi-day expense
+- Deleting a budget deletes its split history too
+- One nomad with Premium now really opens a full budget for everyone
+- Bugfixes and performance improvements
+
 1.3.007!
 - One own category per budget is free now
 - Free budgets take up to 4 nomads, one nomad with Premium opens them for everyone
@@ -38,8 +61,6 @@ __Newest Changes:
 - Premium page lists exactly what Premium unlocks
 - Chart amounts look like everywhere else in the app
 - Bugfixes and performance improvements
-
-__Other Changes:
 
 1.3.006!
 - Fixed joining a shared budget: paste the invite and join

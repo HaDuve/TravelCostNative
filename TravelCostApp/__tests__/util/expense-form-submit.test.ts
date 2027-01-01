@@ -136,7 +136,7 @@ describe("buildFastExpenseData", () => {
     const snapshot = makeExpenseFormSnapshot({
       pickedCat: "food",
       lastCountry: "FR",
-      lastCurrency: "USD",
+      currency: "USD",
       userName: "Bob",
       listEQUAL: ["Bob", "Carol"],
     });

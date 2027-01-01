@@ -9,8 +9,7 @@ import { MemoizedExpensesOutput } from "../components/ExpensesOutput/ExpensesOut
 import ErrorOverlay from "../components/UI/ErrorOverlay";
 import MiniSyncIndicator from "../components/UI/MiniSyncIndicator";
 import TripPeriodChrome from "../components/layout/TripPeriodChrome";
-import ContentFrame from "../components/layout/ContentFrame";
-import PaneFrame from "../components/layout/PaneFrame";
+import TabPage from "../components/layout/TabPage";
 import { MemoizedExpensesOverview } from "../components/ExpensesOutput/ExpensesOverview";
 import { AuthContext } from "../store/auth-context";
 import {
@@ -24,7 +23,9 @@ import { getOfflineQueue } from "../util/offline-queue";
 import { fetchTravelerIsTouched } from "../util/http";
 
 import { StyleSheet, View, RefreshControl } from "react-native";
-import { GlobalStyles } from "../constants/styles";
+import { Colors, scaled } from "../constants/theme";
+import ExpensesSummary from "../components/ExpensesOutput/ExpensesSummary";
+import RoundIconButton from "../components/UI/RoundIconButton";
 import AddExpenseButton from "../components/ManageExpense/AddExpenseButton";
 import FirstDayGoal from "../components/Premium/FirstDayGoal";
 import TrialStep from "../components/Premium/TrialStep";
@@ -34,26 +35,29 @@ import { DateTime } from "luxon";
 import { i18n } from "../i18n/i18n";
 
 import { useInterval } from "../components/Hooks/useInterval";
-import { DEBUG_POLLING_INTERVAL } from "../confAppConstants";
+import {
+  DEBUG_POLLING_INTERVAL,
+  MAX_EXPENSES_RENDER,
+} from "../confAppConstants";
 import { fetchAndSetExpenses } from "../components/ExpensesOutput/RecentExpensesUtil";
-import { _toShortFormat } from "../util/dateTime";
+import { toWeekdayDateLabel } from "../util/dateTime";
 import { useScrollToTop } from "@react-navigation/native";
 import { isForeground } from "../util/appState";
 import PropTypes from "prop-types";
-import Toast from "react-native-toast-message";
 import { NetworkContext } from "../store/network-context";
 import { sendOfflineQueue } from "../util/offline-queue";
 import * as Haptics from "expo-haptics";
 import { SettingsContext } from "../store/settings-context";
-import { truncateString } from "../util/string";
-import { Platform } from "react-native";
 import { memo } from "react";
 import { getMMKVObject, MMKV_KEYS } from "../store/mmkv";
-import { constantScale, dynamicScale } from "../util/scalingUtil";
-import { OrientationContext } from "../store/orientation-context";
 import { useEmptyPeriodText } from "../hooks/useEmptyPeriodText";
 import { useFirstExpensesOffer } from "../hooks/useFirstExpensesOffer";
 import { useLayoutProfile } from "../store/layout-context";
+import {
+  periodRowOffset,
+  PINNED_HEADER_FADE_HEIGHT,
+  tripPeriodLayoutTokens,
+} from "../styles/trip-period-layout-tokens";
 import { openPaywall } from "../util/paywall";
 import { useSyncPremiumTrips } from "../util/nomad-limit";
 import { premiumMoments } from "../util/premium-moments";
@@ -64,6 +68,7 @@ import {
   isNamingBannerDismissed,
   shouldShowNamingBanner,
 } from "../util/naming-banner";
+import { tripHeaderName } from "../util/trip-display-name";
 
 function RecentExpenses({ navigation }) {
   const expensesCtx = useContext(ExpensesContext);
@@ -72,7 +77,6 @@ function RecentExpenses({ navigation }) {
   const userCtx = useContext(UserContext);
   const tripCtx = useContext(TripContext);
   const tripid = tripCtx.tripid;
-  const { isTablet } = useContext(OrientationContext);
   const layout = useLayoutProfile();
   const emptyText = useEmptyPeriodText();
   const netCtx = useContext(NetworkContext);
@@ -171,11 +175,13 @@ function RecentExpenses({ navigation }) {
   const [isFetching, setIsFetching] = useState(false);
   const [error, setError] = useState();
 
-  const [open, setOpen] = useState(false);
-
   const PeriodValue = userCtx.periodName;
 
-  const [dateTimeString, setDateTimeString] = useState("");
+  const [dateTimeString, setDateTimeString] = useState(() =>
+    toWeekdayDateLabel(DateTime.now()),
+  );
+  // Several Expenses are picked at once, from the header or by a long press.
+  const [isSelecting, setIsSelecting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -206,18 +212,18 @@ function RecentExpenses({ navigation }) {
   const lastConnectionSpeedInMbps = netCtx.lastConnectionSpeedInMbps ?? 0;
   const showInternetSpeed = settings.showInternetSpeed;
   const connectionSpeedString = showInternetSpeed
-    ? " - " +
-      lastConnectionSpeedInMbps?.toFixed(2) +
+    ? lastConnectionSpeedInMbps?.toFixed(2) +
       ` ${i18n.t("megaBytePerSecond")}`
     : "";
+  const isOffline = !isOnline && !netCtx.isConnected;
   // set in useEffect
   useEffect(() => {
     if (isOnline) {
       setOfflineString(connectionSpeedString);
     } else {
       if (netCtx.isConnected && !netCtx.strongConnection) {
-        setOfflineString(`` + connectionSpeedString);
-      } else setOfflineString(` - ${i18n.t("offlineMode")}`);
+        setOfflineString(connectionSpeedString);
+      } else setOfflineString(i18n.t("offlineMode"));
     }
   }, [
     isOnline,
@@ -294,6 +300,10 @@ function RecentExpenses({ navigation }) {
   const tripLedgerEmpty = tripExpenseCount === 0;
   // Only gate on the first session fetch; later isFetching (pull-to-refresh) must keep empty visible.
   const awaitingTripFetch = tripLedgerEmpty && !loadedOnce;
+  // An empty Trip offers "Add expense" in the page itself. The round button
+  // would sit on top of it, so it joins with the first Expense.
+  const emptyStateOffersAdd =
+    tripLedgerEmpty && !awaitingTripFetch && !showGoalQuestion;
 
   useEffect(() => {
     const asyncLoading = async () => {
@@ -328,7 +338,7 @@ function RecentExpenses({ navigation }) {
 
   useInterval(
     () => {
-      setDateTimeString(_toShortFormat(DateTime.now()));
+      setDateTimeString(toWeekdayDateLabel(DateTime.now()));
       if (isForeground()) {
         const asyncPolling = async () => {
           await getExpenses(false, true);
@@ -340,13 +350,16 @@ function RecentExpenses({ navigation }) {
     true,
   );
 
-  const [items, setItems] = useState([
-    { label: i18n.t("todayLabel"), value: RangeString.day },
-    { label: i18n.t("weekLabel"), value: RangeString.week },
-    { label: i18n.t("monthLabel"), value: RangeString.month },
-    { label: i18n.t("yearLabel"), value: RangeString.year },
-    { label: i18n.t("totalLabel"), value: RangeString.total },
-  ]);
+  const items = useMemo(
+    () => [
+      { label: i18n.t("todayLabel"), value: RangeString.day },
+      { label: i18n.t("weekLabel"), value: RangeString.week },
+      { label: i18n.t("monthLabel"), value: RangeString.month },
+      { label: i18n.t("yearLabel"), value: RangeString.year },
+      { label: i18n.t("totalLabel"), value: RangeString.total },
+    ],
+    [],
+  );
 
   function errorHandler() {
     setError(null);
@@ -359,6 +372,11 @@ function RecentExpenses({ navigation }) {
   );
   const recentExpenses = getRecentExpenses;
   const showSideColumn = layout.hasSideColumn && recentExpenses?.length > 0;
+  // The breakdown beside the list starts on the line of the period switch,
+  // so that the two switches and the cards below them stand side by side.
+  const [periodRowTop, setPeriodRowTop] = useState<number | null>(null);
+  const sideColumnTop =
+    periodRowTop ?? periodRowOffset(tripPeriodLayoutTokens(layout));
 
   const getExpensesSum = useCallback(
     () =>
@@ -374,6 +392,33 @@ function RecentExpenses({ navigation }) {
   //   tripCtx.tripCurrency
   // );
 
+  // Long lists draw plain rows, which cannot be selected.
+  const canSelect =
+    recentExpenses?.length > 0 && recentExpenses.length < MAX_EXPENSES_RENDER;
+  useEffect(() => {
+    if (!canSelect) setIsSelecting(false);
+  }, [canSelect]);
+
+  // Scrolls away with the list, so a long day keeps the whole screen.
+  const listHeader = (
+    <View
+      testID="recent-expenses-list-header"
+      style={{
+        // free room under the fade of the pinned header
+        paddingTop: PINNED_HEADER_FADE_HEIGHT,
+        paddingHorizontal: layout.space(3),
+        paddingBottom: layout.space(1),
+        gap: layout.space(2),
+      }}
+    >
+      <ExpensesSummary expenses={recentExpenses} periodName={PeriodValue} />
+      <TrialStep navigation={navigation} />
+      {showNamingBanner && (
+        <NamingBanner onNameIt={handleNameIt} onLater={handleNamingLater} />
+      )}
+    </View>
+  );
+
   const ExpensesOutputJSX = (
     <MemoizedExpensesOutput
       expenses={recentExpenses}
@@ -382,18 +427,14 @@ function RecentExpenses({ navigation }) {
       onEmptyCtaPress={tripLedgerEmpty ? handleEmptyCtaPress : undefined}
       awaitingTripFetch={awaitingTripFetch}
       refreshing={refreshing}
+      header={listHeader}
+      isSelecting={isSelecting}
+      onSelectingChange={setIsSelecting}
       refreshControl={
         <RefreshControl
-          progressViewOffset={dynamicScale(8, true)}
           refreshing={refreshing || isFetching}
-          tintColor={GlobalStyles.colors.textColor}
-          colors={[GlobalStyles.colors.textColor]}
-          style={{
-            backgroundColor: "transparent",
-            // pulls the list up on phones; its toolbar's top margin makes up
-            // for it. A tablet header is too short for that shift.
-            marginBottom: isTablet ? 0 : dynamicScale(-12, true),
-          }}
+          tintColor={Colors.brand2}
+          colors={[Colors.brand2]}
           onRefresh={async () => {
             await onRefresh();
           }}
@@ -404,54 +445,55 @@ function RecentExpenses({ navigation }) {
   if (error && !isFetching) {
     return <ErrorOverlay message={error} onConfirm={errorHandler} />;
   }
-  // if (isFetching) {
-  //   return <LoadingOverlay />;
-  // }
   return (
-    <View
-      testID="recent-expenses-screen"
-      style={[
-        styles.container,
-        isTablet && styles.tabletPaddingTop,
-        showSideColumn && styles.twoColumns,
-      ]}
+    <TabPage
+      layout={layout}
+      testID="recent-expenses-page"
+      style={showSideColumn && styles.twoColumns}
     >
-      <ContentFrame
-        layout={layout}
-        style={[styles.contentFrame, showSideColumn && styles.listColumn]}
-        testID="recent-expenses-content-frame"
+      <View
+        testID="recent-expenses-list-column"
+        style={[
+          styles.listColumn,
+          // alone on the page, the list stays as wide as content gets
+          !showSideColumn && { maxWidth: layout.contentMaxWidth },
+        ]}
       >
         <TripPeriodChrome
-          tripLabel={`${truncateString(tripCtx.tripName, 23)} - ${dateTimeString}${offlineString}`}
+          tripLabel={tripHeaderName(tripCtx)}
+          metaLabel={dateTimeString}
+          statusLabel={offlineString}
+          statusTone={isOffline ? "warning" : "neutral"}
           syncSlot={
             <MiniSyncIndicator
               isVisible={expensesCtx.isSyncing}
-              size={dynamicScale(16, false, 0.5)}
+              size={scaled(14)}
             />
+          }
+          headerAction={
+            canSelect && !showGoalQuestion ? (
+              <RoundIconButton
+                testID="select-expenses-button"
+                icon={isSelecting ? "close" : "checkmark-circle-outline"}
+                accessibilityLabel={i18n.t(
+                  isSelecting ? "done" : "selectExpenses",
+                )}
+                active={isSelecting}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsSelecting((selecting) => !selecting);
+                }}
+              />
+            ) : undefined
           }
           periodValue={PeriodValue}
           periodItems={items}
-          periodOpen={open}
-          onPeriodOpenChange={(nextOpen) => {
-            requestAnimationFrame(() => {
-              setOpen(nextOpen);
-              Toast.hide();
-            });
+          onPeriodValueChange={(value) => {
+            setIsSelecting(false);
+            userCtx.setPeriodString(value);
           }}
-          onPeriodValueChange={userCtx.setPeriodString}
-          onPeriodItemsChange={setItems}
-          onPeriodOpen={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          }}
-          onPeriodClose={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          }}
-          onPeriodSelectItem={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          }}
-          expenses={recentExpenses}
+          onPeriodRowLayout={showSideColumn ? setPeriodRowTop : undefined}
         />
-        <TrialStep navigation={navigation} />
         {showGoalQuestion ? (
           <FirstDayGoal
             onAnswer={(goal) => {
@@ -460,30 +502,25 @@ function RecentExpenses({ navigation }) {
             }}
           />
         ) : (
-          <>
-            {showNamingBanner && (
-              <NamingBanner
-                onNameIt={handleNameIt}
-                onLater={handleNamingLater}
-              />
-            )}
-            {ExpensesOutputJSX}
-          </>
+          ExpensesOutputJSX
         )}
-      </ContentFrame>
+      </View>
 
       {showSideColumn && (
-        <PaneFrame testID="recent-expenses-side-column" style={styles.sideColumn}>
+        <View testID="recent-expenses-side-column" style={styles.sideColumn}>
           <MemoizedExpensesOverview
             navigation={navigation}
             expenses={recentExpenses}
             periodName={PeriodValue}
             view="breakdown"
+            topSpace={sideColumnTop}
           />
-        </PaneFrame>
+        </View>
       )}
-      {!layout.isDesktop && <AddExpenseButton navigation={navigation} />}
-    </View>
+      {!layout.isDesktop && !isSelecting && !emptyStateOffersAdd && (
+        <AddExpenseButton navigation={navigation} />
+      )}
+    </TabPage>
   );
 }
 
@@ -494,35 +531,12 @@ RecentExpenses.propTypes = {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 0,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    justifyContent: "flex-start",
-    ...Platform.select({
-      ios: {
-        padding: 0,
-      },
-      android: {
-        // paddingTop: "3%",
-      },
-    }),
-  },
-  tabletPaddingTop: {
-    paddingTop: constantScale(16, 0.5),
-  },
-  contentFrame: {
-    flex: 1,
-    paddingHorizontal: 0,
-  },
   twoColumns: {
     flexDirection: "row",
-    justifyContent: "center",
     gap: 24,
-    paddingHorizontal: 24,
   },
   listColumn: {
-    alignSelf: "stretch",
+    flex: 1,
   },
   sideColumn: {
     width: 400,

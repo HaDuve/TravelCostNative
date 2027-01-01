@@ -67,7 +67,7 @@ import TripForm from "../../components/ManageTrip/TripForm";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { fetchTrip } from "../../util/http";
 import { getFormattedDate } from "../../util/date";
-import { toShortFormat } from "../../util/date";
+import { toShortSpan } from "../../util/date";
 
 const navigation = {
   navigate: jest.fn(),
@@ -126,9 +126,10 @@ describe("TripForm fetch race", () => {
       latestOnConfirmRange?.({ startDate: pickedStart, endDate: pickedEnd });
     });
 
-    const datesLabel = [pickedStart, pickedEnd]
-      .map((date) => toShortFormat(new Date(getFormattedDate(date)!)))
-      .join(" – ");
+    const datesLabel = toShortSpan(
+      new Date(getFormattedDate(pickedStart)!),
+      new Date(getFormattedDate(pickedEnd)!)
+    );
 
     await waitFor(() => {
       expect(screen.getByText(datesLabel)).toBeTruthy();

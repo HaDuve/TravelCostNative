@@ -1,8 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
-import { GlobalStyles } from "../../constants/styles";
-import { useLayoutProfile } from "../../store/layout-context";
+import { Colors, Pressed, Type } from "../../constants/theme";
 
 type TextButtonProps = {
   testID: string;
@@ -12,15 +11,14 @@ type TextButtonProps = {
 
 /** The quiet way on, next to a button or a list of answers. */
 const TextButton = ({ testID, label, onPress }: TextButtonProps) => {
-  const layout = useLayoutProfile();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.button, pressed && GlobalStyles.pressed]}
+      style={({ pressed }) => [styles.button, pressed && Pressed.dim]}
       onPress={onPress}
     >
-      <Text style={[styles.label, { fontSize: layout.type(16) }]}>{label}</Text>
+      <Text style={styles.label}>{label}</Text>
     </Pressable>
   );
 };
@@ -36,7 +34,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   label: {
-    color: GlobalStyles.colors.primary700,
-    fontWeight: "600",
+    ...Type.calloutStrong,
+    color: Colors.brand2,
   },
 });

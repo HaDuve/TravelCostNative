@@ -9,10 +9,9 @@ import {
   MAX_TRAVELLERS_NONPREMIUM,
   MAX_TRIPS_NONPREMIUM,
 } from "../../confAppConstants";
-import { GlobalStyles } from "../../constants/styles";
+import { cardStyle, Colors, scaled, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
-import { actionRowCardShell } from "../../styles/action-row-tokens";
 
 type Cell = string | "unlimited";
 
@@ -50,8 +49,6 @@ const PremiumComparison = () => {
       premium: i18n.t("paywallRatesPremium"),
     },
   ];
-  const textSize = { fontSize: layout.type(15) };
-  const headSize = { fontSize: layout.type(13) };
 
   const renderCell = (cell: Cell, isPremium: boolean) => {
     const known = CELL_ICONS[cell as keyof typeof CELL_ICONS];
@@ -59,12 +56,8 @@ const PremiumComparison = () => {
       return (
         <Ionicons
           name={known.icon}
-          size={layout.type(20)}
-          color={
-            isPremium
-              ? GlobalStyles.colors.primary700
-              : GlobalStyles.colors.gray700
-          }
+          size={scaled(20)}
+          color={isPremium ? Colors.brand : Colors.ink3}
         />
       );
     }
@@ -72,7 +65,6 @@ const PremiumComparison = () => {
       <Text
         style={[
           styles.cellText,
-          textSize,
           isPremium ? styles.premiumText : styles.freeText,
         ]}
       >
@@ -89,7 +81,7 @@ const PremiumComparison = () => {
     <View
       testID="paywall-comparison"
       style={[
-        actionRowCardShell,
+        styles.card,
         {
           paddingHorizontal: layout.space(3),
           paddingVertical: layout.space(1),
@@ -99,14 +91,12 @@ const PremiumComparison = () => {
       <View style={styles.row} importantForAccessibility="no-hide-descendants">
         <View style={styles.labelCell} />
         <View style={styles.freeCell}>
-          <Text style={[styles.freeText, styles.head, headSize]}>
+          <Text style={[styles.head, styles.freeHead]}>
             {i18n.t("paywallFree")}
           </Text>
         </View>
         <View style={styles.premiumCell}>
-          <Text style={[styles.premiumText, styles.head, headSize]}>
-            Premium
-          </Text>
+          <Text style={[styles.head, styles.premiumHead]}>Premium</Text>
         </View>
       </View>
       {rows.map(({ label, free, premium }) => (
@@ -118,9 +108,7 @@ const PremiumComparison = () => {
           )}. Premium: ${spoken(premium)}.`}
           style={[styles.row, styles.divider, { minHeight: layout.space(5) }]}
         >
-          <Text style={[styles.labelCell, styles.label, textSize]}>
-            {label}
-          </Text>
+          <Text style={[styles.labelCell, styles.label]}>{label}</Text>
           <View style={styles.freeCell}>{renderCell(free, false)}</View>
           <View style={styles.premiumCell}>{renderCell(premium, true)}</View>
         </View>
@@ -132,13 +120,16 @@ const PremiumComparison = () => {
 export default PremiumComparison;
 
 const styles = StyleSheet.create({
+  card: {
+    ...cardStyle,
+  },
   row: {
     alignItems: "center",
     flexDirection: "row",
-    paddingVertical: 4,
+    paddingVertical: 3,
   },
   divider: {
-    borderTopColor: GlobalStyles.colors.gray500,
+    borderTopColor: Colors.line,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   labelCell: {
@@ -146,7 +137,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   label: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.subhead,
   },
   freeCell: {
     alignItems: "center",
@@ -157,16 +148,24 @@ const styles = StyleSheet.create({
     width: "27%",
   },
   head: {
-    fontWeight: "700",
+    ...Type.footnoteStrong,
+  },
+  freeHead: {
+    color: Colors.ink3,
+  },
+  premiumHead: {
+    color: Colors.brand,
   },
   cellText: {
+    ...Type.subhead,
+    ...Type.numeric,
     textAlign: "center",
   },
   freeText: {
-    color: GlobalStyles.colors.gray700,
+    color: Colors.ink3,
   },
   premiumText: {
-    color: GlobalStyles.colors.primary700,
-    fontWeight: "700",
+    color: Colors.brand,
+    fontWeight: "600",
   },
 });

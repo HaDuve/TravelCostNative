@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import PropTypes from "prop-types";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 import {
   ActionRowTokens,
@@ -37,7 +37,7 @@ const SettingsGroup = ({
         style={[
           styles.title,
           {
-            fontSize: layout.type(14),
+            // lines up with the text inside the card
             marginHorizontal: layout.space(3),
             marginBottom: layout.space(1),
           },
@@ -65,7 +65,6 @@ const SettingsGroup = ({
             styles.message,
             message.isError && styles.messageError,
             {
-              fontSize: layout.type(14),
               marginHorizontal: layout.space(3),
               marginTop: layout.space(1),
             },
@@ -92,8 +91,8 @@ SettingsGroup.propTypes = {
 
 const styles = StyleSheet.create({
   title: {
-    color: GlobalStyles.colors.gray700,
-    fontWeight: "600",
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
   },
   rows: {
     // Clips a tinted row to the card without clipping the card's shadow.
@@ -106,12 +105,13 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: GlobalStyles.colors.gray500,
+    backgroundColor: Colors.line,
   },
   message: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.footnote,
+    color: Colors.ink2,
   },
   messageError: {
-    color: GlobalStyles.colors.error500,
+    color: Colors.negativeText,
   },
 });

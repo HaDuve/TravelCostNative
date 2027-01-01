@@ -75,7 +75,6 @@ jest.mock("../../components/UI/DatePickerModal", () => () => null);
 jest.mock("../../components/FeedbackForm/FeedbackForm", () => () => null);
 
 import ProfileScreen from "../../screens/ProfileScreen";
-import { ProfileToolbarTokens } from "../../styles/profile-toolbar-tokens";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 import { assertNoNestedVerticalFlatLists } from "../../test-utils/scroll-composition";
 import { isDescendantOf } from "../../test-utils/react-tree";
@@ -84,6 +83,8 @@ import { StyleSheet } from "react-native";
 import { getTravellers } from "../../util/http";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
+import { i18n } from "../../i18n/i18n";
+import { PINNED_HEADER_FADE_HEIGHT } from "../../styles/trip-period-layout-tokens";
 
 function profileUserOverrides(
   overrides: Record<string, unknown> = {},
@@ -396,7 +397,31 @@ describe("Profile screen", () => {
     assertNoNestedVerticalFlatLists(screen.root);
   });
 
-  it("offsets scroll content by toolbar height only, not safe area twice", async () => {
+  it("lets a tap through to a dialog that is opened from the list while the keyboard is up", async () => {
+    const navigation = { navigate: jest.fn() };
+    const screen = renderWithAppProviders(
+      <ProfileScreen navigation={navigation as any} />,
+      {
+        wrapNavigation: false,
+        auth: { uid: "u1", logout: jest.fn() },
+        trip: { setCurrentTrip: jest.fn(async () => undefined), tripid: "t1" },
+        expenses: { setExpenses: jest.fn(), getExpensesSum: () => 0 },
+        user: profileUserOverrides({ tripHistory: ["t1"] }),
+      },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-scroll")).toBeTruthy();
+    });
+
+    // The local price dialog is a child of the list: a list that dismisses
+    // the keyboard on any tap takes the first tap on "More options" away.
+    expect(
+      screen.getByTestId("profile-scroll").props.keyboardShouldPersistTaps
+    ).toBe("handled");
+  });
+
+  it("leaves the safe area to the app shell: the list starts right under the header", async () => {
     const navigation = { navigate: jest.fn() };
     const screen = renderWithAppProviders(
       <ProfileScreen navigation={navigation as any} />,
@@ -417,11 +442,18 @@ describe("Profile screen", () => {
     const scrollList = screen.getByTestId("profile-scroll");
     const contentStyle = StyleSheet.flatten(
       scrollList.props.contentContainerStyle,
-    ) as Record<string, unknown>;
-    expect(contentStyle.paddingTop).toBe(ProfileToolbarTokens.chromeHeight);
+    ) as Record<string, number>;
+    expect(contentStyle.paddingTop).toBeLessThan(44);
+    expect(contentStyle.paddingHorizontal).toBeGreaterThan(0);
+    // what is there is free room: the first row rests clear of the fade
+    // that hangs below the header
+    expect(contentStyle.paddingTop).toBeGreaterThanOrEqual(
+      PINNED_HEADER_FADE_HEIGHT,
+    );
+    expect(screen.getByTestId("profile-header-fade")).toBeTruthy();
   });
 
-  it("keeps the floating profile toolbar outside the scroll list", async () => {
+  it("keeps the title and its round buttons above the list, where they do not scroll away", async () => {
     const navigation = { navigate: jest.fn() };
     const screen = renderWithAppProviders(
       <ProfileScreen navigation={navigation as any} />,
@@ -434,13 +466,22 @@ describe("Profile screen", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("profile-floating-toolbar")).toBeTruthy();
       expect(screen.getByTestId("profile-scroll")).toBeTruthy();
     });
 
     const scrollList = screen.getByTestId("profile-scroll");
-    const toolbar = screen.getByTestId("profile-floating-toolbar");
-    expect(isDescendantOf(toolbar, scrollList)).toBe(false);
+    const header = screen.getByTestId("profile-header");
+    const toolbar = screen.getByTestId("profile-toolbar-buttons");
+    expect(isDescendantOf(header, scrollList)).toBe(false);
+    expect(isDescendantOf(toolbar, header)).toBe(true);
+    // who is signed in, above the name of the tab
+    expect(within(header).getByText("Alice")).toBeTruthy();
+    expect(screen.getByTestId("profile-title").props.children).toBe(
+      i18n.t("budgetsTab"),
+    );
+
+    fireEvent.press(within(header).getByTestId("profile-toolbar-settings"));
+    expect(navigation.navigate).toHaveBeenCalledWith("Settings");
   });
 
   it("sizes trip history cards to content so Traveller chips are not clipped", async () => {
@@ -517,21 +558,15 @@ describe("Profile screen", () => {
       },
     );
 
-    const chevron = "›";
-    expect(
-      within(screen.getByTestId("my-budgets-add-another")).getByText(chevron),
-    ).toBeTruthy();
-    expect(
-      within(screen.getByTestId("my-budgets-join")).getByText(chevron),
-    ).toBeTruthy();
-    expect(
-      within(screen.getByTestId("profile-get-local-price")).queryByText(
-        chevron,
-      ),
-    ).toBeNull();
-    expect(
-      within(screen.getByTestId("profile-feedback")).queryByText(chevron),
-    ).toBeNull();
+    const chevronsIn = (testID: string) =>
+      within(screen.getByTestId(testID)).queryAllByTestId(
+        "icon-chevron-forward",
+      ).length;
+    expect(chevronsIn("my-budgets-add-another")).toBe(1);
+    expect(chevronsIn("my-budgets-join")).toBe(1);
+    expect(chevronsIn("my-budgets-summary")).toBe(1);
+    expect(chevronsIn("profile-get-local-price")).toBe(0);
+    expect(chevronsIn("profile-feedback")).toBe(0);
   });
 
   it("shows profile action hints for Local Price and Feedback rows", () => {

@@ -149,11 +149,7 @@ describe("period header parity", () => {
             syncSlot={<></>}
             periodValue="month"
             periodItems={[{ label: "Month", value: "month" }]}
-            periodOpen={false}
-            onPeriodOpenChange={jest.fn()}
             onPeriodValueChange={jest.fn()}
-            onPeriodItemsChange={jest.fn()}
-            expenses={monthExpenses}
           />
         </LayoutContextProvider>,
         { wrapNavigation: false }
@@ -167,11 +163,7 @@ describe("period header parity", () => {
             tripLabel="Japan 2026 - Aug 2026"
             periodValue="month"
             periodItems={[{ label: "Month", value: "month" }]}
-            periodOpen={false}
-            onPeriodOpenChange={jest.fn()}
             onPeriodValueChange={jest.fn()}
-            onPeriodItemsChange={jest.fn()}
-            expenses={monthExpenses}
           />
         </LayoutContextProvider>,
         { wrapNavigation: false }

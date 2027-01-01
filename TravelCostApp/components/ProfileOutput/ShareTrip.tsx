@@ -11,17 +11,19 @@ import {
 import * as Haptics from "expo-haptics";
 import PropTypes from "prop-types";
 
-import { GlobalStyles } from "../../constants/styles";
+import { cardStyle, Colors, Radius, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { TripContext } from "../../store/trip-context";
 import safeLogError from "../../util/error";
-import { layoutFor } from "../../util/layout";
+import { controlWidthStyle, layoutFor } from "../../util/layout";
 import { isRosterFull, needsPremiumToGrow } from "../../util/nomad-limit";
 import { openPaywall } from "../../util/paywall";
 import type { Traveller } from "../../util/traveler";
 import { INVITE_APP_STORE_URL } from "../../util/trip-invite";
 import ActionRow from "../UI/ActionRow";
+import IconChip from "../UI/IconChip";
 import ModalScreenHeader from "../UI/ModalScreenHeader";
+import { sheetLeading } from "../../util/sheet-leading";
 
 /** Opens the share sheet with an invite that the Join screen can read. */
 async function onShare(tripid: string) {
@@ -65,32 +67,33 @@ const ShareTripButton = ({ route, navigation }) => {
     <View style={styles.container}>
       <ModalScreenHeader
         title={i18n.t("shareTripTitle")}
-        leading="close"
+        leading={sheetLeading(navigation, route?.key, "close")}
         leadingTestID="share-trip-close"
         onLeadingPress={() => navigation.goBack()}
       />
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: layout.space(4),
-          paddingTop: layout.space(3),
+          padding: layout.space(3),
+          paddingBottom: layout.space(6),
         }}
       >
-        <Text
-          style={[
-            styles.description,
-            { fontSize: layout.type(16), marginBottom: layout.space(5) },
-          ]}
-        >
-          {i18n.t("shareTripDescription")}
-        </Text>
-        <ActionRow
-          testID="share-trip-invite"
-          tier="primary"
-          label={i18n.t("shareTripSend")}
-          icon="share-outline"
-          showChevron={false}
-          onPress={() => void inviteNomads(navigation, shareId, travellers)}
-        />
+        <View style={[{ gap: layout.space(3) }, controlWidthStyle(layout)]}>
+          <View style={styles.card}>
+            <IconChip icon="people" size={48} />
+            <Text style={styles.description}>
+              {i18n.t("shareTripDescription")}
+            </Text>
+          </View>
+          <ActionRow
+            testID="share-trip-invite"
+            tier="primary"
+            label={i18n.t("shareTripSend")}
+            icon="share-outline"
+            showChevron={false}
+            style={styles.action}
+            onPress={() => void inviteNomads(navigation, shareId, travellers)}
+          />
+        </View>
       </ScrollView>
     </View>
   );
@@ -106,9 +109,22 @@ ShareTripButton.propTypes = {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
+  },
+  card: {
+    ...cardStyle,
+    borderRadius: Radius.xl,
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
   },
   description: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
+    color: Colors.ink2,
+    textAlign: "center",
+  },
+  action: {
+    marginBottom: 0,
   },
 });

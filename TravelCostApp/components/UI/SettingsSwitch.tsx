@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import React from "react";
 import PropTypes from "prop-types";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, CONTROL_HEIGHT, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 import NativeSwitch from "./NativeSwitch";
 
@@ -40,14 +40,8 @@ const SettingsSwitch = ({
       style={[styles.container, { gap: layout.space(2) }, style]}
     >
       <View style={styles.texts}>
-        <Text style={[styles.label, { fontSize: layout.type(16) }, labelStyle]}>
-          {label}
-        </Text>
-        {hint ? (
-          <Text style={[styles.hint, { fontSize: layout.type(13) }]}>
-            {hint}
-          </Text>
-        ) : null}
+        <Text style={[styles.label, labelStyle]}>{label}</Text>
+        {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       </View>
       <NativeSwitch
         accessible={false}
@@ -74,16 +68,17 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 48,
+    minHeight: CONTROL_HEIGHT,
   },
   texts: {
     flex: 1,
     gap: 2,
   },
   label: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
   },
   hint: {
-    color: GlobalStyles.colors.gray700,
+    ...Type.footnote,
+    color: Colors.ink3,
   },
 });

@@ -7,11 +7,14 @@ interface TickProps extends TextProps {
 }
 
 /**
- * Tick component for displaying individual numbers with consistent spacing
+ * Tick component for displaying individual numbers with consistent spacing.
+ * `fontSize` is the final size in points: the box is exactly as high, so the
+ * system must not scale the glyph inside it (see `amountFontSize`).
  */
 const Tick: React.FC<TickProps> = ({ fontSize, style, children, ...rest }) => {
   return (
     <Text
+      allowFontScaling={false}
       style={[
         styles.text,
         {
@@ -21,11 +24,9 @@ const Tick: React.FC<TickProps> = ({ fontSize, style, children, ...rest }) => {
           textAlign: "center",
         },
         style,
+        // digits of equal width in the system font, so a changing digit
+        // does not move its neighbours
         Platform.select({
-          ios: {
-            fontVariant: ["tabular-nums"],
-            fontFamily: "SF Mono",
-          },
           android: {
             fontFamily: "monospace",
             fontVariant: ["tabular-nums"],
@@ -45,13 +46,6 @@ const Tick: React.FC<TickProps> = ({ fontSize, style, children, ...rest }) => {
 const styles = StyleSheet.create({
   text: {
     fontWeight: "bold",
-    ...Platform.select({
-      android: {
-        textShadowColor: "rgba(0, 0, 0, 0.15)",
-        textShadowOffset: { width: 2, height: 2 },
-        textShadowRadius: 8,
-      },
-    }),
   },
 });
 

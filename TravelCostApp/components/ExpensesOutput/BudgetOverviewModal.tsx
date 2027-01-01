@@ -21,7 +21,8 @@ const BudgetOverviewModal = ({
     <AppModal
       isVisible={isVisible}
       onClose={onClose}
-      title={i18n.t("overview")}
+      // What it shows. "Overview" is the name of a tab.
+      title={i18n.t("budget")}
       backdropTestID="budget-overview-backdrop"
       closeTestID="budget-overview-close"
     >

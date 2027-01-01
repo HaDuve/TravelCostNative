@@ -16,6 +16,10 @@ type ResponsiveGridProps = {
   items: ResponsiveGridItem[];
   columnWidths?: [number, number];
   multiColumnWhen?: ResponsiveGridColumnMode;
+  /** One column whatever the viewport, for when one side would be empty. */
+  singleColumn?: boolean;
+  /** Space between the items of a column. */
+  itemGap?: number;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -41,22 +45,30 @@ export default function ResponsiveGrid({
   items,
   columnWidths = [1, 1],
   multiColumnWhen = "breakpoint",
+  singleColumn = false,
+  itemGap,
   style,
   testID,
 }: ResponsiveGridProps) {
-  // percentage widths plus the gap are wider than the row and wrap
-  const columnBasis = (share: number) =>
-    layout.isDesktop ? 0 : (`${(share / totalWidth) * 100}%` as const);
   const isMultiColumn =
-    multiColumnWhen === "landscape"
+    !singleColumn &&
+    (multiColumnWhen === "landscape"
       ? layout.orientation === "landscape" && !layout.isDesktop // forms sit in a sheet there
-      : layout.breakpoint !== "narrow";
+      : layout.breakpoint !== "narrow");
   const [leftColumn, rightColumn] = assignColumns(items);
-  const totalWidth = columnWidths[0] + columnWidths[1];
+  // The columns share the row by their weights, from nothing. Given
+  // percentage widths, the two plus the gap were wider than the row: the
+  // second column wrapped below the first, and the grid was a stack.
+  const columnStyle = (weight: number) => ({
+    flexGrow: weight,
+    flexBasis: 0,
+    minWidth: 0,
+    gap: itemGap,
+  });
 
   if (!isMultiColumn) {
     return (
-      <View testID={testID} style={style}>
+      <View testID={testID} style={[{ gap: itemGap }, style]}>
         {items.map((item) => (
           <React.Fragment key={item.key}>{item.render()}</React.Fragment>
         ))}
@@ -67,11 +79,11 @@ export default function ResponsiveGrid({
   return (
     <View
       testID={testID}
-      style={[{ flexDirection: "row", flexWrap: "wrap", gap: layout.space(3) }, style]}
+      style={[{ flexDirection: "row", gap: layout.space(3) }, style]}
     >
       <View
         testID="responsive-grid-column"
-        style={{ flexGrow: columnWidths[0], flexBasis: columnBasis(columnWidths[0]) }}
+        style={columnStyle(columnWidths[0])}
       >
         {leftColumn.map((item) => (
           <React.Fragment key={item.key}>{item.render()}</React.Fragment>
@@ -79,7 +91,7 @@ export default function ResponsiveGrid({
       </View>
       <View
         testID="responsive-grid-column"
-        style={{ flexGrow: columnWidths[1], flexBasis: columnBasis(columnWidths[1]) }}
+        style={columnStyle(columnWidths[1])}
       >
         {rightColumn.map((item) => (
           <React.Fragment key={item.key}>{item.render()}</React.Fragment>

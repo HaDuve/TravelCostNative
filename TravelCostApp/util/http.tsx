@@ -723,6 +723,14 @@ export async function updateTrip(tripid: string, tripData: TripData) {
 }
 
 /**
+ * PUTs a bare `true`. axios only turns objects into JSON on its own, and React
+ * Native drops a body that is not text, so without the JSON header the request
+ * goes out empty and the database refuses it (400 "No data supplied").
+ */
+const putTrue = (url: string) =>
+  axios.put(url, true, { headers: { "Content-Type": "application/json" } });
+
+/**
  * Writes `trips/<tripid>/members/<uid> = true` once per app session. Called
  * before a trip is loaded, so a Traveller whose membership predates the
  * `members` index (or was missed by the backfill) regains access on their own.
@@ -745,9 +753,8 @@ export async function ensureTripMembership(
       return false;
     }
 
-    await axios.put(
-      `${BACKEND_URL}/trips/${tripid}/members/${memberUid}.json?auth=${authToken}`,
-      true
+    await putTrue(
+      `${BACKEND_URL}/trips/${tripid}/members/${memberUid}.json?auth=${authToken}`
     );
     ensuredTripMemberships.add(key);
     return true;
@@ -794,7 +801,7 @@ export async function putPremiumTraveller(
   try {
     await withAuthToken("putPremiumTraveller", (authToken) => {
       const url = `${premiumTravellersPath(tripid)}/${uid}.json?auth=${authToken}`;
-      return isPremium ? axios.put(url, true) : axios.delete(url);
+      return isPremium ? putTrue(url) : axios.delete(url);
     });
     return true;
   } catch {

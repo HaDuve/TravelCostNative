@@ -6,7 +6,7 @@ import PropTypes from "prop-types";
 
 import AddExpenseButton from "../ManageExpense/AddExpenseButton";
 import SidebarItem from "./SidebarItem";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { TripContext } from "../../store/trip-context";
 import { SIDEBAR_WIDTH } from "../../util/layout";
@@ -87,9 +87,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 20,
     paddingBottom: 12,
-    backgroundColor: GlobalStyles.colors.gray300,
-    borderRightWidth: 1,
-    borderRightColor: GlobalStyles.colors.gray500,
+    backgroundColor: Colors.surface,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: Colors.lineStrong,
   },
   header: {
     flexDirection: "row",
@@ -101,17 +101,15 @@ const styles = StyleSheet.create({
   logo: {
     width: 32,
     height: 32,
-    borderRadius: 7,
+    borderRadius: 8,
   },
   tripName: {
+    ...Type.headline,
     flex: 1,
-    fontSize: 17,
-    fontWeight: "600",
-    color: GlobalStyles.colors.textColor,
   },
   items: {
     flex: 1,
-    gap: 4,
+    gap: 2,
     marginTop: 16,
   },
 });

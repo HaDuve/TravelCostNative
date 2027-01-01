@@ -1,13 +1,14 @@
-import { StyleSheet, TouchableOpacity } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import React from "react";
-import { GlobalStyles } from "../../constants/styles";
 import { Ionicons } from "@expo/vector-icons";
 import PropTypes from "prop-types";
-import { dynamicScale } from "../../util/scalingUtil";
+
+import { Colors, Pressed, scaled } from "../../constants/theme";
 import { formatCategoryIconLabel } from "../../util/category-icons";
 
 const TOUCH_TARGET_MIN = 48;
 
+/** One icon of the grid a category's icon is picked from. */
 const SelectCategoryIcon = ({
   selectedIconName,
   iconName,
@@ -16,8 +17,12 @@ const SelectCategoryIcon = ({
   const selected = selectedIconName === iconName;
 
   return (
-    <TouchableOpacity
-      style={[styles.iconButton, selected && styles.selectedIconButton]}
+    <Pressable
+      style={({ pressed }) => [
+        styles.iconButton,
+        selected && styles.selectedIconButton,
+        pressed && Pressed.dim,
+      ]}
       onPress={() => setSelectedIconName(iconName)}
       accessibilityRole="button"
       accessibilityLabel={formatCategoryIconLabel(iconName)}
@@ -25,10 +30,10 @@ const SelectCategoryIcon = ({
     >
       <Ionicons
         name={iconName}
-        size={dynamicScale(28, false, 0.3)}
-        color={GlobalStyles.colors.primary700}
+        size={scaled(26)}
+        color={selected ? Colors.onBrand : Colors.ink2}
       />
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
@@ -42,18 +47,15 @@ SelectCategoryIcon.propTypes = {
 
 const styles = StyleSheet.create({
   iconButton: {
-    minWidth: TOUCH_TARGET_MIN,
-    minHeight: TOUCH_TARGET_MIN,
-    padding: dynamicScale(4, false, 0.5),
-    margin: dynamicScale(4, false, 0.5),
-    borderRadius: dynamicScale(16, false, 0.5),
-    borderWidth: 2,
-    borderColor: "transparent",
+    width: TOUCH_TARGET_MIN,
+    height: TOUCH_TARGET_MIN,
+    marginVertical: 4,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
+  // Filled, so the pick stands out among sixty outlines.
   selectedIconButton: {
-    backgroundColor: GlobalStyles.colors.primary50,
-    borderColor: GlobalStyles.colors.primary400,
+    backgroundColor: Colors.brand,
   },
 });

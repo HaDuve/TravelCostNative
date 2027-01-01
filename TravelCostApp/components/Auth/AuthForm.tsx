@@ -1,23 +1,40 @@
-import React, { useEffect, useState } from "react";
-import { StyleSheet, View, Text, Image } from "react-native";
-import { GlobalStyles } from "../../constants/styles";
-
-import { i18n } from "../../i18n/i18n";
-
-import Input from "./Input";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import PropTypes from "prop-types";
-import ActionRow from "../UI/ActionRow";
+
+import { Colors, Elevation, scaled, Type } from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
 import {
   secureStoreGetItem,
   secureStoreSetItem,
 } from "../../store/secure-storage";
-import { dynamicScale } from "../../util/scalingUtil";
-import { isRunningOnMac } from "../../util/device";
+import ActionRow from "../UI/ActionRow";
+import Input from "./Input";
 
-function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
+const ICON_SIZE = scaled(72);
+
+/** The sign-in and the sign-up form: who you are, then one button. */
+function AuthForm({
+  isLogin,
+  onSubmit,
+  credentialsInvalid,
+  isConnected,
+  isCompact = false,
+  onFieldEdited = undefined,
+  authError = null,
+}) {
   const [enteredEmail, setEnteredEmail] = useState("");
   const [enteredName, setenteredName] = useState("");
   const [enteredPassword, setEnteredPassword] = useState("");
+  const emailRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInput>(null);
 
   async function loadLastEmail() {
     const lastEmail = await secureStoreGetItem("lastEmail");
@@ -31,6 +48,11 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
     loadLastEmail();
   }, []);
 
+  // The loading screen took the focus away: say the reason out loud as well.
+  useEffect(() => {
+    if (authError) AccessibilityInfo.announceForAccessibility(authError);
+  }, [authError]);
+
   const {
     name: nameIsInvalid,
     email: emailIsInvalid,
@@ -38,6 +60,7 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
   } = credentialsInvalid;
 
   function updateInputValueHandler(inputType, enteredValue) {
+    onFieldEdited?.(inputType);
     switch (inputType) {
       case "email":
         setEnteredEmail(enteredValue);
@@ -60,106 +83,39 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
     });
   }
 
-  // async function appleAuth(
-  //   credentials: AppleAuthentication.AppleAuthenticationCredential
-  // ) {
-  //   let appleEmail = "";
-  //   if (credentials.email !== null) {
-  //     await asyncStoreSetItem(
-  //       "@userEmail" + credentials.user,
-  //       credentials.email
-  //     );
-  //     appleEmail = credentials.email;
-  //   } else {
-  //     const storedMail = await asyncStoreGetItem(
-  //       "@userEmail" + credentials.user
-  //     );
-  //     if (storedMail !== null) {
-  //       appleEmail = storedMail;
-  //     } else {
-  //       Toast.show({
-  //         type: "error",
-  //         text1: i18n.t("toastEmailError1"),
-  //         text2: i18n.t("toastEmailError2"),
-  //       });
-  //       return;
-  //     }
-  //   }
-  //   const name =
-  //     credentials.fullName.givenName + " " + credentials.fullName.familyName;
-  //   const password = credentials.user.slice(0, 20) + "@apple.com.p4sW0r-_d";
-  //   const newCredentials = {
-  //     name: name,
-  //     email: appleEmail,
-  //     password: password,
-  //   };
-  //   await onSubmit(newCredentials);
-  // }
-
-  // NOTE: Keep this code in case Apple Auth is reimplemented
-  // const AppleAuthenticationJSX = (
-  //   <AppleAuthentication.AppleAuthenticationButton
-  //     buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-  //     buttonStyle={
-  //       AppleAuthentication.AppleAuthenticationButtonStyle.WHITE_OUTLINE
-  //     }
-  //     cornerRadius={5}
-  //     style={{ width: 200, height: 44 }}
-  //     onPress={async () => {
-  //       let credentials: AppleAuthentication.AppleAuthenticationCredential;
-  //       try {
-  //         credentials = await AppleAuthentication.signInAsync({
-  //           requestedScopes: [
-  //             AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-  //             AppleAuthentication.AppleAuthenticationScope.EMAIL,
-  //           ],
-  //         });
-  //         // signed in
-  //       } catch (e) {
-  //         if (e.code === "ERR_REQUEST_CANCELED") {
-  //           // handle that the user canceled the sign-in flow
-  //           Toast.show({
-  //             type: "error",
-  //             text1: i18n.t("toastAppleError1"),
-  //             text2: i18n.t("toastAppleError2"),
-  //           });
-  //         } else {
-  //           // handle other errors
-  //           Toast.show({
-  //             type: "error",
-  //             text1: i18n.t("toastAppleError1"),
-  //             text2: e.message,
-  //           });
-  //         }
-  //       }
-  //       await appleAuth(credentials);
-  //     }}
-  //   />
-  // );
-
   return (
-    <View style={styles.form}>
-      <View>
-        <View style={styles.iconContainer}>
-          <Image
-            source={require("../../assets/icon2.png")}
-            style={{
-              width: dynamicScale(60, false, 0.5),
-              height: dynamicScale(60, false, 0.5),
-            }}
-          />
-        </View>
-        <View style={styles.titleContainer}>
-          <Text style={styles.titleText}>
-            {isLogin ? i18n.t("loginText") : i18n.t("createAccountText")}
-          </Text>
-          <Text style={styles.subTitleText}>
+    <View
+      testID="auth-form"
+      style={[styles.form, isCompact && styles.formCompact]}
+    >
+      <View style={styles.intro}>
+        {/* while typing, the fields and the button get the room above the keyboard */}
+        {!isCompact && (
+          <View style={styles.iconShadow}>
+            <Image
+              testID="auth-app-icon"
+              accessibilityIgnoresInvertColors
+              source={require("../../assets/icon2.png")}
+              style={styles.icon}
+            />
+          </View>
+        )}
+        <Text accessibilityRole="header" style={styles.title}>
+          {isLogin ? i18n.t("authLoginTitle") : i18n.t("createAccountText")}
+        </Text>
+        {!isCompact && (
+          <Text testID="auth-subtitle" style={styles.subtitle}>
             {isLogin
-              ? i18n.t("welcomeSigninText")
-              : i18n.t("welcomeCreateAccountText")}
+              ? i18n.t("authLoginSubtitle")
+              : i18n.t("authSignupSubtitle")}
           </Text>
-        </View>
+        )}
+      </View>
 
+      <View
+        testID="auth-fields"
+        style={[styles.fields, isCompact && styles.fieldsCompact]}
+      >
         {!isLogin && (
           <Input
             label={i18n.t("nameLabel")}
@@ -167,13 +123,17 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
             value={enteredName}
             secure={false}
             keyboardType="default"
+            autoCapitalize="words"
             isInvalid={nameIsInvalid}
             isInvalidInfoText={i18n.t("nameInvalidInfoText")}
             textContentType="name"
+            returnKeyType="next"
+            onSubmitEditing={() => emailRef.current?.focus()}
             testID="auth-name-input"
           />
         )}
         <Input
+          ref={emailRef}
           label={i18n.t("emailLabel")}
           onUpdateValue={updateInputValueHandler.bind(this, "email")}
           value={enteredEmail}
@@ -183,11 +143,13 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
           isInvalidInfoText={i18n.t("emailInvalidInfoText")}
           textContentType="username"
           autoComplete="username"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
           testID="auth-email-input"
           importantForAutofill="yes"
         />
-
         <Input
+          ref={passwordRef}
           label={i18n.t("passwordLabel")}
           onUpdateValue={updateInputValueHandler.bind(this, "password")}
           secure
@@ -198,36 +160,35 @@ function AuthForm({ isLogin, onSubmit, credentialsInvalid, isConnected }) {
           textContentType={isLogin ? "password" : "newPassword"}
           autoComplete={isLogin ? "password" : "new-password"}
           importantForAutofill="yes"
-          onSubmitEditing={isRunningOnMac ? submitHandler : undefined}
+          returnKeyType="go"
+          onSubmitEditing={submitHandler}
           testID="auth-password-input"
         />
-
-        <View style={styles.buttons}>
-          <ActionRow
-            tier="primary"
-            label={isLogin ? i18n.t("loginText") : i18n.t("createAccountText")}
-            icon={isLogin ? "log-in-outline" : "person-add-outline"}
-            showChevron={false}
-            compact
-            onPress={submitHandler}
-            style={[
-              styles.submitButton,
-              !isConnected && styles.submitButtonOffline,
-            ]}
-          />
-        </View>
-        <View style={styles.appleAuthContainer}>
-          {/* {AppleAuthenticationJSX} */}
-          {/* <Pressable
-            onPress={() => Alert.alert(i18n.t("signupComingSoonAlert"))}
+        {authError ? (
+          <Text
+            testID="auth-error"
+            accessibilityRole="alert"
+            style={styles.authError}
           >
-            <View style={styles.google}>
-              <Text style={styles.googleText}>
-                {i18n.t("signupGoogleText")}
-              </Text>
-            </View>
-          </Pressable> */}
-        </View>
+            {authError}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.submit}>
+        <ActionRow
+          testID="auth-submit"
+          tier="primary"
+          label={isLogin ? i18n.t("loginText") : i18n.t("createAccountText")}
+          showChevron={false}
+          onPress={submitHandler}
+          style={!isConnected && styles.submitOffline}
+        />
+        {!isConnected && (
+          <Text testID="auth-offline-note" style={styles.offlineNote}>
+            {i18n.t("noConnection")}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -240,66 +201,72 @@ AuthForm.propTypes = {
   onSubmit: PropTypes.func.isRequired,
   credentialsInvalid: PropTypes.object.isRequired,
   isConnected: PropTypes.bool,
+  /** Without the app icon and the line below the title. */
+  isCompact: PropTypes.bool,
+  /** Called with "name", "email" or "password" when that field changes. */
+  onFieldEdited: PropTypes.func,
+  /** Why the last attempt failed: it is about both fields, so below them. */
+  authError: PropTypes.string,
 };
 
 const styles = StyleSheet.create({
   form: {
-    flex: 1,
+    gap: 28,
   },
-  buttons: {
-    marginTop: dynamicScale(12),
+  // Above the keyboard the form closes up, so that the button stays in sight
+  // when a field or two say what is wrong with them.
+  formCompact: {
+    gap: 20,
   },
-  submitButton: {
-    width: "100%",
+  intro: {
+    alignItems: "center",
   },
-  submitButtonOffline: {
+  iconShadow: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: ICON_SIZE * 0.225,
+    backgroundColor: Colors.surface,
+    marginBottom: 20,
+    ...Elevation.raised,
+  },
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: ICON_SIZE * 0.225,
+  },
+  title: {
+    ...Type.title1,
+    textAlign: "center",
+  },
+  subtitle: {
+    ...Type.subhead,
+    color: Colors.ink2,
+    textAlign: "center",
+    marginTop: 6,
+    maxWidth: 320,
+  },
+  fields: {
+    gap: 16,
+  },
+  fieldsCompact: {
+    gap: 12,
+  },
+  authError: {
+    ...Type.footnote,
+    color: Colors.negativeText,
+    marginLeft: 4,
+    // closer to the fields it is about than they are to each other
+    marginTop: -6,
+  },
+  submit: {
+    gap: 10,
+  },
+  submitOffline: {
     opacity: 0.6,
   },
-  iconContainer: {
-    marginTop: dynamicScale(-30, true),
-    marginBottom: dynamicScale(10),
-    alignItems: "center",
-    justifyContent: "center",
-    flex: 1,
-  },
-  titleContainer: {
-    alignItems: "center",
-    justifyContent: "space-around",
-  },
-  titleText: {
+  offlineNote: {
+    ...Type.footnote,
+    color: Colors.ink2,
     textAlign: "center",
-    color: GlobalStyles.colors.textColor,
-    fontSize: dynamicScale(28, false, 0.5),
-    fontWeight: "bold",
-    marginBottom: dynamicScale(12),
-  },
-  subTitleText: {
-    textAlign: "center",
-    color: GlobalStyles.colors.gray700,
-    fontSize: dynamicScale(14, false, 0.5),
-    marginBottom: dynamicScale(12),
-  },
-  appleAuthContainer: {
-    marginTop: dynamicScale(16),
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  orText: {
-    fontSize: dynamicScale(12, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.gray600,
-  },
-  google: {
-    marginTop: dynamicScale(12),
-    margin: dynamicScale(4),
-    padding: dynamicScale(8),
-    paddingHorizontal: dynamicScale(32),
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.gray500,
-    borderRadius: 8,
-  },
-  googleText: {
-    fontSize: dynamicScale(18, false, 0.5),
-    color: GlobalStyles.colors.textColor,
   },
 });

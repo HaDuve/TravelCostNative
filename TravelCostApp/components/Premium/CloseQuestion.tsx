@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import type { Ionicons } from "@expo/vector-icons";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { MODAL_MAX_WIDTH } from "../../util/modal-frame-layout";
@@ -83,18 +83,10 @@ const CloseQuestion = ({
           },
         ]}
       >
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { fontSize: layout.type(28) }]}
-        >
+        <Text accessibilityRole="header" style={styles.title}>
           {i18n.t("paywallAskTitle")}
         </Text>
-        <Text
-          style={[
-            styles.text,
-            { fontSize: layout.type(16), marginBottom: layout.space(2) },
-          ]}
-        >
+        <Text style={[styles.text, { marginBottom: layout.space(2) }]}>
           {i18n.t("paywallAskHint")}
         </Text>
         {reasons.map(({ key, icon, label, answer }) => (
@@ -133,12 +125,13 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   title: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "800",
+    ...Type.title1,
+    color: Colors.brand,
     textAlign: "center",
   },
   text: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.callout,
+    color: Colors.ink2,
     textAlign: "center",
   },
 });

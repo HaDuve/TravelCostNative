@@ -13,7 +13,7 @@ import {
 import PropTypes from "prop-types";
 import { Ionicons } from "@expo/vector-icons";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Elevation, Pressed, Type } from "../../constants/theme";
 import { i18n } from "../../i18n/i18n";
 import { useLayoutProfile } from "../../store/layout-context";
 import { modalCardSize, ModalTokens } from "../../styles/modal-tokens";
@@ -91,10 +91,7 @@ const AppModal = ({
           ]}
         >
           <View style={[styles.header, { marginBottom: layout.space(1) }]}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { fontSize: layout.type(20) }]}
-            >
+            <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
             {headerAccessory}
@@ -103,16 +100,15 @@ const AppModal = ({
               accessibilityRole="button"
               accessibilityLabel={i18n.t("close")}
               onPress={onClose}
-              style={({ pressed }) => [
-                styles.close,
-                pressed && styles.closePressed,
-              ]}
+              style={({ pressed }) => [styles.close, pressed && Pressed.dim]}
             >
-              <Ionicons
-                name="close"
-                size={ModalTokens.closeIconSize}
-                color={GlobalStyles.colors.gray700}
-              />
+              <View style={styles.closeWell}>
+                <Ionicons
+                  name="close"
+                  size={ModalTokens.closeIconSize}
+                  color={Colors.ink2}
+                />
+              </View>
             </Pressable>
           </View>
           {children}
@@ -149,9 +145,9 @@ const styles = StyleSheet.create({
   card: {
     // Gives way when the keyboard takes part of the overlay.
     flexShrink: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.surface,
     borderRadius: ModalTokens.cardRadius,
-    ...GlobalStyles.strongShadow,
+    ...Elevation.overlay,
   },
   header: {
     flexDirection: "row",
@@ -159,19 +155,25 @@ const styles = StyleSheet.create({
     minHeight: ModalTokens.touchTarget,
   },
   title: {
+    ...Type.title3,
     flex: 1,
     // Keeps a title that wraps clear of the text below it.
     paddingVertical: 8,
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
   },
   close: {
     width: ModalTokens.touchTarget,
     height: ModalTokens.touchTarget,
-    // Optically lines the X up with the card padding; the target stays 44 pt.
-    marginRight: -10,
+    // Lines the well up with the card padding; the target stays 44 pt.
+    marginRight: -6,
     alignItems: "center",
     justifyContent: "center",
   },
-  closePressed: { opacity: 0.5 },
+  closeWell: {
+    width: ModalTokens.closeWellSize,
+    height: ModalTokens.closeWellSize,
+    borderRadius: ModalTokens.closeWellSize / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.sunken,
+  },
 });

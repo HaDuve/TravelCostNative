@@ -1,9 +1,9 @@
 import * as React from "react";
 import { Dimensions, StyleSheet } from "react-native";
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => ({
-  useNavigation: () => ({ navigate: jest.fn(), pop: jest.fn() }),
+  useNavigation: () => ({ navigate: jest.fn(), pop: jest.fn(), goBack: jest.fn() }),
 }));
 
 jest.mock("expo-haptics", () => ({
@@ -39,7 +39,11 @@ const expenses = [
   expenseOn("e3", "Dinner", 20, new Date(2026, 4, 11, 19, 45)),
 ];
 
-function renderFilteredExpensesAt(width: number, height: number) {
+function renderFilteredExpensesAt(
+  width: number,
+  height: number,
+  shown = expenses
+) {
   jest.spyOn(Dimensions, "get").mockReturnValue({
     width,
     height,
@@ -52,7 +56,7 @@ function renderFilteredExpensesAt(width: number, height: number) {
       <FilteredExpenses
         route={{
           params: {
-            expenses: toExpenseNavigationDtos(expenses),
+            expenses: toExpenseNavigationDtos(shown),
             dayString: "Today",
           },
         }}
@@ -84,12 +88,59 @@ describe("Filtered modal tablet layout", () => {
     expect(frame.alignSelf).toBe("center");
   });
 
-  it("shows the expenses in one card without the phone divider on iPad and Mac", () => {
-    const screen = renderFilteredExpensesAt(834, 1194);
+  it.each([
+    ["an iPad", 834, 1194, true],
+    ["a Mac window", 1512, 945, true],
+    ["a phone upright", 390, 844, false],
+    ["a phone on its side", 844, 390, false],
+  ])(
+    "shows the header with the way back above the list on %s",
+    (_name, width, height, inCard) => {
+      const screen = renderFilteredExpensesAt(width, height);
 
-    expect(screen.getByTestId("filtered-expenses-header")).toBeTruthy();
-    expect(screen.getByTestId("filtered-expenses-card")).toBeTruthy();
-    expect(screen.queryByTestId("filtered-expenses-divider")).toBeNull();
+      expect(screen.getByTestId("filtered-expenses-header")).toBeTruthy();
+      expect(screen.getByTestId("filtered-expenses-back")).toBeTruthy();
+      expect(screen.getByTestId("filtered-expenses-list")).toBeTruthy();
+      // one rounded card that scrolls inside on iPad and Mac, edge to edge on a phone
+      expect(screen.queryAllByTestId("filtered-expenses-card")).toHaveLength(
+        inCard ? 1 : 0
+      );
+    }
+  );
+
+  it("lets the header span the sheet, so the way back sits in its corner where the sheet is wider than the list", () => {
+    const screen = renderFilteredExpensesAt(1376, 1032);
+    const frame = within(screen.getByTestId("filtered-expenses-modal-frame"));
+
+    expect(frame.queryByTestId("filtered-expenses-header")).toBeNull();
+    expect(frame.queryByTestId("filtered-expenses-back")).toBeNull();
+    // what the sheet shows keeps its readable width
+    expect(frame.getByTestId("filtered-expenses-list")).toBeTruthy();
+  });
+
+  it("lets the footer span the sheet and keeps its action as wide as the list", () => {
+    // the Expenses of one day: the sheet offers to add another one to it
+    const oneDay = expenses.filter((expense) => expense.id !== "e2");
+    const screen = renderFilteredExpensesAt(1376, 1032, oneDay);
+    const frame = within(screen.getByTestId("filtered-expenses-modal-frame"));
+    const footerFrame = screen.getByTestId("filtered-expenses-footer-frame");
+
+    expect(frame.queryByTestId("add-expense-here")).toBeNull();
+    expect(within(footerFrame).getByTestId("add-expense-here")).toBeTruthy();
+    expect(StyleSheet.flatten(footerFrame.props.style)).toMatchObject({
+      maxWidth: 600,
+      alignSelf: "center",
+    });
+  });
+
+  it("uses the full width on a phone", () => {
+    const screen = renderFilteredExpensesAt(390, 844);
+    const frame = StyleSheet.flatten(
+      screen.getByTestId("filtered-expenses-modal-frame").props.style
+    ) as Record<string, unknown>;
+
+    expect(frame.width).toBe("100%");
+    expect(frame.maxWidth).toBeUndefined();
   });
 
   it("wraps a long title instead of cutting off its amount", () => {
@@ -113,20 +164,9 @@ describe("Filtered modal tablet layout", () => {
     expect(screen.getByLabelText(/^Monday 11\.05, .*25/)).toBeTruthy();
     expect(screen.getByText("19:45")).toBeTruthy();
   });
-
-  it.each([
-    ["upright", 390, 844],
-    ["on its side", 844, 390],
-  ])("keeps header and divider on a phone %s", (_name, width, height) => {
-    const screen = renderFilteredExpensesAt(width, height);
-
-    expect(screen.getByTestId("filtered-expenses-divider")).toBeTruthy();
-    expect(screen.queryByTestId("filtered-expenses-header")).toBeNull();
-    expect(screen.queryByTestId("filtered-expenses-card")).toBeNull();
-  });
 });
 
-describe("FilteredPieCharts on iPad and Mac", () => {
+describe("FilteredPieCharts on iPhone, iPad and Mac", () => {
   function renderPieChartsAt(width: number, height: number) {
     jest.spyOn(Dimensions, "get").mockReturnValue({
       width,
@@ -158,20 +198,47 @@ describe("FilteredPieCharts on iPad and Mac", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows the title in the sheet header, which closes the sheet", () => {
-    const { screen, navigation } = renderPieChartsAt(1376, 1032);
+  it.each([
+    ["a 13 inch iPad on its side", 1376, 1032],
+    ["an iPad", 834, 1194],
+    ["a phone", 390, 844],
+  ])("shows the title in the header, which closes the sheet, on %s", (_name, width, height) => {
+    const { screen, navigation } = renderPieChartsAt(width, height);
 
-    expect(screen.getByText("May 2026")).toBeTruthy();
-    expect(screen.queryByTestId("filtered-pie-charts-divider")).toBeNull();
+    expect(
+      within(screen.getByTestId("filtered-pie-charts-header")).getByText(
+        "May 2026"
+      )
+    ).toBeTruthy();
+    expect(screen.getByTestId("filtered-pie-charts-tabs")).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText(i18n.t("close")));
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps header and divider on a phone", () => {
-    const { screen } = renderPieChartsAt(390, 844);
+  it("lets the header span the sheet, so the way out sits in its corner where the sheet is wider than its content", () => {
+    const { screen } = renderPieChartsAt(1376, 1032);
+    const frame = within(screen.getByTestId("filtered-pie-charts-modal-frame"));
 
-    expect(screen.getByTestId("filtered-pie-charts-divider")).toBeTruthy();
-    expect(screen.queryByTestId("filtered-pie-charts-header")).toBeNull();
+    expect(frame.queryByTestId("filtered-pie-charts-header")).toBeNull();
+    expect(frame.queryByTestId("filtered-pie-charts-close")).toBeNull();
+    expect(frame.getByTestId("filtered-pie-charts-tabs")).toBeTruthy();
+  });
+
+  it("centers the sheet content at a readable width on iPad and Mac only", () => {
+    const frameAt = (width: number, height: number) => {
+      const { screen } = renderPieChartsAt(width, height);
+      const frame = StyleSheet.flatten(
+        screen.getByTestId("filtered-pie-charts-modal-frame").props.style
+      ) as Record<string, unknown>;
+      screen.unmount();
+      return frame;
+    };
+
+    expect(frameAt(834, 1194)).toMatchObject({
+      maxWidth: 600,
+      alignSelf: "center",
+    });
+    expect(frameAt(390, 844).maxWidth).toBeUndefined();
   });
 });

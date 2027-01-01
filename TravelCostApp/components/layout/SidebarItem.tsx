@@ -2,7 +2,7 @@ import * as React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import PropTypes from "prop-types";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Radius, Type } from "../../constants/theme";
 
 type SidebarItemProps = {
   testID: string;
@@ -20,9 +20,7 @@ export default function SidebarItem({
   onPress,
   renderIcon,
 }: SidebarItemProps) {
-  const color = isActive
-    ? GlobalStyles.colors.primary700
-    : GlobalStyles.colors.textColor;
+  const color = isActive ? Colors.brand : Colors.ink2;
 
   return (
     <Pressable
@@ -62,13 +60,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: 44,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderRadius: Radius.sm,
     gap: 12,
     // the system highlights it under the pointer (iOS 17 and newer)
     cursor: "pointer",
   },
   itemActive: {
-    backgroundColor: GlobalStyles.colors.gray500,
+    backgroundColor: Colors.tint,
   },
   itemPressed: {
     opacity: 0.6,
@@ -78,8 +76,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   itemLabel: {
+    ...Type.callout,
     flex: 1,
-    fontSize: 17,
   },
   itemLabelActive: {
     fontWeight: "600",

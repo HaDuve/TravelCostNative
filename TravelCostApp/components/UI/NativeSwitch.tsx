@@ -2,7 +2,7 @@ import React from "react";
 import { Platform, Switch } from "react-native";
 import type { SwitchProps } from "react-native";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 
 /** What iOS 26 draws, on iPhone, iPad and Mac. */
 const WIDE_SWITCH = { width: 63, height: 28 };
@@ -22,11 +22,11 @@ const NativeSwitch = ({ style, ...props }: SwitchProps) => {
     <Switch
       {...props}
       trackColor={{
-        false: GlobalStyles.colors.gray600,
-        true: GlobalStyles.colors.primary500,
+        false: Colors.lineStrong,
+        true: Colors.brand2,
       }}
       // iOS 26 colors the whole track itself. Before, "off" needs this.
-      ios_backgroundColor={isWide ? undefined : GlobalStyles.colors.gray600}
+      ios_backgroundColor={isWide ? undefined : Colors.lineStrong}
       style={[isWide && WIDE_SWITCH, style]}
     />
   );

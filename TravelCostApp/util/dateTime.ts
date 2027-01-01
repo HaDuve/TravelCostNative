@@ -29,12 +29,61 @@ function inAppLanguage(dateTime: DateTime): DateTime {
     ? dateTime
     : dateTime.setLocale(i18n.locale);
 }
+/**
+ * The same rule for dates that are written with Intl: the app language, and
+ * for English the locale of the system, which is left out.
+ */
+export function dateLocale(): string | undefined {
+  return i18n.locale.startsWith("en") ? undefined : i18n.locale;
+}
+/** "Jan 5, 2027" or "5. Jan. 2027": the day as it is written, no "05". */
 export function _toShortFormat(dateTime: DateTime): string {
   return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",
     month: "short",
-    day: "2-digit",
+    day: "numeric",
     year: "numeric",
+  });
+}
+/**
+ * A span of days: "Jan 3 – Jan 12, 2027". The year is said once when both
+ * days are in it, so that the span fits the row of a form; a span over New
+ * Year says both: "Dec 30, 2026 – Jan 12, 2027".
+ */
+export function _toShortSpan(start: DateTime, end: DateTime): string {
+  const first =
+    start.year === end.year
+      ? inAppLanguage(start).toLocaleString({ month: "short", day: "numeric" })
+      : _toShortFormat(start);
+  return `${first} – ${_toShortFormat(end)}`;
+}
+/** "Thu", in the app language. */
+export function toShortWeekday(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({ weekday: "short" });
+}
+/** "Dec", in the app language. */
+export function toShortMonth(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({ month: "short" });
+}
+/** "12/21" or "21.12.": day and month in numbers, in the order of the region. */
+export function toNumericDayMonth(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({
+    day: "numeric",
+    month: "numeric",
+  });
+}
+/** "Dec 7 – Dec 13" or "7. Dez. – 13. Dez.": a span of days, in the app language. */
+export function toDaySpanLabel(start: DateTime, end: DateTime): string {
+  const dayMonth = (dateTime: DateTime) =>
+    inAppLanguage(dateTime).toLocaleString({ day: "numeric", month: "short" });
+  return `${dayMonth(start)} – ${dayMonth(end)}`;
+}
+/** "Thursday, Dec 31", in the app language. */
+export function toWeekdayDateLabel(dateTime: DateTime): string {
+  return inAppLanguage(dateTime).toLocaleString({
+    weekday: "long",
+    month: "short",
+    day: "numeric",
   });
 }
 /** "Dec 28, 2026, 2:05 PM", in the app language and the phone's time zone. */
@@ -48,7 +97,7 @@ export function _toDayMonthString(dateTime: DateTime): string {
   return inAppLanguage(dateTime).toLocaleString({
     // weekday: "short",
     month: "long",
-    day: "2-digit",
+    day: "numeric",
   });
 }
 // export function _toDayMonthString2(dateTime: DateTime): string {

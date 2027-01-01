@@ -7,6 +7,15 @@ export function normalizePickerCurrencyKey(currency: string): string {
   return currency?.trim().toUpperCase() ?? "";
 }
 
+/**
+ * A country as the two lists name it: in English, which is the name an
+ * Expense stores, and in the language of the app where that is another word.
+ * A search finds the country by either name.
+ */
+export function pickerCountryName(english: string, local?: string): string {
+  return local && local !== english ? `${english} - ${local}` : english;
+}
+
 export type PickerDropdownItem = {
   label: string;
   value: string;

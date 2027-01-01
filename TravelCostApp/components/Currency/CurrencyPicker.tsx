@@ -1,26 +1,25 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
-import React, { useMemo, useState, useEffect, useContext } from "react";
+import React, { useMemo, useState, useContext } from "react";
 import DropDownPicker from "react-native-dropdown-picker";
 import * as i18nIsoCountries from "i18n-iso-countries";
 
-import { GlobalStyles } from "../../constants/styles";
 import { i18n } from "../../i18n/i18n";
 import * as Localization from "expo-localization";
 import * as Haptics from "expo-haptics";
-import PropTypes from "prop-types";
-import { pickerModalProps } from "../UI/picker-modal";
+import { pickerFieldProps, pickerModalProps } from "../UI/picker-modal";
 import { getCurrencySymbol } from "../../util/currencySymbol";
-import { dynamicScale } from "../../util/scalingUtil";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 import { ExpensesContext } from "../../store/expenses-context";
+import { TripContext } from "../../store/trip-context";
 import { UserContext } from "../../store/user-context";
 import {
   buildPinnedPickerDropdownItems,
   getRecentPickerCurrencies,
   normalizePickerCurrencyKey,
+  pickerCountryName,
 } from "../../util/picker-recent-items";
 
 const countryToCurrency = require("country-to-currency");
@@ -31,18 +30,39 @@ i18nIsoCountries.registerLocale(require("i18n-iso-countries/langs/de.json"));
 i18nIsoCountries.registerLocale(require("i18n-iso-countries/langs/fr.json"));
 i18nIsoCountries.registerLocale(require("i18n-iso-countries/langs/ru.json"));
 
+/** A currency as the field and the pinned rows show it: "USD | $". */
+const currencyWithoutCountry = (code: string) =>
+  `${code} | ${getCurrencySymbol(code)}`;
+
+type CurrencyPickerProps = {
+  /** What the list has chosen: a currency code or the value of a list item. */
+  countryValue: string | null | undefined;
+  setCountryValue: React.Dispatch<React.SetStateAction<string | null>>;
+  onChangeValue?: (value: string | null) => void;
+  placeholder?: string;
+  valid?: boolean;
+  /** "row" is the value of a FormRow, "field" stands alone like a text field. */
+  variant?: "field" | "row";
+  /** The row shows a currency code only, so its label gets most of the row. */
+  shortValue?: boolean;
+  /**
+   * The currency code that the form will save. Not shown: the list has its
+   * own value, and the tests of the form read this one.
+   */
+  inputCurrencyCode?: string;
+};
+
 const CurrencyPicker = ({
   countryValue,
   setCountryValue,
   onChangeValue,
   placeholder,
   valid = true,
-  isPlain = false,
-}) => {
-  const surfaceColor = isPlain
-    ? GlobalStyles.colors.backgroundColor
-    : GlobalStyles.colors.gray500;
+  variant = "field",
+  shortValue = false,
+}: CurrencyPickerProps) => {
   const expCtx = useContext(ExpensesContext);
+  const tripCtx = useContext(TripContext);
   const userCtx = useContext(UserContext);
 
   const CC = useMemo(() => {
@@ -53,13 +73,14 @@ const CurrencyPicker = ({
 
   const allCountryOptions = useMemo(() => {
     const nonEnglish = CC !== "en";
-    const nonEnglishCountryString = (code: string) =>
-      nonEnglish ? ` - ${countries.getName(code, CC)}` : "";
 
     return Object.keys(countries.getNames("en")).map((code) => {
       const label = `${countryToCurrency[code]} | ${getCurrencySymbol(
         countryToCurrency[code]
-      )} - ${countries.getName(code, "en")}${nonEnglishCountryString(code)}`;
+      )} - ${pickerCountryName(
+        `${countries.getName(code, "en")}`,
+        nonEnglish ? countries.getName(code, CC) : undefined
+      )}`;
 
       return {
         label,
@@ -69,47 +90,60 @@ const CurrencyPicker = ({
     });
   }, [CC]);
 
-  const memoizedItems = useMemo(() => {
-    const recentCurrencies = getRecentPickerCurrencies(
-      expCtx.expenses,
-      userCtx.lastCurrency
+  // The parent holds a currency code at first and the value of a list item
+  // after a pick: both start with the code.
+  const currentCode = normalizePickerCurrencyKey(
+    countryValue?.split(" ")[0] ?? ""
+  );
+  const tripCode = normalizePickerCurrencyKey(tripCtx.tripCurrency);
+
+  // As text, so that the list stays the same list while the Expenses reload.
+  const recentCodes = useMemo(
+    () =>
+      getRecentPickerCurrencies(expCtx.expenses, userCtx.lastCurrency)
+        .map(normalizePickerCurrencyKey)
+        .join("|"),
+    [expCtx.expenses, userCtx.lastCurrency]
+  );
+
+  // The currency of the field first, then the Trip currency and the recent
+  // ones, each without a country, then a line and every country with its
+  // currency.
+  const items = useMemo(() => {
+    const knownCodes = new Set(
+      allCountryOptions.map((option) =>
+        normalizePickerCurrencyKey(option.currencyCode)
+      )
     );
-
-    const recentItems = recentCurrencies
-      .map((currency) => {
-        const currencyKey = normalizePickerCurrencyKey(currency);
-        return allCountryOptions.find(
-          (option) =>
-            normalizePickerCurrencyKey(option.currencyCode) === currencyKey
-        );
-      })
-      .filter((item): item is (typeof allCountryOptions)[number] => item != null)
-      .map((option) => {
-        const shortLabel = `${option.currencyCode} | ${getCurrencySymbol(
-          option.currencyCode
-        )}`;
-        return {
-          ...option,
-          label: shortLabel,
-          value: shortLabel,
-        };
-      });
-
-    return buildPinnedPickerDropdownItems(recentItems, allCountryOptions);
-  }, [allCountryOptions, expCtx.expenses, userCtx.lastCurrency]);
+    const pinnedCodes = [
+      currentCode,
+      tripCode,
+      ...recentCodes.split("|"),
+    ].filter(
+      (code, index, codes) =>
+        // The field may hold a currency that no country has. It is listed too.
+        (knownCodes.has(code) || (code !== "" && code === currentCode)) &&
+        codes.indexOf(code) === index
+    );
+    return buildPinnedPickerDropdownItems(
+      pinnedCodes.map((code) => ({
+        label: currencyWithoutCountry(code),
+        value: currencyWithoutCountry(code),
+        currencyCode: code,
+      })),
+      allCountryOptions
+    );
+  }, [allCountryOptions, currentCode, tripCode, recentCodes]);
 
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(memoizedItems);
-
-  useEffect(() => {
-    setItems(memoizedItems);
-  }, [memoizedItems]);
 
   return (
-    <View style={isPlain ? undefined : styles.container}>
+    <View>
       <DropDownPicker
         open={open}
-        value={countryValue}
+        // The currency without a country: the field shows "USD | $" whichever
+        // country it was picked by, and the first row of the list is ticked.
+        value={currentCode ? currencyWithoutCountry(currentCode) : countryValue}
         items={items}
         listMode="MODAL"
         {...pickerModalProps({
@@ -134,50 +168,16 @@ const CurrencyPicker = ({
         }}
         onChangeValue={onChangeValue}
         setValue={setCountryValue}
-        setItems={setItems}
-        placeholder={placeholder ? placeholder : i18n.t("currencyLabel")}
-        containerStyle={{
-          backgroundColor: surfaceColor,
-          ...(!isPlain && {
-            marginHorizontal: "1%",
-            paddingHorizontal: "1%",
-            paddingRight: "2%",
-          }),
-        }}
-        style={{
-          ...(isPlain ? { paddingHorizontal: 0 } : { paddingLeft: "-20%" }),
-          borderRadius: 0,
-          borderWidth: 0,
-          borderBottomWidth: 1,
-          backgroundColor: valid
-            ? surfaceColor
-            : GlobalStyles.colors.error50,
-          borderColor: GlobalStyles.colors.gray700,
-        }}
-        textStyle={{
-          color: GlobalStyles.colors.textColor,
-          ...(isPlain && { fontSize: dynamicScale(18, false, 0.5) }),
-        }}
+        // Shown for the moment before the list knows its value: the same text.
+        placeholder={
+          currentCode
+            ? currencyWithoutCountry(currentCode)
+            : placeholder || i18n.t("currencyLabel")
+        }
+        {...pickerFieldProps({ valid, variant, shortValue })}
       />
     </View>
   );
 };
 
 export default CurrencyPicker;
-
-CurrencyPicker.propTypes = {
-  countryValue: PropTypes.string.isRequired,
-  setCountryValue: PropTypes.func.isRequired,
-  onChangeValue: PropTypes.func.isRequired,
-  placeholder: PropTypes.string,
-  valid: PropTypes.bool,
-  /** Lines up with plain inputs instead of sitting in a gray card. */
-  isPlain: PropTypes.bool,
-};
-
-const styles = StyleSheet.create({
-  container: { flex: 1, margin: 10 },
-  dropDownPickerContainer: {},
-  dropDownPicker: {},
-  dropDownPickerText: {},
-});

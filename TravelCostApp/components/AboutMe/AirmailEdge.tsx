@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 import { MODAL_MAX_WIDTH } from "../../util/modal-frame-layout";
 
 const HEIGHT = 8;
@@ -30,8 +30,8 @@ const AirmailEdge = () => (
     importantForAccessibility="no-hide-descendants"
   >
     <Svg width={MODAL_MAX_WIDTH} height={HEIGHT}>
-      <Path d={GREEN} fill={GlobalStyles.colors.primary500} />
-      <Path d={ORANGE} fill={GlobalStyles.colors.accent500} />
+      <Path d={GREEN} fill={Colors.brand2} />
+      <Path d={ORANGE} fill={Colors.warning} />
     </Svg>
   </View>
 );

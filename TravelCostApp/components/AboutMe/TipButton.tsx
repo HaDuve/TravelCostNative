@@ -1,11 +1,16 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import PropTypes from "prop-types";
-import { ActivityIndicator } from "react-native-paper";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Pressed, Radius, scaled, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 
 type TipButtonProps = {
@@ -32,7 +37,7 @@ const TipButton = ({
   testID,
 }: TipButtonProps) => {
   const layout = useLayoutProfile();
-  const iconSize = layout.type(26);
+  const iconSize = scaled(26);
 
   return (
     <Pressable
@@ -54,37 +59,25 @@ const TipButton = ({
           paddingVertical: layout.space(2),
         },
         disabled && !isBusy && styles.disabled,
-        pressed && GlobalStyles.pressedActionRow,
+        pressed && Pressed.scale,
       ]}
     >
       <View style={{ height: iconSize, justifyContent: "center" }}>
         {isBusy ? (
-          <ActivityIndicator
-            size={iconSize - 4}
-            color={GlobalStyles.colors.primary700}
-          />
+          <ActivityIndicator size="small" color={Colors.brand2} />
         ) : (
-          <Ionicons
-            name={icon}
-            size={iconSize}
-            color={GlobalStyles.colors.primary700}
-          />
+          <Ionicons name={icon} size={iconSize} color={Colors.brand2} />
         )}
       </View>
       <Text
         style={[
           styles.label,
           isStacked ? styles.labelStacked : styles.labelCentered,
-          { fontSize: layout.type(14) },
         ]}
       >
         {label}
       </Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={[styles.price, { fontSize: layout.type(17) }]}
-      >
+      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.price}>
         {price}
       </Text>
     </Pressable>
@@ -107,8 +100,8 @@ TipButton.propTypes = {
 const styles = StyleSheet.create({
   button: {
     alignItems: "center",
-    backgroundColor: GlobalStyles.colors.primary50,
-    borderRadius: 12,
+    backgroundColor: Colors.tint,
+    borderRadius: Radius.md,
     minHeight: 48,
   },
   sideBySide: {
@@ -123,7 +116,8 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   label: {
-    color: GlobalStyles.colors.textColor,
+    ...Type.footnote,
+    color: Colors.ink2,
   },
   labelCentered: {
     textAlign: "center",
@@ -132,7 +126,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   price: {
-    color: GlobalStyles.colors.primary800,
-    fontWeight: "700",
+    ...Type.headline,
+    ...Type.numeric,
+    color: Colors.brand,
   },
 });

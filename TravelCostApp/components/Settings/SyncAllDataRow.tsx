@@ -21,6 +21,8 @@ export default function SyncAllDataRow() {
       testID="settings-sync-all-data"
       label={i18n.t("syncAllData")}
       hint={i18n.t(HINT_KEYS[status])}
+      // The hint changes while the row is watched: the row keeps its height.
+      hintRoomFor={Object.values(HINT_KEYS).map((key) => i18n.t(key))}
       isHintError={status === "failed"}
       icon={status === "done" ? "checkmark-circle-outline" : "sync-outline"}
       isBusy={status === "syncing"}

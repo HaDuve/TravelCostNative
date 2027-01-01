@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Switch } from "react-native";
 import { render } from "@testing-library/react-native";
 
 import NativeSwitch from "../../components/UI/NativeSwitch";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 
 function renderOnIos(version: string) {
   jest.spyOn(Platform, "Version", "get").mockReturnValue(version as never);
@@ -32,7 +32,7 @@ describe("NativeSwitch", () => {
       const { size, background } = renderOnIos(version);
 
       expect(size ?? {}).toEqual({});
-      expect(background).toBe(GlobalStyles.colors.gray600);
+      expect(background).toBe(Colors.lineStrong);
     },
   );
 });

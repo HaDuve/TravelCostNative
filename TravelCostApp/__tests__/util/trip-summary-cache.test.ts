@@ -1,4 +1,5 @@
 import {
+  keepTripSelection,
   patchActiveTripNameInList,
   updateTripNameInAllTripsCache,
 } from "../../util/trip-summary-cache";
@@ -41,5 +42,31 @@ describe("trip summary cache", () => {
     );
 
     expect(patched[0].tripname).toBe("Home budget");
+  });
+
+  describe("a list that is read again", () => {
+    const read = [
+      { tripid: "t1", tripname: "Home budget", selected: true },
+      { tripid: "t2", tripname: "Japan", selected: true },
+      { tripid: "t3", tripname: "Peru", selected: true },
+    ];
+
+    it("keeps the budgets unticked that were unticked on the screen", () => {
+      const shown = [
+        { tripid: "t1", tripname: "Home", selected: true },
+        { tripid: "t2", tripname: "Japan", selected: false },
+      ];
+
+      expect(keepTripSelection(read, shown)).toEqual([
+        { tripid: "t1", tripname: "Home budget", selected: true },
+        { tripid: "t2", tripname: "Japan", selected: false },
+        // new on the list: as it was read
+        { tripid: "t3", tripname: "Peru", selected: true },
+      ]);
+    });
+
+    it("is taken as it is the first time", () => {
+      expect(keepTripSelection(read, [])).toBe(read);
+    });
   });
 });

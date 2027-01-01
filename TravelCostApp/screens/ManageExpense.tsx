@@ -1,16 +1,13 @@
 import React, { useContext } from "react";
-import { Alert, StyleSheet, View } from "react-native";
-import { ScrollView } from "react-native";
+import { Alert } from "react-native";
 import ExpenseForm from "../components/ManageExpense/ExpenseForm";
 
-import IconButton from "../components/UI/IconButton";
 import { AuthContext } from "../store/auth-context";
 import { useSplitHistoryContext } from "../hooks/useSplitHistoryContext";
 import { buildSplitHistoryEntry } from "../util/split-history";
 import { ExpensesContext } from "../store/expenses-context";
 import { TripContext } from "../store/trip-context";
 import { touchAllTravelers } from "../util/http";
-import { GlobalStyles } from "../constants/styles";
 import { getRate } from "../util/currencyExchange";
 import { applySubmitRate, persistExpenseEdit } from "../util/edit-expense";
 import { expandRangedExpense } from "../util/expand-ranged-expense";
@@ -41,13 +38,15 @@ import safeLogError from "../util/error";
 import LoadingOverlay from "../components/UI/LoadingOverlay";
 import { trackEvent } from "../util/vexo-tracking";
 import { isConnectionFastEnoughAsBool } from "../util/connectionSpeed";
-import { dynamicScale } from "../util/scalingUtil";
 import { notifyTravelersAfterRangedSync } from "../util/notify-travelers-after-ranged-sync";
 import { VexoEvents } from "../util/vexo-constants";
 import { confirmDeleteExpense } from "../util/confirm-delete-expense";
+import { sheetLeading } from "../util/sheet-leading";
 
 interface ManageExpenseProps {
   route: {
+    /** Where the screen lies in the stack: see `sheetLeading`. */
+    key?: string;
     params?: {
       pickedCat?: string;
       tempValues?: any; // ExpenseData type
@@ -322,47 +321,22 @@ const ManageExpense = ({ route, navigation }: ManageExpenseProps) => {
   }
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      style={styles.container}
-    >
-      <ExpenseForm
-        onCancel={cancelHandler}
-        onSubmit={confirmHandler}
-        pickedCat={pickedCat}
-        iconName={iconName}
-        navigation={navigation}
-        isEditing={isEditing}
-        submitButtonLabel={isEditing ? i18n.t("update") : i18n.t("add")}
-        defaultValues={tempValues ?? selectedExpense}
-        editedExpenseId={editedExpenseId}
-        newCat={newCat}
-        dateISO={dateISO}
-      />
-      {isEditing && (
-        <View style={styles.deleteContainer}>
-          <IconButton
-            icon="trash"
-            color={GlobalStyles.colors.error500}
-            size={36}
-            onPress={deleteExpenseHandler}
-          />
-        </View>
-      )}
-    </ScrollView>
+    <ExpenseForm
+      onCancel={cancelHandler}
+      leading={sheetLeading(navigation, route?.key, "close")}
+      onSubmit={confirmHandler}
+      onDelete={isEditing ? deleteExpenseHandler : undefined}
+      pickedCat={pickedCat}
+      iconName={iconName}
+      navigation={navigation}
+      isEditing={isEditing}
+      submitButtonLabel={isEditing ? i18n.t("update") : i18n.t("add")}
+      defaultValues={tempValues ?? selectedExpense}
+      editedExpenseId={editedExpenseId}
+      newCat={newCat}
+      dateISO={dateISO}
+    />
   );
 };
 
 export default ManageExpense;
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    height: "100%",
-  },
-  deleteContainer: {
-    padding: dynamicScale(16, true, 0.5),
-    marginTop: dynamicScale(-46, false, 0.5),
-    alignItems: "center",
-  },
-});

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { fireEvent, waitFor } from "@testing-library/react-native";
+import { fireEvent, waitFor, within } from "@testing-library/react-native";
 
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(async () => {}),
@@ -45,8 +45,8 @@ import { getMMKVObject } from "../../store/mmkv";
 import { fetchTripName, lookUpTripName } from "../../util/http";
 import { getTripData } from "../../util/trip";
 import { assertNoNestedVerticalFlatLists } from "../../test-utils/scroll-composition";
-import { assertSolidBackgroundForShadow } from "../../util/shadow-styles";
-import { shadowRegressionStyles } from "../../styles/shadow-regression-styles";
+import { Colors } from "../../constants/theme";
+import { makeExpense } from "../fixtures/expense";
 import { StyleSheet } from "react-native";
 
 function renderSummary({ tripHistory = ["t1"] } = {}) {
@@ -116,41 +116,71 @@ describe("TripSummaryScreen", () => {
     assertNoNestedVerticalFlatLists(screen.root);
   });
 
-  it("co-locates shadow and backgroundColor on trip list items", async () => {
-    const navigation = { navigate: jest.fn(), pop: jest.fn(), goBack: jest.fn() };
+  it("lists the budgets as checkboxes that say whether they are added up", async () => {
+    const { screen } = renderSummary();
+    const budget = await screen.findByTestId("trip-summary-trip-t1");
 
-    const screen = renderWithAppProviders(
-      <TripSummaryScreen navigation={navigation as any} />,
-      {
-        user: {
-          userName: "Alice",
-          freshlyCreated: false,
-          tripHistory: ["t1"],
-        },
-      }
-    );
+    expect(budget.props.accessibilityRole).toBe("checkbox");
+    expect(budget.props.accessibilityState).toEqual({ checked: true });
+    expect(within(budget).getByText("Japan 2026")).toBeTruthy();
+    expect(within(budget).getByTestId("icon-checkmark-circle")).toBeTruthy();
 
-    await waitFor(() => {
-      expect(screen.getByText("Japan 2026")).toBeTruthy();
-    });
+    fireEvent.press(budget);
 
-    assertSolidBackgroundForShadow(
-      StyleSheet.flatten(shadowRegressionStyles.tripSummaryTripItem)
-    );
-    assertSolidBackgroundForShadow(
-      StyleSheet.flatten(shadowRegressionStyles.tripSummaryTripItemSelected)
-    );
+    const unchecked = screen.getByTestId("trip-summary-trip-t1");
+    expect(unchecked.props.accessibilityState).toEqual({ checked: false });
+    expect(within(unchecked).getByTestId("icon-ellipse-outline")).toBeTruthy();
   });
 
   it("leads with adding up, offers charts and closes through the X", async () => {
     const { screen, navigation } = renderSummary();
+    const background = (testID: string) => {
+      const rawStyle = screen.getByTestId(testID).props.style;
+      return (
+        StyleSheet.flatten(
+          typeof rawStyle === "function"
+            ? rawStyle({ pressed: false })
+            : rawStyle
+        ) as Record<string, unknown>
+      ).backgroundColor;
+    };
 
     expect(await screen.findByTestId("trip-summary-summary")).toBeTruthy();
     expect(screen.getByTestId("trip-summary-charts")).toBeTruthy();
-    expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(1);
+    // one main action in the brand color; the lime gradient is Premium's
+    expect(background("trip-summary-summary")).toBe(Colors.brand);
+    expect(background("trip-summary-charts")).toBe(Colors.surface);
+    // the one gradient is the soft edge under the header
+    expect(
+      screen
+        .UNSAFE_queryAllByType(LinearGradient)
+        .map((gradient) => gradient.props.testID)
+    ).toEqual(["modal-screen-header-fade"]);
+    expect(
+      within(screen.getByTestId("trip-summary-footer")).getByTestId(
+        "trip-summary-summary"
+      )
+    ).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("trip-summary-close"));
     expect(navigation.pop).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces the adding-up action by the totals once they are there", async () => {
+    jest.mocked(getTripData).mockResolvedValue({
+      expenses: [makeExpense({ id: "e1", calcAmount: 75 })],
+      tripCurrency: "EUR",
+      totalBudget: "3000",
+      travellers: [{ uid: "u1", userName: "Alice" }],
+    } as never);
+    const { screen } = renderSummary();
+
+    fireEvent.press(await screen.findByTestId("trip-summary-summary"));
+
+    expect(await screen.findByTestId("trip-summary-totals")).toBeTruthy();
+    expect(screen.queryByTestId("trip-summary-summary")).toBeNull();
+    // the charts stay
+    expect(screen.getByTestId("trip-summary-charts")).toBeTruthy();
   });
 
   it("asks for a budget when none is selected", async () => {

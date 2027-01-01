@@ -9,6 +9,7 @@ jest.mock("react-native-safe-area-context", () => ({
 
 import BottomInset from "../../components/layout/BottomInset";
 import { GlobalStyles } from "../../constants/styles";
+import { Colors } from "../../constants/theme";
 import { AuthContext } from "../../store/auth-context";
 import { LayoutContext } from "../../store/layout-context";
 import { layoutFor, SIDEBAR_WIDTH } from "../../util/layout";
@@ -34,7 +35,7 @@ describe("BottomInset", () => {
       StyleSheet.flatten(screen.getByTestId("bottom-inset").props.style)
     ).toMatchObject({
       height: 34,
-      backgroundColor: GlobalStyles.colors.gray500,
+      backgroundColor: Colors.surface,
     });
     expect(screen.queryByTestId("bottom-inset-sidebar")).toBeNull();
   });

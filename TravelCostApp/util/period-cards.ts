@@ -1,10 +1,17 @@
+import { DateTime } from "luxon";
+
 import { i18n } from "../i18n/i18n";
+import {
+  toDaySpanLabel,
+  toNumericDayMonth,
+  toShortMonth,
+  toShortWeekday,
+} from "./dateTime";
 import {
   getDateMinusDays,
   getDatePlusDays,
   getPreviousMondayDate,
   toDayMonthString,
-  toDayMonthString2,
   toMonthString,
 } from "./date";
 import type { ExpenseData } from "./expense";
@@ -51,10 +58,28 @@ export function periodCardLabel(periodName: string, start: Date): string {
       if (isSamePeriodStart(start, thisWeek)) return i18n.t("thisWeek");
       if (isSamePeriodStart(start, getDateMinusDays(thisWeek, 7) as Date))
         return i18n.t("lastWeek");
-      return toDayMonthString2(start, getDatePlusDays(start, 6));
+      return toDaySpanLabel(
+        DateTime.fromJSDate(start),
+        DateTime.fromJSDate(getDatePlusDays(start, 6) as Date),
+      );
     }
     case "month":
       return `${toMonthString(start)} ${start.getFullYear()}`;
+    default:
+      return String(start.getFullYear());
+  }
+}
+
+/** The few characters under one bar of the Overview's chart. "total" shows years. */
+export function periodAxisLabel(periodName: string, start: Date): string {
+  const dateTime = DateTime.fromJSDate(start);
+  switch (periodName) {
+    case "day":
+      return toShortWeekday(dateTime);
+    case "week":
+      return toNumericDayMonth(dateTime);
+    case "month":
+      return toShortMonth(dateTime);
     default:
       return String(start.getFullYear());
   }

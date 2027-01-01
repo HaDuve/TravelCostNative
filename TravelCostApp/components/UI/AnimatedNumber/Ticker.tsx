@@ -38,6 +38,7 @@ const Ticker: React.FC<TickerProps> = ({
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
+        allowFontScaling={false}
         style={[
           styles.hiddenText,
           {
@@ -99,7 +100,6 @@ const styles = StyleSheet.create({
     left: -9999,
   },
   nonDigit: {
-    opacity: 0.5,
     textAlign: "center",
   },
 });

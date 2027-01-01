@@ -137,6 +137,38 @@ describe("Premium page", () => {
     expect(screen.queryByTestId("paywall-timeline")).toBeNull();
   });
 
+  it("is left with the X from a tab, and with the chevron when another sheet opened it", async () => {
+    const { screen } = await openScreen();
+    // nothing tells where it lies in the stack: the X
+    expect(screen.getByTestId("paywall-close").props.accessibilityLabel).toBe(
+      en.close
+    );
+    screen.unmount();
+
+    // opened from Settings: one step back leads there
+    const navigation = {
+      goBack: jest.fn(),
+      replace: jest.fn(),
+      getState: () => ({
+        routes: [{ key: "tabs" }, { key: "settings" }, { key: "premium" }],
+      }),
+    };
+    const fromSettings = renderWithAppProviders(
+      <PaywallScreen
+        navigation={navigation}
+        route={{ key: "premium", params: {} }}
+      />,
+      { user: { checkPremium: jest.fn(async () => true) } }
+    );
+    await waitFor(() =>
+      expect(fromSettings.queryByTestId("paywall-loading")).toBeNull()
+    );
+
+    expect(
+      fromSettings.getByTestId("paywall-close").props.accessibilityLabel
+    ).toBe(en.back);
+  });
+
   it("shows the days of the free trial once a plan with a trial is chosen", async () => {
     const { screen } = await openScreen();
     fireEvent.press(screen.getByTestId("paywall-plan-monthly"));
@@ -203,7 +235,7 @@ describe("Premium page", () => {
     fireEvent.press(screen.getByTestId("paywall-plan-monthly"));
     fireEvent.press(screen.getByTestId("paywall-buy"));
 
-    await screen.findByText(/^Free until January 08/);
+    await screen.findByText(/^Free until January 8/);
     await waitFor(() =>
       expect(syncTrialReminder).toHaveBeenCalledWith(expect.anything(), {
         mayAsk: true,

@@ -6,46 +6,56 @@ import React, {
   TextInput,
   View,
 } from "react-native";
-import { GlobalStyles } from "../../constants/styles";
 import PropTypes from "prop-types";
-import { i18n } from "../../i18n/i18n";
-import { dynamicScale } from "../../util/scalingUtil";
 
+import {
+  Colors,
+  CONTROL_HEIGHT,
+  Radius,
+  scaled,
+  Type,
+} from "../../constants/theme";
+import { i18n } from "../../i18n/i18n";
+
+/**
+ * The text field of the forms: what it is for above it, and a white well
+ * for the value.
+ */
 const Input = ({
-  label,
-  style,
+  label = undefined,
+  style = undefined,
   textInputConfig,
-  invalid,
+  invalid = false,
   autoFocus = false,
-  inputStyle,
+  inputStyle = undefined,
   inputAccessoryViewID = undefined,
   placeholder = "",
   editable = true,
   selectTextOnFocus = true,
-  hasCurrency = false,
 }) => {
   // The button above iOS number pads says "Done" in every language without this.
   // Spread, because React Native's types do not list the prop.
   const numberPadButton = { inputAccessoryViewButtonLabel: i18n.t("done") };
-  const inputStyles = [
-    styles.input,
-    hasCurrency && styles.hasCurrencyStyle,
-    inputStyle,
-  ];
+  const inputStyles = [styles.input, inputStyle];
   if (textInputConfig && textInputConfig.multiline) {
     inputStyles.push(styles.inputMultiline);
   }
 
   return (
-    <View style={[styles.inputContainer, style]}>
-      <Text style={[styles.label, invalid && styles.invalidLabel]}>
-        {label}
-      </Text>
+    <View style={style}>
+      {label ? (
+        <Text style={[styles.label, invalid && styles.invalidLabel]}>
+          {label}
+        </Text>
+      ) : null}
       <TextInput
         style={[inputStyles, invalid && styles.invalidInput]}
         returnKeyLabel={i18n.t("done")}
         returnKeyType="done"
         onSubmitEditing={Keyboard.dismiss}
+        placeholderTextColor={Colors.ink3}
+        selectionColor={Colors.brand2}
+        cursorColor={Colors.brand2}
         {...numberPadButton}
         {...textInputConfig}
         autoFocus={autoFocus}
@@ -71,7 +81,7 @@ export default Input;
 
 Input.propTypes = {
   label: PropTypes.string,
-  style: PropTypes.object,
+  style: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
   textInputConfig: PropTypes.object.isRequired,
   invalid: PropTypes.bool,
   inputAccessoryViewID: PropTypes.string,
@@ -80,41 +90,35 @@ Input.propTypes = {
   placeholder: PropTypes.string,
   editable: PropTypes.bool,
   selectTextOnFocus: PropTypes.bool,
-  hasCurrency: PropTypes.bool,
 };
 
 const styles = StyleSheet.create({
-  inputContainer: {
-    marginHorizontal: dynamicScale(16),
-    marginVertical: dynamicScale(4, true),
-  },
   label: {
-    fontSize: dynamicScale(12, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-    marginBottom: dynamicScale(4, true),
+    ...Type.footnoteStrong,
+    color: Colors.ink2,
+    marginBottom: 6,
+    marginLeft: 4,
   },
   input: {
-    backgroundColor: GlobalStyles.colors.gray500,
-    color: GlobalStyles.colors.primary700,
-    padding: dynamicScale(6),
-    borderRadius: 0,
-    fontSize: dynamicScale(18, false, 0.5),
-    borderBottomColor: GlobalStyles.colors.gray700,
-    borderBottomWidth: 1,
-    textAlign: "center",
-  },
-  hasCurrencyStyle: {
-    paddingRight: dynamicScale(16),
-    marginRight: dynamicScale(-10),
+    minHeight: CONTROL_HEIGHT,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.lineStrong,
+    backgroundColor: Colors.surface,
+    color: Colors.ink,
+    fontSize: scaled(17),
   },
   inputMultiline: {
-    minHeight: dynamicScale(100, true),
+    minHeight: scaled(100),
     textAlignVertical: "top",
   },
   invalidLabel: {
-    color: GlobalStyles.colors.error500,
+    color: Colors.negativeText,
   },
   invalidInput: {
-    backgroundColor: GlobalStyles.colors.error50,
+    borderColor: Colors.negative,
+    backgroundColor: Colors.negativeTint,
   },
 });

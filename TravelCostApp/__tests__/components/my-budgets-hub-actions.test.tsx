@@ -11,7 +11,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { trackEvent } from "../../util/vexo-tracking";
 import { VexoEvents } from "../../util/vexo-constants";
 
-const CHEVRON = "›";
+const CHEVRON = "icon-chevron-forward";
 
 describe("MyBudgetsHubActions", () => {
   beforeEach(() => {
@@ -25,10 +25,10 @@ describe("MyBudgetsHubActions", () => {
     );
 
     expect(
-      within(screen.getByTestId("my-budgets-add-another")).getByText(CHEVRON),
+      within(screen.getByTestId("my-budgets-add-another")).getByTestId(CHEVRON),
     ).toBeTruthy();
     expect(
-      within(screen.getByTestId("my-budgets-join")).getByText(CHEVRON),
+      within(screen.getByTestId("my-budgets-join")).getByTestId(CHEVRON),
     ).toBeTruthy();
   });
 

@@ -1,13 +1,14 @@
 /**
  * Layout regression tests for:
- * 1. Dropdown text ("Heute") clipping/wrapping
+ * 1. Period and budget name clipping or wrapping in the header
  * 2. Empty state text container centering
  * 3. Budget bar overflowing summary container
  */
 
 import * as React from "react";
-import { Dimensions, Platform, StyleSheet, Text } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { waitFor } from "@testing-library/react-native";
+import * as Progress from "react-native-progress";
 import { dynamicScale } from "../../util/scalingUtil";
 
 // Mock vexo-analytics
@@ -20,30 +21,6 @@ jest.mock("../../confAppConstants", () => ({
   ...jest.requireActual("../../confAppConstants"),
   EXPENSES_LOAD_TIMEOUT: 100,
 }));
-
-// Mock DropDownPicker to test text sizing
-jest.mock("react-native-dropdown-picker", () => {
-  const React = require("react");
-  const { View, Text } = require("react-native");
-  const mockComponent = jest.fn((props: any) => {
-    return (
-      <View
-        testID="mock-dropdown-picker"
-        style={props.containerStyle}
-      >
-        <Text 
-          testID="dropdown-text"
-          style={props.textStyle}
-          numberOfLines={props.numberOfLines}
-          adjustsFontSizeToFit={props.adjustsFontSizeToFit}
-        >
-          {props.value}
-        </Text>
-      </View>
-    );
-  });
-  return mockComponent;
-});
 
 jest.mock("../../util/currencyExchange", () => ({
   getRate: jest.fn(async () => 1),
@@ -69,9 +46,6 @@ import LayoutContextProvider from "../../store/layout-context";
 import { makeExpense } from "../fixtures/expense";
 import { renderWithAppProviders } from "../fixtures/app-providers";
 
-// Get reference to the mocked DropDownPicker
-const MockedDropDownPicker = require("react-native-dropdown-picker");
-
 function flattenStyle(screen: { getByTestId: (id: string) => any }, testID: string) {
   return StyleSheet.flatten(
     screen.getByTestId(testID).props.style
@@ -79,18 +53,32 @@ function flattenStyle(screen: { getByTestId: (id: string) => any }, testID: stri
 }
 
 describe("Layout regression fixes", () => {
-  beforeEach(() => {
-    if (MockedDropDownPicker.mockClear) {
-      MockedDropDownPicker.mockClear();
-    }
-  });
-
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  describe("Dropdown text sizing", () => {
-    it("should constrain dropdown text to fit within container without wrapping", () => {
+  describe("Header text sizing", () => {
+    const periodItems = [
+      { label: "Heute", value: "day" },
+      { label: "Woche", value: "week" },
+      { label: "Monat", value: "month" },
+      { label: "Jahr", value: "year" },
+      { label: "Gesamt", value: "total" },
+    ];
+    const renderChrome = () =>
+      renderWithAppProviders(
+        <LayoutContextProvider>
+          <TripPeriodChrome
+            tripLabel="Bremen 09/26 - 01. Sep 2026"
+            periodValue="day"
+            periodItems={periodItems}
+            onPeriodValueChange={jest.fn()}
+          />
+        </LayoutContextProvider>,
+        { wrapNavigation: false }
+      );
+
+    it("keeps every period of the switch on one line and shrinks it to fit", () => {
       // Simulate device with large font size
       jest.spyOn(Dimensions, "get").mockReturnValue({
         width: 390,
@@ -99,62 +87,33 @@ describe("Layout regression fixes", () => {
         fontScale: 1.5, // Larger font scale
       });
 
-      const screen = renderWithAppProviders(
-        <LayoutContextProvider>
-          <TripPeriodChrome
-            tripLabel="Bremen 09/26 - 01. Sep 2026"
-            periodValue="Heute"
-            periodItems={[{ label: "Heute", value: "day" }]}
-            periodOpen={false}
-            onPeriodOpenChange={jest.fn()}
-            onPeriodValueChange={jest.fn()}
-            onPeriodItemsChange={jest.fn()}
-            expenses={[]}
-          />
-        </LayoutContextProvider>,
-        { wrapNavigation: false }
-      );
+      const screen = renderChrome();
 
-      // Check that DropDownPicker was called with proper text constraints
-      const lastCall = MockedDropDownPicker.mock.calls[MockedDropDownPicker.mock.calls.length - 1];
-      const props = lastCall[0];
-
-      // Text should be constrained to single line and adjust font size to fit
-      expect(props.numberOfLines).toBe(1);
-      expect(props.adjustsFontSizeToFit).toBe(true);
+      for (const { label } of periodItems) {
+        const text = screen.getByText(label);
+        expect(text.props.numberOfLines).toBe(1);
+        expect(text.props.adjustsFontSizeToFit).toBe(true);
+        // not so small that it can't be read
+        expect(text.props.minimumFontScale).toBeGreaterThanOrEqual(0.5);
+        expect(text.props.minimumFontScale).toBeLessThanOrEqual(0.9);
+      }
     });
 
-    it("should set minimumFontScale to prevent text from becoming too small", () => {
-      const screen = renderWithAppProviders(
-        <LayoutContextProvider>
-          <TripPeriodChrome
-            tripLabel="Bremen 09/26 - 01. Sep 2026"
-            periodValue="Morgen"
-            periodItems={[{ label: "Morgen", value: "day" }]}
-            periodOpen={false}
-            onPeriodOpenChange={jest.fn()}
-            onPeriodValueChange={jest.fn()}
-            onPeriodItemsChange={jest.fn()}
-            expenses={[]}
-          />
-        </LayoutContextProvider>,
-        { wrapNavigation: false }
-      );
+    it("keeps the budget name on one line and shrinks it to fit", () => {
+      const title = renderChrome().getByTestId("period-trip-title");
 
-      const lastCall = MockedDropDownPicker.mock.calls[MockedDropDownPicker.mock.calls.length - 1];
-      const props = lastCall[0];
-
-      // Should have a reasonable minimum font scale (e.g., 0.7)
-      expect(props.minimumFontScale).toBeGreaterThanOrEqual(0.5);
-      expect(props.minimumFontScale).toBeLessThanOrEqual(0.9);
+      expect(title.props.numberOfLines).toBe(1);
+      expect(title.props.adjustsFontSizeToFit).toBe(true);
+      expect(title.props.minimumFontScale).toBeGreaterThanOrEqual(0.5);
+      expect(title.props.minimumFontScale).toBeLessThanOrEqual(0.9);
     });
   });
 
   describe("Budget bar constraints", () => {
-    it("should constrain progress bar width within its container", () => {
+    const renderSummary = () => {
       const expenses = [makeExpense({ calcAmount: 75, amount: 75 })];
 
-      const screen = renderWithAppProviders(
+      return renderWithAppProviders(
         <ExpensesSummary expenses={expenses} periodName="month" />,
         {
           wrapNavigation: false,
@@ -164,50 +123,25 @@ describe("Layout regression fixes", () => {
           },
         }
       );
+    };
 
-      const pressable = screen.getByTestId("expenses-summary-pressable");
-      const pressableStyle = StyleSheet.flatten(pressable.props.style) as Record<string, unknown>;
-      
-      // The pressable has maxWidth: "50%" from headerCard token
-      expect(pressableStyle.maxWidth).toBe("50%");
-      
-      // Progress bar should be findable (it renders when budget is set)
-      const progressBar = screen.getByTestId("expenses-summary-progress");
-      expect(progressBar).toBeTruthy();
-      
-      // Progress bar should have width constraint relative to parent
-      const progressProps = progressBar.props;
-      // The width should be undefined or a percentage, not a fixed large number
-      expect(progressProps.width).toBeUndefined();
+    it("lets the progress bar take the width of its card, not a fixed one", () => {
+      const screen = renderSummary();
+
+      // null makes the bar measure its container
+      expect(screen.UNSAFE_getByType(Progress.Bar).props.width).toBeNull();
+      expect(
+        flattenStyle(screen, "expenses-summary-pressable").maxWidth
+      ).toBeUndefined();
     });
 
-    it("should have at least 4px horizontal padding around the progress bar", () => {
-      const expenses = [makeExpense({ calcAmount: 75, amount: 75 })];
+    it("keeps the progress bar inside the padding of the card", () => {
+      const screen = renderSummary();
 
-      const screen = renderWithAppProviders(
-        <ExpensesSummary expenses={expenses} periodName="month" />,
-        {
-          wrapNavigation: false,
-          expenses: {
-            expenses,
-            getRecentExpenses: () => expenses,
-          },
-        }
-      );
-
-      // Find the progress bar
-      const progressBar = screen.getByTestId("expenses-summary-progress");
-      expect(progressBar).toBeTruthy();
-
-      // Progress bar container should have horizontal padding
-      const progressBarStyle = StyleSheet.flatten(progressBar.props.style) as Record<string, unknown>;
-      
-      // Check that horizontal padding/margin exists and is at least 4
-      const hasHorizontalPadding = 
-        (typeof progressBarStyle.paddingHorizontal === 'number' && progressBarStyle.paddingHorizontal >= 4) ||
-        (typeof progressBarStyle.marginHorizontal === 'number' && progressBarStyle.marginHorizontal >= 4);
-      
-      expect(hasHorizontalPadding).toBe(true);
+      expect(screen.getByTestId("expenses-summary-progress")).toBeTruthy();
+      expect(
+        Number(flattenStyle(screen, "expenses-summary-pressable").paddingHorizontal)
+      ).toBeGreaterThanOrEqual(4);
     });
   });
 

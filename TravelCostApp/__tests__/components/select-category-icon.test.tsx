@@ -25,8 +25,8 @@ describe("SelectCategoryIcon", () => {
     const style = Array.isArray(button.props.style)
       ? Object.assign({}, ...button.props.style)
       : button.props.style;
-    expect(style.minWidth).toBeGreaterThanOrEqual(48);
-    expect(style.minHeight).toBeGreaterThanOrEqual(48);
+    expect(style.width).toBeGreaterThanOrEqual(48);
+    expect(style.height).toBeGreaterThanOrEqual(48);
 
     fireEvent.press(button);
     expect(setSelectedIconName).toHaveBeenCalledWith("cafe-outline");

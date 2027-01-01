@@ -115,6 +115,33 @@ describe("Synchronize all data", () => {
     expect(activateTripMock).toHaveBeenCalledTimes(1);
   });
 
+  it("shows one hint at a time, and keeps room for the longest of them", async () => {
+    const { screen } = renderRow();
+    const hints = [
+      "syncAllDataHint",
+      "syncAllDataRunning",
+      "syncAllDataDone",
+      "syncAllDataUnsent",
+      "syncAllDataFailed",
+    ].map((key) => i18n.t(key));
+    const shown = () => hints.filter((hint) => screen.queryByText(hint));
+    const roomKept = () =>
+      screen
+        .getAllByTestId("settings-sync-all-data-hint-room", {
+          includeHiddenElements: true,
+        })
+        .map((ghost) => ghost.props.children);
+
+    expect(shown()).toEqual([i18n.t("syncAllDataHint")]);
+    expect(roomKept()).toEqual(hints.slice(1));
+
+    await act(async () => press(screen));
+
+    expect(shown()).toEqual([i18n.t("syncAllDataDone")]);
+    expect(roomKept()).toHaveLength(hints.length - 1);
+    expect(roomKept()).not.toContain(i18n.t("syncAllDataDone"));
+  });
+
   it("says so when it fails and can be tried again", async () => {
     activateTripMock.mockRejectedValueOnce(new Error("timeout"));
     const { screen } = renderRow();

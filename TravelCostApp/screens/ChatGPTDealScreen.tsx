@@ -1,17 +1,15 @@
 import {
+  ActivityIndicator,
   StyleSheet,
   Text,
   View,
   ScrollView,
-  Alert,
-  Platform,
-  ViewStyle,
 } from "react-native";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import Markdown, { MarkdownProps } from "react-native-markdown-display";
 import React, { useContext, useEffect } from "react";
 import PropTypes from "prop-types";
-import ActionRow from "../components/UI/ActionRow";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { i18n } from "../i18n/i18n";
 
 import {
@@ -21,10 +19,12 @@ import {
   GPT_getPrice,
 } from "../util/chatGPTrequest";
 import { expenseFormLocalPriceHint } from "../util/expense-form-local-price-hint";
-import { GlobalStyles } from "../constants/styles";
+import { Colors, Elevation, Radius, scaled, Type } from "../constants/theme";
 import { Image } from "react-native";
 import InfoButton from "../components/UI/InfoButton";
-import { dynamicScale } from "../util/scalingUtil";
+import InfoModal from "../components/UI/InfoModal";
+import ModalScreenHeader from "../components/UI/ModalScreenHeader";
+import { useLayoutProfile } from "../store/layout-context";
 import { NetworkContext } from "../store/network-context";
 import Toast from "react-native-toast-message";
 import { trackEvent } from "../util/vexo-tracking";
@@ -41,81 +41,9 @@ const GPTDealScreen = ({ route, navigation }) => {
     alreadyDividedAmountByDays = false,
   } = route.params;
 
-  const markdownStyles: MarkdownProps["style"] = {
-    body: {
-      color: GlobalStyles.colors.textColor,
-      fontSize: dynamicScale(16, false, 0.3),
-      fontWeight: "300",
-      lineHeight: dynamicScale(20, true),
-    },
-    paragraph: {
-      marginBottom: dynamicScale(4, true),
-      color: GlobalStyles.colors.textColor,
-    },
-    heading1: {
-      fontSize: dynamicScale(18, false, 0.3),
-      fontWeight: "bold",
-      marginBottom: dynamicScale(4, true),
-      color: GlobalStyles.colors.textColor,
-    },
-    heading2: {
-      fontSize: dynamicScale(16, false, 0.3),
-      fontWeight: "bold",
-      marginBottom: dynamicScale(4, true),
-      color: GlobalStyles.colors.textColor,
-    },
-    strong: {
-      fontWeight: "bold",
-      color: GlobalStyles.colors.textColor,
-    },
-    em: {
-      fontStyle: "italic",
-      color: GlobalStyles.colors.textColor,
-    },
-    s: {
-      textDecorationLine: "line-through",
-      color: GlobalStyles.colors.gray700,
-    },
-    list_item: {
-      marginBottom: dynamicScale(2, true),
-    },
-    bullet_list: {
-      marginBottom: dynamicScale(4, true),
-    },
-    ordered_list: {
-      marginBottom: dynamicScale(4, true),
-    },
-    blockquote: {
-      backgroundColor: GlobalStyles.colors.gray500,
-      borderLeftWidth: 3,
-      borderLeftColor: GlobalStyles.colors.primary500,
-      paddingLeft: dynamicScale(8, false, 0.5),
-      marginLeft: dynamicScale(4, false, 0.5),
-      fontStyle: "italic",
-    },
-    table: {
-      borderWidth: 1,
-      borderColor: GlobalStyles.colors.primaryGrayed,
-      marginVertical: dynamicScale(4, true),
-    },
-    th: {
-      backgroundColor: GlobalStyles.colors.gray500,
-      fontWeight: "bold",
-      padding: dynamicScale(4, false, 0.5),
-    },
-    td: {
-      padding: dynamicScale(4, false, 0.5),
-    },
-    hr: {
-      backgroundColor: GlobalStyles.colors.primaryGrayed,
-      height: 1,
-      marginVertical: dynamicScale(8, true),
-    },
-    link: {
-      color: GlobalStyles.colors.primary500,
-      textDecorationLine: "underline",
-    },
-  };
+  const layout = useLayoutProfile();
+  const insets = useSafeAreaInsets();
+  const [isInfoVisible, setIsInfoVisible] = React.useState(false);
 
   // useState isFetching
   const [isFetching, setIsFetching] = React.useState(true);
@@ -286,102 +214,96 @@ const GPTDealScreen = ({ route, navigation }) => {
     }
     setIsFetching(false);
   }
+  const question = expenseFormLocalPriceHint({
+    product,
+    country,
+    price,
+    currency,
+    inclusiveDayCount,
+    duplOrSplit,
+    alreadyDividedAmountByDays,
+  });
+
   return (
     <View style={styles.container}>
-      <View style={styles.headerContainer}>
-        <View style={[styles.image, GlobalStyles.shadowGlowPrimary]}>
-          <Image
-            source={require("../assets/chatgpt-logo.jpeg")}
-            style={{
-              width: dynamicScale(40, false, 0.5),
-              height: dynamicScale(40, false, 0.5),
-            }}
-          />
+      <ModalScreenHeader
+        title={i18n.t("getLocalPriceTitle")}
+        leading="back"
+        leadingTestID="gpt-deal-back"
+        onLeadingPress={() => navigation.pop()}
+        trailing={
+          <View style={styles.headerAction}>
+            <InfoButton
+              testID="gpt-deal-info"
+              accessibilityLabel={i18n.t("gptInfoTitle")}
+              onPress={() => setIsInfoVisible(true)}
+            />
+          </View>
+        }
+      />
+      <ScrollView
+        style={styles.chat}
+        contentContainerStyle={{
+          paddingHorizontal: layout.space(3),
+          paddingTop: layout.space(1),
+          paddingBottom: Math.max(insets.bottom, layout.space(3)) + 16,
+          gap: 12,
+        }}
+      >
+        {/* What was asked, as the Traveller's own line */}
+        <View style={styles.userBubbleContainer}>
+          <View style={styles.userBubble}>
+            <Text style={styles.userBubbleText}>{question}</Text>
+          </View>
         </View>
-        <View style={{ flexDirection: "row" }}>
-          <Text style={styles.titleText}>{i18n.t("getLocalPriceTitle")}</Text>
-          <InfoButton
-            containerStyle={{ marginLeft: dynamicScale(4, false, 0.5) }}
-            onPress={() =>
-              Alert.alert(i18n.t("gptInfoTitle"), i18n.t("gptInfoText"))
-            }
-          ></InfoButton>
-        </View>
-      </View>
 
-      <View style={styles.contentContainer}>
-        <View style={[styles.answerContainer, GlobalStyles.strongShadow]}>
-          <ScrollView contentContainerStyle={styles.chatContainer}>
-            {/* User Query Bubble - Always Show */}
-            <View style={styles.userBubbleContainer}>
-              <View style={[styles.userBubble, GlobalStyles.shadowGlowPrimary]}>
-                <Text style={styles.userBubbleText}>
-                  {expenseFormLocalPriceHint({
-                    product,
-                    country,
-                    price,
-                    currency,
-                    inclusiveDayCount,
-                    duplOrSplit,
-                    alreadyDividedAmountByDays,
-                  })}
-                </Text>
-              </View>
-            </View>
-
-            {/* Streaming AI Response Bubbles */}
-            {streamingBubbles.map((line, index) => (
-              <Animated.View
-                key={index}
-                style={[
-                  styles.aiBubbleContainer,
-                  index === streamingBubbles.length - 1 && {
-                    marginBottom: dynamicScale(30, true),
-                  },
-                ]}
-                entering={FadeInUp.delay(200).duration(500)}
-              >
-                <Image
-                  source={require("../assets/chatgpt-logo.jpeg")}
-                  style={styles.aiAvatar}
-                />
-                <View style={[styles.aiBubble, GlobalStyles.strongShadow]}>
-                  <Markdown style={markdownStyles}>{line}</Markdown>
-                </View>
-              </Animated.View>
-            ))}
-
-            {/* Typing Indicator */}
-            {isFetching && (
-              <View style={styles.aiBubbleContainer}>
-                <Image
-                  source={require("../assets/chatgpt-logo.jpeg")}
-                  style={styles.aiAvatar}
-                />
-                <View style={[styles.typingBubble, GlobalStyles.strongShadow]}>
-                  <Text style={styles.typingText}>
-                    {loadingPhase === "searching"
-                      ? i18n.t("gptSearchingWeb")
-                      : loadingPhase === "analyzing"
-                        ? i18n.t("gptAnalyzingData")
-                        : i18n.t("askingChatGpt")}
-                  </Text>
-                </View>
-              </View>
+        {/* The answer arrives one paragraph at a time */}
+        {streamingBubbles.map((line, index) => (
+          <Animated.View
+            key={index}
+            style={styles.aiBubbleContainer}
+            entering={FadeInUp.delay(200).duration(500)}
+          >
+            {/* one face per answer, next to its latest paragraph */}
+            {index === streamingBubbles.length - 1 && !isFetching ? (
+              <Image
+                source={require("../assets/chatgpt-logo.jpeg")}
+                style={styles.aiAvatar}
+              />
+            ) : (
+              <View style={styles.aiAvatar} />
             )}
-          </ScrollView>
-        </View>
-        <View style={styles.buttonContainer}>
-          <ActionRow
-            testID="gpt-deal-back"
-            tier="secondary"
-            label={i18n.t("back")}
-            icon="arrow-back-outline"
-            onPress={() => navigation.pop()}
-          />
-        </View>
-        {/* <BlurPremium canBack /> */}
-      </View>
+            <View style={styles.aiBubble}>
+              <Markdown style={markdownStyles}>{line}</Markdown>
+            </View>
+          </Animated.View>
+        ))}
+
+        {isFetching && (
+          <View style={styles.aiBubbleContainer}>
+            <Image
+              source={require("../assets/chatgpt-logo.jpeg")}
+              style={styles.aiAvatar}
+            />
+            <View style={[styles.aiBubble, styles.typingBubble]}>
+              <ActivityIndicator size="small" color={Colors.brand2} />
+              <Text style={styles.typingText}>
+                {loadingPhase === "searching"
+                  ? i18n.t("gptSearchingWeb")
+                  : loadingPhase === "analyzing"
+                    ? i18n.t("gptAnalyzingData")
+                    : i18n.t("askingChatGpt")}
+              </Text>
+            </View>
+          </View>
+        )}
+      </ScrollView>
+      <InfoModal
+        isVisible={isInfoVisible}
+        title={i18n.t("gptInfoTitle")}
+        text={i18n.t("gptInfoText")}
+        onClose={() => setIsInfoVisible(false)}
+      />
     </View>
   );
 };
@@ -393,133 +315,141 @@ GPTDealScreen.propTypes = {
   navigation: PropTypes.object,
 };
 
+const BODY = Type.callout;
+
+const markdownStyles: MarkdownProps["style"] = {
+  body: {
+    color: Colors.ink,
+    fontSize: BODY.fontSize,
+    lineHeight: BODY.lineHeight,
+  },
+  paragraph: {
+    marginTop: 0,
+    marginBottom: 4,
+    color: Colors.ink,
+  },
+  heading1: {
+    ...Type.headline,
+    marginBottom: 4,
+  },
+  heading2: {
+    ...Type.calloutStrong,
+    marginBottom: 4,
+  },
+  strong: {
+    fontWeight: "600",
+    color: Colors.ink,
+  },
+  em: {
+    fontStyle: "italic",
+    color: Colors.ink,
+  },
+  s: {
+    textDecorationLine: "line-through",
+    color: Colors.ink3,
+  },
+  list_item: {
+    marginBottom: 2,
+  },
+  bullet_list: {
+    marginBottom: 4,
+  },
+  ordered_list: {
+    marginBottom: 4,
+  },
+  blockquote: {
+    backgroundColor: Colors.sunken,
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.brand2,
+    paddingLeft: 8,
+    marginLeft: 0,
+  },
+  table: {
+    borderWidth: 1,
+    borderColor: Colors.line,
+    borderRadius: Radius.xs,
+    marginVertical: 4,
+  },
+  th: {
+    backgroundColor: Colors.sunken,
+    fontWeight: "600",
+    padding: 6,
+  },
+  td: {
+    padding: 6,
+  },
+  hr: {
+    backgroundColor: Colors.line,
+    height: 1,
+    marginVertical: 8,
+  },
+  link: {
+    color: Colors.brand2,
+    textDecorationLine: "underline",
+  },
+};
+
+const AVATAR = scaled(28);
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
+    backgroundColor: Colors.canvas,
+  },
+  headerAction: {
+    minWidth: 48,
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
   },
-  image: {
-    width: dynamicScale(60, false, 0.5),
-    height: dynamicScale(60, false, 0.5),
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: dynamicScale(4, false, 0.5),
-    paddingTop: dynamicScale(8, false, 0.5),
-  },
-  headerContainer: {
+  chat: {
     flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  answerContainer: {
-    flex: 4,
-    margin: dynamicScale(4, false, 0.5),
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.primaryGrayed,
-  },
-  loadingContainer: {
-    margin: dynamicScale(20, false, 0.5),
-    flex: 1,
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  titleText: {
-    marginTop: dynamicScale(4, false, 0.5),
-    fontSize: dynamicScale(24, false, 0.5),
-    fontWeight: "bold",
-    color: GlobalStyles.colors.textColor,
-  },
-  contentContainer: {
-    width: "90%",
-    height: "80%",
-  },
-  answerText: {
-    padding: dynamicScale(20, false, 0.5),
-    fontSize: dynamicScale(16, false, 0.5),
-    fontWeight: "300",
-    fontStyle: "italic",
-    marginHorizontal: dynamicScale(20, false, 0.5),
-    color: GlobalStyles.colors.textColor,
-  },
-  buttonContainer: {
-    flex: 0.5,
-    justifyContent: "center",
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    paddingHorizontal: dynamicScale(4, false, 0.5),
-  },
-  chatContainer: {
-    // padding: dynamicScale(4, false, 0.5),
-    paddingVertical: dynamicScale(8, true),
-    paddingBottom: dynamicScale(200, true), // Add extra padding at bottom for button container
-    flexGrow: 1,
   },
   userBubbleContainer: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    marginBottom: dynamicScale(12, true),
   },
   userBubble: {
-    backgroundColor: GlobalStyles.colors.primary500,
-    borderRadius: dynamicScale(20, false, 0.5),
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    paddingVertical: dynamicScale(8, true),
-    maxWidth: "80%",
-    borderBottomRightRadius: 2,
+    maxWidth: "84%",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+    borderBottomRightRadius: 6,
+    backgroundColor: Colors.brand,
   },
   userBubbleText: {
-    color: GlobalStyles.colors.backgroundColor,
-    fontSize: dynamicScale(16, false, 0.3),
-    fontWeight: "300",
-    lineHeight: dynamicScale(20, true),
+    ...Type.callout,
+    color: Colors.onBrand,
   },
   aiBubbleContainer: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    marginBottom: dynamicScale(12, true),
+    alignItems: "flex-end",
+    gap: 8,
   },
   aiAvatar: {
-    width: dynamicScale(24, false, 0.5),
-    height: dynamicScale(24, false, 0.5),
-    borderRadius: dynamicScale(12, false, 0.5),
-    marginRight: dynamicScale(8, false, 0.5),
-    marginTop: dynamicScale(4, true),
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
   },
   aiBubble: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(20, false, 0.5),
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    maxWidth: "80%",
-    borderBottomLeftRadius: 2,
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.primaryGrayed,
-  },
-  aiBubbleText: {
-    color: GlobalStyles.colors.textColor,
-    fontSize: dynamicScale(16, false, 0.3),
-    fontWeight: "300",
-    lineHeight: dynamicScale(20, true),
+    flexShrink: 1,
+    maxWidth: "84%",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderBottomLeftRadius: 6,
+    backgroundColor: Colors.surface,
+    ...Elevation.card,
   },
   typingBubble: {
-    backgroundColor: GlobalStyles.colors.backgroundColor,
-    borderRadius: dynamicScale(20, false, 0.5),
-    paddingHorizontal: dynamicScale(16, false, 0.5),
-    paddingVertical: dynamicScale(12, true),
-    maxWidth: "80%",
-    borderBottomLeftRadius: 2,
-    borderWidth: 1,
-    borderColor: GlobalStyles.colors.primaryGrayed,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 12,
   },
   typingText: {
-    color: GlobalStyles.colors.gray700,
-    fontSize: dynamicScale(16, false, 0.3),
-    fontWeight: "300",
-    textAlign: "center",
+    ...Type.subhead,
+    color: Colors.ink2,
+    flexShrink: 1,
   },
 });

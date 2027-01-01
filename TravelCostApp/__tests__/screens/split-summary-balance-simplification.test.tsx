@@ -1,5 +1,5 @@
 import * as React from "react";
-import { fireEvent, waitFor } from "@testing-library/react-native";
+import { fireEvent, waitFor, within } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -17,6 +17,7 @@ jest.mock("react-native-toast-message", () => ({
 
 import SplitSummaryScreen from "../../screens/SplitSummaryScreen";
 import { renderWithAppProviders } from "../fixtures/app-providers";
+import { i18n } from "../../i18n/i18n";
 import {
   addExpense,
   buildExpense,
@@ -115,8 +116,61 @@ describe("Split Summary screen: Balance simplification off / on", () => {
     expect(screen.getByTestId("split-balance-row-Bob-Carol")).toBeTruthy();
     fireEvent.press(screen.getByTestId("split-summary-simplify"));
 
-    expect(await screen.findByText("No open balances")).toBeTruthy();
+    // Simplified, nobody has to pay anybody: that is not "no open Balances".
+    const empty = await screen.findByTestId("split-summary-cancel-out");
+    expect(within(empty).getByText(i18n.t("balancesCancelOutTitle"))).toBeTruthy();
+    expect(within(empty).getByText(i18n.t("balancesCancelOutText"))).toBeTruthy();
+    expect(screen.queryByText(i18n.t("noOpenSplits"))).toBeNull();
     expect(screen.queryAllByTestId(/^split-balance-row-/)).toHaveLength(0);
+    // The Balances are still open, so they can still be settled.
+    expect(screen.getByTestId("split-summary-settle")).toBeTruthy();
+
+    // The switch stays, to get back to every Balance.
+    expect(
+      screen.getByTestId("split-summary-simplify").props.accessibilityState
+    ).toEqual({ selected: true });
+    fireEvent.press(screen.getByTestId("split-summary-view-all"));
+
+    expect(await screen.findByTestId("split-balance-row-Carol-Alice")).toBeTruthy();
+    expect(screen.queryAllByTestId(/^split-balance-row-/)).toHaveLength(3);
+    expect(screen.queryByTestId("split-summary-cancel-out")).toBeNull();
+  });
+
+  it("offers no switch when simplifying would change nothing", async () => {
+    const trip = makeTrip(["Alice", "Bob"]);
+    addExpense(
+      trip,
+      buildExpense(trip, {
+        amount: 20,
+        whoPaid: "Bob",
+        splitList: equalSplit(20, ["Alice", "Bob"]),
+      })
+    );
+    const screen = renderSummary(trip);
+
+    await screen.findByTestId("split-balance-row-Alice-Bob");
+    expect(screen.queryByTestId("split-summary-view")).toBeNull();
     expect(screen.queryByTestId("split-summary-simplify")).toBeNull();
+  });
+
+  it("adds up what the signed-in Traveller owes and gets back from the rows shown", async () => {
+    const screen = renderSummary(makeChain());
+
+    await screen.findByTestId("split-balance-row-Alice-Bob");
+    // Alice owes Bob 10 and nobody owes her
+    expect(screen.getByTestId("split-summary-total-owe").props.children).toMatch(
+      /10/
+    );
+    expect(
+      screen.getByTestId("split-summary-total-back").props.children
+    ).toMatch(/0/);
+
+    fireEvent.press(screen.getByTestId("split-summary-simplify"));
+
+    // simplified she owes Carol instead: still 10
+    await screen.findByTestId("split-balance-row-Alice-Carol");
+    expect(screen.getByTestId("split-summary-total-owe").props.children).toMatch(
+      /10/
+    );
   });
 });

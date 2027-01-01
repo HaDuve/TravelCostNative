@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text } from "react-native";
 import PropTypes from "prop-types";
 
 import AppModal from "./AppModal";
-import { GlobalStyles } from "../../constants/styles";
+import { Colors, Type } from "../../constants/theme";
 import { useLayoutProfile } from "../../store/layout-context";
 
 type InfoModalProps = {
@@ -36,16 +36,7 @@ const InfoModal = ({
       contentTestID={contentTestID}
     >
       <ScrollView style={styles.scroll} alwaysBounceVertical={false}>
-        <Text
-          style={[
-            styles.text,
-            {
-              fontSize: layout.type(16),
-              lineHeight: layout.type(23),
-              paddingBottom: layout.space(1),
-            },
-          ]}
-        >
+        <Text style={[styles.text, { paddingBottom: layout.space(1) }]}>
           {text}
         </Text>
       </ScrollView>
@@ -66,5 +57,5 @@ InfoModal.propTypes = {
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 1 },
-  text: { color: GlobalStyles.colors.textColor },
+  text: { ...Type.callout, lineHeight: Type.callout.fontSize * 1.45, color: Colors.ink2 },
 });

@@ -40,6 +40,8 @@ export type ActionRowProps = {
   onPress: () => void;
   showChevron?: boolean;
   disabled?: boolean;
+  /** Keeps the label on one line, in smaller letters if it has to. */
+  singleLine?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -88,6 +90,7 @@ function ActionRow({
   onPress,
   showChevron = true,
   disabled = false,
+  singleLine = false,
   style,
 }: ActionRowProps) {
   const isPrimary = tier === "primary";
@@ -151,6 +154,9 @@ function ActionRow({
       {iconNode}
       <View style={isRow ? styles.textCol : styles.buttonTextCol}>
         <Text
+          numberOfLines={singleLine ? 1 : undefined}
+          adjustsFontSizeToFit={singleLine}
+          minimumFontScale={singleLine ? 0.7 : undefined}
           style={[
             isRow ? styles.label : styles.buttonLabel,
             { color: colors.label },
@@ -186,6 +192,7 @@ ActionRow.propTypes = {
   onPress: PropTypes.func.isRequired,
   showChevron: PropTypes.bool,
   disabled: PropTypes.bool,
+  singleLine: PropTypes.bool,
   style: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
 };
 

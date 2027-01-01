@@ -15,7 +15,7 @@ jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
 
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { Modal } from "react-native";
 
 import { i18n } from "../../i18n/i18n";
@@ -357,6 +357,19 @@ describe("AddExpenseButton", () => {
 
     fireEvent.press(screen.getByTestId("add-expense-templates"));
     expect(screen.getByTestId("expense-template-picker-modal")).toBeTruthy();
+  });
+
+  it("keeps the sidebar button on one line, as long labels would wrap there", () => {
+    const screen = renderWithAppProviders(
+      <AddExpenseButton navigation={{ navigate: jest.fn() }} variant="sidebar" />,
+      { wrapNavigation: false, expenses: { expenses: [] } }
+    );
+
+    const label = within(screen.getByTestId("add-expense-sidebar")).getByText(
+      i18n.t("addExp")
+    );
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
   });
 
   it("leaves templates out of the sidebar while there are none", () => {

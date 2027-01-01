@@ -225,6 +225,8 @@ const AddExpenseButton = ({
           label={i18n.t("addExp")}
           icon="add-outline"
           showChevron={false}
+          // "Ausgabe hinzufügen" is a little wider than the sidebar
+          singleLine
           onPress={pressHandler}
           style={styles.sidebarAction}
         />

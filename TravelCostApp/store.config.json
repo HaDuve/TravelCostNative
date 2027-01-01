@@ -27,10 +27,11 @@
           "expat",
           "laptop"
         ],
-        "promoText": "New on your MacBook: a sidebar, expenses and charts side by side, and search results while you type. Same budgets as on your iPhone, always in sync.",
+        "promoText": "New in 2.0: a fresh look on iPhone, iPad and Mac. See what is left of your budget, where the money goes and who owes whom at a glance.",
         "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
         "supportUrl": "https://foodfornomads.com/budgetfornomads/",
-        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/"
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/",
+        "releaseNotes": "• A new look for the whole app, on iPhone, iPad and Mac\n• See what is left of your budget right above your expenses\n• Clear charts with your budget line, and a ranked list of where the money goes\n• Finder shows results and their sum while you type\n• Balances: what you get back and what you still owe, at a glance\n• Add an expense with the amount first\n• A new calendar for one day or several\n• Fixed joining a budget by invite, and many smaller bugs"
       },
       "de-DE": {
         "title": "Budget for Nomads",
@@ -49,10 +50,11 @@
           "haushaltsbuch",
           "urlaub"
         ],
-        "promoText": "Neu auf dem MacBook: Seitenleiste, Ausgaben und Diagramme nebeneinander, Suchergebnisse beim Tippen. Dieselben Budgets wie auf dem iPhone, immer synchron.",
+        "promoText": "Neu in 2.0: ein frisches Design auf iPhone, iPad und Mac. Auf einen Blick sehen, was vom Budget übrig ist, wohin das Geld geht und wer wem etwas schuldet.",
         "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
         "supportUrl": "https://foodfornomads.com/budgetfornomads/",
-        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/"
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/",
+        "releaseNotes": "• Neues Design für die ganze App, auf iPhone, iPad und Mac\n• Direkt über den Ausgaben sehen, was vom Budget übrig ist\n• Klare Diagramme mit Budgetlinie und eine Rangliste, wohin das Geld geht\n• Der Finder zeigt Ergebnisse und ihre Summe schon beim Tippen\n• Salden: auf einen Blick, was du zurückbekommst und was du noch schuldest\n• Ausgaben erfassen, mit dem Betrag zuerst\n• Ein neuer Kalender für einen oder mehrere Tage\n• Beitreten per Einladung klappt wieder, dazu viele kleinere Fehlerbehebungen"
       },
       "fr-FR": {
         "title": "Budget for Nomads",
@@ -74,7 +76,9 @@
         ],
         "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
         "supportUrl": "https://foodfornomads.com/budgetfornomads/",
-        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/"
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/",
+        "promoText": "Nouveau dans la 2.0 : un nouveau design sur iPhone, iPad et Mac. Vois d’un coup d’œil ce qu’il reste de ton budget et qui doit combien à qui.",
+        "releaseNotes": "• Un nouveau design pour toute l’app, sur iPhone, iPad et Mac\n• Vois ce qu’il reste de ton budget juste au-dessus de tes dépenses\n• Des graphiques clairs avec la ligne du budget, et un classement de tes dépenses\n• La recherche affiche les résultats et leur total pendant la saisie\n• Soldes : ce qu’on te doit et ce que tu dois encore, d’un coup d’œil\n• Ajoute une dépense en commençant par le montant\n• Un nouveau calendrier pour un ou plusieurs jours\n• Rejoindre un budget par invitation fonctionne à nouveau, et d’autres corrections"
       },
       "ru": {
         "title": "Budget for Nomads",
@@ -94,7 +98,9 @@
         ],
         "marketingUrl": "https://foodfornomads.com/budgetfornomads/",
         "supportUrl": "https://foodfornomads.com/budgetfornomads/",
-        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/"
+        "privacyPolicyUrl": "https://foodfornomads.com/datenschutzerklaerung/",
+        "promoText": "Новое в 2.0: новый дизайн на iPhone, iPad и Mac. Сразу видно, сколько осталось от бюджета, на что уходят деньги и кто кому должен.",
+        "releaseNotes": "• Новый дизайн всего приложения на iPhone, iPad и Mac\n• Остаток бюджета виден прямо над расходами\n• Понятные графики с линией бюджета и список, на что уходят деньги\n• Поиск показывает результаты и их сумму по мере ввода\n• Балансы: сразу видно, сколько вам вернут и сколько должны вы\n• Добавление расхода начинается с суммы\n• Новый календарь для одного или нескольких дней\n• Исправлено присоединение по приглашению и другие ошибки"
       }
     },
     "categories": [
